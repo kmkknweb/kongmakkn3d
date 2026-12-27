@@ -7,14 +7,21 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero.png','gallery.png','altar.png','detail.png']
+const shots=['roof-22.png','gallery.png','altar.png','top-22.png']
 const presets=[
- [23,50,48,12.6,1.25,44,37],
+ [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
  [4,35,50,14.5,1.75,14.8,9.6],
- [0,70,.001,12.6,2,32,38]]
-const useView=create(()=>({index:0,revision:0}))
-function choose(index){
+ [0,70,.001,12.6,2,32,40]]
+const useView=create(()=>({index:0,revision:0,roof:true}))
+function showRoof(roof){
+ useView.setState({roof})
+ el('roof').setAttribute('aria-pressed',String(roof))
+ el('roof-label').textContent=roof?'ซ่อนหลังคา':'แสดงหลังคา'
+}
+el('roof').onclick=()=>showRoof(!useView.getState().roof)
+function choose(index,reset=false){
+ if(!reset)showRoof(index===0||index===3)
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
  useView.setState(s=>({index,revision:s.revision+1}))
  if(fallback)el('photo').src=shots[index]
@@ -22,24 +29,32 @@ function choose(index){
 function fail(){
  fallback=true;el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
  el('tip').textContent='กำลังแสดงภาพนิ่ง • เปิดใน Chrome หรือ Safari เพื่อดู 3 มิติ'
- buttons[3].textContent='ภาพเฉียง'
+ el('roof').hidden=true
  choose(useView.getState().index)
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb')
+ const {scene}=useGLTF('./shrine.glb?v=22')
+ const roof=useView(s=>s.roof)
+ const invalidate=useThree(s=>s.invalidate)
  const model=useMemo(()=>{
   const copy=scene.clone(true)
   const edges=new T.LineBasicMaterial({color:0x385350,opacity:.26,transparent:true})
+  const roofEdges=new T.LineBasicMaterial({color:0x405054,opacity:.15,transparent:true})
   copy.traverse(m=>{
    if(!m.isMesh)return
    m.castShadow=m.receiveShadow=true
-   const lines=new T.LineSegments(new T.EdgesGeometry(m.geometry,36),edges)
+   const isRoof=m.userData.zone==='roof'
+   const lines=new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges)
    m.add(lines)
   })
   return copy
  },[scene])
- useLayoutEffect(()=>{if(!fallback){el('still').hidden=true;el('zoom').hidden=false}},[])
+ useLayoutEffect(()=>{
+  model.traverse(item=>{if(item.userData.zone==='roof')item.visible=roof})
+  invalidate()
+ },[roof,model,invalidate])
+ useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('still').hidden=true;el('zoom').hidden=false}},[])
  return <primitive object={model}/>
 }
 function Rig(){
@@ -62,7 +77,7 @@ class Catch extends React.Component {
  render(){return this.state.failed?null:this.props.children}
 }
 buttons.forEach((b,i)=>b.onclick=()=>choose(i))
-el('reset').onclick=()=>choose(useView.getState().index)
+el('reset').onclick=()=>choose(useView.getState().index,true)
 el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
 el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
 el('share').onclick=async()=>{
