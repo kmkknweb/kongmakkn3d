@@ -8,7 +8,7 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-36.png','gallery-36.png','altar-36.png','top-36.png','plan-36.png','faces-36.png','pair-36.png','head-36.png','ridge-36.png','pearl-36.png','birds-36.png','bird-36.png','lions-36.png','lion-36.png']
+const shots=['hero-37.png','gallery-37.png','altar-37.png','top-37.png','plan-37.png','faces-37.png','pair-37.png','head-37.png','ridge-37.png','pearl-37.png','birds-37.png','bird-37.png','lions-37.png','lion-37.png','left-37.png','middle-37.png','right-37.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
@@ -23,7 +23,10 @@ const presets=[
  [0,-.62,14,27.08,6.82,5.85,1.65,14.59],
  [0,-.62,14,27.08,6.81,2.91,1.07,13.31],
  [0,2.05,14,30.4,1.76,8.32,4],
- [3.1,1.15,6.3,30.8,1.02,2.53,2.46,17.03]]
+ [3.1,1.15,6.3,30.8,1.02,2.53,2.46,17.03],
+ [-.66,.18,1.17,11.67,1.93,1.06,.94,10.014],
+ [.64,.175,1.28,11.67,1.805,1.63,.91,14.57],
+ [.64,.163,1.28,11.65,1.98,1.65,.96,18.99]]
 const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
 el('slides').onclick=()=>{
  const closed=!useView.getState().closed
@@ -32,7 +35,7 @@ el('slides').onclick=()=>{
  el('slides').setAttribute('aria-pressed',String(closed))
 }
 function showRoof(roof){
- el('slides').hidden=fallback||roof||el('roof').hidden
+ el('slides').hidden=fallback||roof||el('roof').hidden||[2,14,15,16].includes(useView.getState().index)
  useView.setState({roof})
  el('roof').setAttribute('aria-pressed',String(roof))
  el('roof-label').textContent=roof?'ซ่อนหลังคา':'แสดงหลังคา'
@@ -43,12 +46,12 @@ el('roof').onclick=()=>{
  else showRoof(!state.roof)
 }
 function choose(index,reset=false){
- if(!reset)showRoof(index===0||index===3||index===5||index>=8)
+ if(!reset)showRoof(index===0||index===3||index===5||(index>=8&&index<14))
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
  useView.setState(s=>({index,revision:s.revision+1}))
- if(index===2)el('slides').hidden=true
+ el('slides').hidden=fallback||el('roof').hidden||useView.getState().roof||index===2||index>=14
  if(fallback)el('photo').src=shots[index]
- else el('tip').textContent=index===2?'แตะชื่อองค์เทพเพื่อดูภาพจริงจาก Virtual Tour':index>=12?'สิงโตหินหน้าศาล · รูปทรงและขนาดประมาณจากภาพ':index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
+ else el('tip').textContent=index===2?'แตะชื่อองค์เทพเพื่อดูภาพจริงจาก Virtual Tour':index>=14?['ไฉ่ซิงเอี๊ย','ปึงเถ่ากงม่า','เจ้าแม่ทับทิม'][index-14]+' · ลากหมุน แตะดูภาพจริง · ความลึกประมาณ':index>=12?'สิงโตหินหน้าศาล · รูปทรงและขนาดประมาณจากภาพ':index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -58,7 +61,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=36')
+ const {scene}=useGLTF('./shrine.glb?v=37')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const plan=useView(s=>s.index===4)
@@ -86,7 +89,7 @@ function Model(){
   })
   invalidate()
  },[roof,closed,plan,model,invalidate])
- useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('slides').hidden=useView.getState().roof;el('still').hidden=true;el('zoom').hidden=false}},[])
+ useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('slides').hidden=useView.getState().roof||[2,14,15,16].includes(useView.getState().index);el('still').hidden=true;el('zoom').hidden=false}},[])
  return <primitive object={model} onClick={e=>{if(e.delta<6)openPhoto(e.object.userData.key)}}/>
 }
 function Rig(){
@@ -115,7 +118,7 @@ el('reset').onclick=()=>choose(useView.getState().index,true)
 el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
 el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
 el('share').onclick=async()=>{
- const url=location.origin+'/'+(['','','#shrines','','','','#dragon','#head','#ridge','#pearl','#birds','#bird','#lions','#lion'][useView.getState().index])
+ const url=location.origin+'/'+(['','','#shrines','','','','#dragon','#head','#ridge','#pearl','#birds','#bird','#lions','#lion','#caishen','#pueng','#thapthim'][useView.getState().index])
  try{
   if(navigator.share){await navigator.share({title:document.title,url});return}
   await navigator.clipboard.writeText(url)
@@ -124,7 +127,7 @@ el('share').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')window.prompt('คัดลอกลิงก์นี้',url)}
 }
 function readAnchor(){
- const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:location.hash==='#shrines'?2:location.hash==='#lions'?12:location.hash==='#lion'?13:0
+ const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:location.hash==='#shrines'?2:location.hash==='#lions'?12:location.hash==='#lion'?13:location.hash==='#caishen'?14:location.hash==='#pueng'?15:location.hash==='#thapthim'?16:0
  choose(index)
  if(index===2||index>=6)el('photo').src=shots[index]
 }

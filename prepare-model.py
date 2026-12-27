@@ -14,7 +14,7 @@ for k in ('meshes','materials','scenes','nodes'):
   if props.get('zone') in ('decoration','dragons'):o['extras']={'finish':True}
   if props.get('kind')=='ornament':o['extras']={'zone':'roof','ornament':True}
   if props.get('kind')=='tile-runs':o['extras']={'zone':'roof','tileRuns':True}
-  if props.get('kind') in ('relief','portrait'):
+  if props.get('kind') in ('relief','portrait','figure','throne'):
    o['extras']={'relief':True}
    if props.get('key'):o['extras']['key']=props['key']
   if props.get('zone')=='sliders':o['extras']={'closeOffset':props['closeOffset']}
