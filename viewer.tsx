@@ -7,12 +7,13 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['roof-23.png','gallery-23.png','altar-23.png','top-23.png']
+const shots=['roof-231.png','gallery-231.png','altar-231.png','top-23.png','plan-231.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
  [4,35,50,14.5,1.75,14.8,9.6],
- [0,70,.001,12.6,2,32,40]]
+ [0,70,.001,12.6,2,32,40],
+ [0,70,.001,19.5,1.25,31.5,25]]
 const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
 el('slides').onclick=()=>{
  const closed=!useView.getState().closed
@@ -26,12 +27,17 @@ function showRoof(roof){
  el('roof').setAttribute('aria-pressed',String(roof))
  el('roof-label').textContent=roof?'ซ่อนหลังคา':'แสดงหลังคา'
 }
-el('roof').onclick=()=>showRoof(!useView.getState().roof)
+el('roof').onclick=()=>{
+ const state=useView.getState()
+ if(state.index===4&&!state.roof)choose(3)
+ else showRoof(!state.roof)
+}
 function choose(index,reset=false){
  if(!reset)showRoof(index===0||index===3)
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
  useView.setState(s=>({index,revision:s.revision+1}))
  if(fallback)el('photo').src=shots[index]
+ else el('tip').textContent=index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -41,9 +47,10 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=23')
+ const {scene}=useGLTF('./shrine.glb?v=231')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
+ const plan=useView(s=>s.index===4)
  const invalidate=useThree(s=>s.invalidate)
  const model=useMemo(()=>{
   const copy=scene.clone(true)
@@ -62,10 +69,11 @@ function Model(){
  useLayoutEffect(()=>{
   model.traverse(item=>{
    if(item.userData.zone==='roof')item.visible=roof
+   if(item.userData.lintel)item.visible=!plan
    if(item.userData.closeOffset)item.position.z=item.userData.openZ+(closed?item.userData.closeOffset:0)
   })
   invalidate()
- },[roof,closed,model,invalidate])
+ },[roof,closed,plan,model,invalidate])
  useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('slides').hidden=useView.getState().roof;el('still').hidden=true;el('zoom').hidden=false}},[])
  return <primitive object={model}/>
 }
