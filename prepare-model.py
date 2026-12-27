@@ -29,8 +29,8 @@ assert any(n.get('extras',{}).get('zone')=='roof' for n in d['nodes'])
 skip={}
 for im in d['images']:
  name=im.pop('name')
- fn={'facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v2':'interior-392.png'}.get(name, name+'.jpg')
- assert fn in {'deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-392.png'}
+ fn={'facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v3':'interior-393.png'}.get(name, name+'.jpg')
+ assert fn in {'deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-393.png'}
  im['uri']=fn
  skip[im.pop('bufferView')]=fn
 binary=bytearray()

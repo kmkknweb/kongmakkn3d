@@ -11,7 +11,7 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-392.png','gallery-392.png','shrines-392.png','top-38.png','plan-38.png','faces-392.png','pair-392.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-38.png','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-38.png','above-38.png','tables-392.png','lefttable-391.png','table-39.png','righttable-391.png','bowl-39.png','tiger-392.png','dragonwall-392.png','coll-392.png', 'colr-392.png', 'lotus-392.png', 'infront-392.png', 'rearwall-392.png', 'endleft-392.png', 'endright-392.png', 'wingl-392.png', 'wingr-392.png']
+const shots=['hero-393.png','gallery-393.png','shrines-392.png','top-38.png','plan-38.png','faces-393.png','pair-392.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-38.png','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-393.png','above-393.png','tables-392.png','lefttable-391.png','table-39.png','righttable-391.png','bowl-39.png','tiger-392.png','dragonwall-392.png','coll-392.png', 'colr-392.png', 'lotus-392.png', 'infront-393.png', 'rearwall-392.png', 'outerleaf-393.png', 'innerleaf-393.png', 'wingl-392.png', 'wingr-392.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
@@ -56,7 +56,7 @@ function choose(index,reset=false){
  useView.setState(s=>({index,revision:s.revision+1}))
  el('slides').hidden=fallback||el('roof').hidden||useView.getState().roof||index===2||index>=14
  if(fallback)el('photo').src=shots[index]
- else el('tip').textContent=index>=24?['ซ้าย · เสือ', 'ขวา · มังกร', 'เสาซ้าย', 'เสาขวา', 'หัวบัว', 'ในประตู', 'หลังแท่น', 'กรอบซ้าย', 'กรอบขวา', 'ภาพซ้าย', 'ภาพขวา'][index-24]+' · อิงภาพจริง ตำแหน่งและสีโดยประมาณ':index>=19?'โต๊ะหน้าองค์เทพ · ลากหมุนหรือแตะภาพจริง · ขนาดประมาณ':[5,17,18].includes(index)?'ประตูทั้งสามคู่เปิดเข้าศาล · แตะบานหรือเลือกปุ่มด้านบน':index===2?'แตะชื่อองค์เทพเพื่อดูภาพจริงจาก Virtual Tour':index>=14?['ไฉ่ซิงเอี๊ย','ปึงเถ่ากงม่า','เจ้าแม่ทับทิม'][index-14]+' · ลากหมุน แตะดูภาพจริง · ความลึกประมาณ':index>=12?'สิงโตหินหน้าศาล · รูปทรงและขนาดประมาณจากภาพ':index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
+ else el('tip').textContent=(index===31||index===32)?(index===31?'มองจากลาน':'มองจากโถง')+' · แตะบานประตูเพื่อเปิดหรือปิด':index>=24?['ซ้าย · เสือ', 'ขวา · มังกร', 'เสาซ้าย', 'เสาขวา', 'หัวบัว', 'ในประตู', 'หลังแท่น', 'หน้าบาน', 'หลังบาน', 'ภาพซ้าย', 'ภาพขวา'][index-24]+' · อิงภาพจริง ตำแหน่งและสีโดยประมาณ':index>=19?'โต๊ะหน้าองค์เทพ · ลากหมุนหรือแตะภาพจริง · ขนาดประมาณ':[5,17,18].includes(index)?'ประตูทั้งสามคู่เปิดเข้าศาล · แตะบานหรือเลือกปุ่มด้านบน':index===2?'แตะชื่อองค์เทพเพื่อดูภาพจริงจาก Virtual Tour':index>=14?['ไฉ่ซิงเอี๊ย','ปึงเถ่ากงม่า','เจ้าแม่ทับทิม'][index-14]+' · ลากหมุน แตะดูภาพจริง · ความลึกประมาณ':index>=12?'สิงโตหินหน้าศาล · รูปทรงและขนาดประมาณจากภาพ':index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('gallery').classList.add('fallback');el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -66,7 +66,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=392')
+ const {scene}=useGLTF('./shrine.glb?v=393')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const swingView=useView(s=>s.index===18)
@@ -129,7 +129,7 @@ el('reset').onclick=()=>choose(useView.getState().index,true)
 el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
 el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
 el('share').onclick=async()=>{
- const url=location.origin+'/'+(['','','#shrines','','','#front','#dragon','#head','#ridge','#pearl','#birds','#bird','#lions','#lion','#caishen','#pueng','#thapthim','#doors','#swing','#tables','#lefttable','#table','#righttable','#bowl','#tiger','#dragonwall','#leftposts', '#rightposts', '#lotus', '#inside', '#backwall', '#leftframes', '#rightframes', '#leftmural', '#rightmural'][useView.getState().index])
+ const url=location.origin+'/'+(['','','#shrines','','','#front','#dragon','#head','#ridge','#pearl','#birds','#bird','#lions','#lion','#caishen','#pueng','#thapthim','#doors','#swing','#tables','#lefttable','#table','#righttable','#bowl','#tiger','#dragonwall','#leftposts', '#rightposts', '#lotus', '#inside', '#backwall', '#outerleaf', '#innerleaf', '#leftmural', '#rightmural'][useView.getState().index])
  try{
   if(navigator.share){await navigator.share({title:document.title,url});return}
   await navigator.clipboard.writeText(url)
@@ -138,7 +138,7 @@ el('share').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')window.prompt('คัดลอกลิงก์นี้',url)}
 }
 function readAnchor(){
- const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:location.hash==='#shrines'?2:location.hash==='#lions'?12:location.hash==='#lion'?13:location.hash==='#caishen'?14:location.hash==='#pueng'?15:location.hash==='#thapthim'?16:location.hash==='#front'?5:location.hash==='#doors'?17:location.hash==='#swing'?18:location.hash==='#tables'?19:location.hash==='#lefttable'?20:location.hash==='#table'?21:location.hash==='#righttable'?22:location.hash==='#bowl'?23:location.hash==='#tiger'?24:location.hash==='#dragonwall'?25:location.hash==='#leftposts'?26:location.hash==='#rightposts'?27:location.hash==='#lotus'?28:location.hash==='#inside'?29:location.hash==='#backwall'?30:location.hash==='#leftframes'?31:location.hash==='#rightframes'?32:location.hash==='#leftmural'?33:location.hash==='#rightmural'?34:0
+ const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:location.hash==='#shrines'?2:location.hash==='#lions'?12:location.hash==='#lion'?13:location.hash==='#caishen'?14:location.hash==='#pueng'?15:location.hash==='#thapthim'?16:location.hash==='#front'?5:location.hash==='#doors'?17:location.hash==='#swing'?18:location.hash==='#tables'?19:location.hash==='#lefttable'?20:location.hash==='#table'?21:location.hash==='#righttable'?22:location.hash==='#bowl'?23:location.hash==='#tiger'?24:location.hash==='#dragonwall'?25:location.hash==='#leftposts'?26:location.hash==='#rightposts'?27:location.hash==='#lotus'?28:['#inside','#leftframes','#rightframes'].includes(location.hash)?29:location.hash==='#backwall'?30:location.hash==='#outerleaf'?31:location.hash==='#innerleaf'?32:location.hash==='#leftmural'?33:location.hash==='#rightmural'?34:0
  choose(index)
  if(index===2||index>=5)el('photo').src=shots[index]
 }
