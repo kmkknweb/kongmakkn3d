@@ -20,6 +20,28 @@ for k in ('meshes','materials','scenes','nodes'):
   if props.get('zone')=='sliders':o['extras']={'closeOffset':props['closeOffset']}
 assert sum('closeOffset' in n.get('extras',{}) for n in d['nodes'])==4
 assert any(n.get('extras',{}).get('zone')=='roof' for n in d['nodes'])
+# Share identical buffer views, including repeated ornament indices.
+binary=bytearray()
+views=[]
+mapping={}
+seen={}
+for old,view in enumerate(d['bufferViews']):
+ start=end+8+view['byteOffset']
+ data=b[start:start+view['byteLength']]
+ key=(data,view.get('target'),view.get('byteStride'))
+ if key not in seen:
+  seen[key]=len(views)
+  views.append(dict(view,byteOffset=len(binary)))
+  binary.extend(data)
+  binary.extend(bytes(-len(binary)%4))
+ mapping[old]=seen[key]
+for ref in d['accessors']+d['images']:
+ assert 'sparse' not in ref
+ ref['bufferView']=mapping[ref['bufferView']]
+d['bufferViews']=views
+d['buffers'][0]['byteLength']=len(binary)
 a=json.dumps(d,separators=(',',':')).encode()
 a+=b' '*(-len(a)%4)
-Path('dist/shrine.glb').write_bytes(struct.pack('<4sIII4s',b'glTF',2,20+len(a)+len(b)-end,len(a),b'JSON')+a+b[end:])
+out=struct.pack('<4sIII4s',b'glTF',2,28+len(a)+len(binary),len(a),b'JSON')+a+struct.pack('<I4s',len(binary),b'BIN\0')+binary
+assert len(out)<26214400
+Path('dist/shrine.glb').write_bytes(out)
