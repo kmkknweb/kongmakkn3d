@@ -7,14 +7,21 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['roof-22.png','gallery.png','altar.png','top-22.png']
+const shots=['roof-23.png','gallery-23.png','altar-23.png','top-23.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
  [4,35,50,14.5,1.75,14.8,9.6],
  [0,70,.001,12.6,2,32,40]]
-const useView=create(()=>({index:0,revision:0,roof:true}))
+const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
+el('slides').onclick=()=>{
+ const closed=!useView.getState().closed
+ useView.setState({closed})
+ el('slides').textContent=closed?'เปิดประตูห้องประชุม':'ปิดประตูห้องประชุม'
+ el('slides').setAttribute('aria-pressed',String(closed))
+}
 function showRoof(roof){
+ el('slides').hidden=fallback||roof||el('roof').hidden
  useView.setState({roof})
  el('roof').setAttribute('aria-pressed',String(roof))
  el('roof-label').textContent=roof?'ซ่อนหลังคา':'แสดงหลังคา'
@@ -34,8 +41,9 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=22')
+ const {scene}=useGLTF('./shrine.glb?v=23')
  const roof=useView(s=>s.roof)
+ const closed=useView(s=>s.closed)
  const invalidate=useThree(s=>s.invalidate)
  const model=useMemo(()=>{
   const copy=scene.clone(true)
@@ -44,6 +52,7 @@ function Model(){
   copy.traverse(m=>{
    if(!m.isMesh)return
    m.castShadow=m.receiveShadow=true
+   if(m.userData.closeOffset)m.userData.openZ=m.position.z
    const isRoof=m.userData.zone==='roof'
    const lines=new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges)
    m.add(lines)
@@ -51,10 +60,13 @@ function Model(){
   return copy
  },[scene])
  useLayoutEffect(()=>{
-  model.traverse(item=>{if(item.userData.zone==='roof')item.visible=roof})
+  model.traverse(item=>{
+   if(item.userData.zone==='roof')item.visible=roof
+   if(item.userData.closeOffset)item.position.z=item.userData.openZ+(closed?item.userData.closeOffset:0)
+  })
   invalidate()
- },[roof,model,invalidate])
- useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('still').hidden=true;el('zoom').hidden=false}},[])
+ },[roof,closed,model,invalidate])
+ useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('slides').hidden=useView.getState().roof;el('still').hidden=true;el('zoom').hidden=false}},[])
  return <primitive object={model}/>
 }
 function Rig(){

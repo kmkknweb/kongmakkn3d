@@ -22,3 +22,8 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:9px auto 0;m
 #message{bottom:78px;pointer-events:none;white-space:nowrap}
 @media(max-width:560px),(max-height:490px){#roof{bottom:10px;left:10px;font-size:.9rem;padding:10px;gap:5px}}
 @media(max-width:330px){#roof svg{display:none}}
+
+#slides{position:absolute;bottom:72px;left:18px;font-size:.9rem;padding:9px 13px;box-shadow:0 2px 8px #173e3724}
+#slides:hover{background:#dcedea;color:#143730}
+#message{bottom:128px}
+@media(max-width:560px),(max-height:490px){#slides{bottom:62px;left:10px}}
