@@ -7,7 +7,7 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-32.png','gallery-32.png','altar-32.png','top-32.png','plan-32.png','faces-32.png','pair-32.png','head-32.png']
+const shots=['hero-33.png','gallery-33.png','altar-33.png','top-33.png','plan-33.png','faces-33.png','pair-33.png','head-33.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
@@ -16,7 +16,7 @@ const presets=[
  [0,70,.001,19.5,1.25,31.5,25],
  [0,2,45,28.2,2.78,15.65,7.2],
  [.45,.18,1.68,16,2.54,7.9,4.95,14.04],
- [.55,.04,1.5,16.15,3.85,1.12,1.05,12.07]]
+ [.53,.025,1.5,16.12,3.887,1.1,1.13,12.232]]
 const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
 el('slides').onclick=()=>{
  const closed=!useView.getState().closed
@@ -50,7 +50,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=32')
+ const {scene}=useGLTF('./shrine.glb?v=33')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const plan=useView(s=>s.index===4)
@@ -88,7 +88,7 @@ function Rig(){
  useLayoutEffect(()=>{
   control=ref.current;if(!control)return
   let [i,j,k,z,h,w,d,x=14.5]=presets[index]
-  if(index===6&&size.width<size.height){i=.51;j=.16;k=1.8;x=12;w=2.1;d=4.85}
+  if(index===6&&size.width<size.height){i=.74;j=.24;k=1.72;x=12;w=2.1;d=4.85}
   const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-22)/d))
   control.stop();control.setLookAt(x+i,h+j,z+k,x,h,z,false)
   control.zoomTo(zoom,false);control.update(.01);camera.updateProjectionMatrix();invalidate()
