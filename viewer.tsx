@@ -11,7 +11,7 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-393.png','gallery-393.png','shrines-392.png','top-38.png','plan-38.png','faces-393.png','pair-392.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-38.png','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-393.png','above-393.png','tables-392.png','lefttable-391.png','table-39.png','righttable-391.png','bowl-39.png','tiger-392.png','dragonwall-392.png','coll-392.png', 'colr-392.png', 'lotus-392.png', 'infront-393.png', 'rearwall-392.png', 'outerleaf-393.png', 'innerleaf-393.png', 'wingl-392.png', 'wingr-392.png']
+const shots=['hero-393.png','gallery-393.png','shrines-392.png','top-38.png','plan-38.png','faces-393.png','pair-392.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-38.png','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-393.png','above-393.png','tables-392.png','lefttable-391.png','table-39.png','righttable-391.png','bowl-39.png','tiger-392.png','dragonwall-392.png','coll-392.png', 'colr-392.png', 'lotus-392.png', 'infront-394.png', 'rearwall-392.png', 'outerleaf-393.png', 'innerleaf-394.png', 'wingl-392.png', 'wingr-392.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
@@ -66,7 +66,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=393')
+ const {scene}=useGLTF('./shrine.glb?v=394')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const swingView=useView(s=>s.index===18)
