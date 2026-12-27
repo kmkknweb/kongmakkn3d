@@ -1,3 +1,4 @@
+import Photos,{openPhoto} from './Photos'
 import React,{useRef,useLayoutEffect,Suspense,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Canvas,useThree} from '@react-three/fiber'
@@ -7,11 +8,11 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-35.png','gallery-35.png','altar-35.png','top-35.png','plan-35.png','faces-35.png','pair-35.png','head-35.png','ridge-35.png','pearl-35.png','birds-35.png','bird-35.png']
+const shots=['hero-36.png','gallery-36.png','altar-36.png','top-36.png','plan-36.png','faces-36.png','pair-36.png','head-36.png','ridge-36.png','pearl-36.png','birds-36.png','bird-36.png','lions-36.png','lion-36.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
- [4,35,50,14.5,1.75,14.8,9.6],
+ [0,.21,3.16,11.7,2.85,13.96,5.32],
  [0,70,.001,12.6,2,32,40],
  [0,70,.001,19.5,1.25,31.5,25],
  [0,2,45,28.2,2.78,15.65,7.2],
@@ -20,7 +21,9 @@ const presets=[
  [0,-2.4,19,27,6.25,16.9,5.56,14.59],
  [.1,-1.86,17,26.9,7.48,9.56,3.45,14.59],
  [0,-.62,14,27.08,6.82,5.85,1.65,14.59],
- [0,-.62,14,27.08,6.81,2.91,1.07,13.31]]
+ [0,-.62,14,27.08,6.81,2.91,1.07,13.31],
+ [0,2.05,14,30.4,1.76,8.32,4],
+ [3.1,1.15,6.3,30.8,1.02,2.53,2.46,17.03]]
 const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
 el('slides').onclick=()=>{
  const closed=!useView.getState().closed
@@ -43,8 +46,9 @@ function choose(index,reset=false){
  if(!reset)showRoof(index===0||index===3||index===5||index>=8)
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
  useView.setState(s=>({index,revision:s.revision+1}))
+ if(index===2)el('slides').hidden=true
  if(fallback)el('photo').src=shots[index]
- else el('tip').textContent=index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
+ else el('tip').textContent=index===2?'แตะชื่อองค์เทพเพื่อดูภาพจริงจาก Virtual Tour':index>=12?'สิงโตหินหน้าศาล · รูปทรงและขนาดประมาณจากภาพ':index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -54,7 +58,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=35')
+ const {scene}=useGLTF('./shrine.glb?v=36')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const plan=useView(s=>s.index===4)
@@ -67,7 +71,7 @@ function Model(){
    if(!m.isMesh)return
    m.castShadow=m.receiveShadow=true
    if(m.userData.closeOffset)m.userData.openZ=m.position.z
-   if(m.userData.finish||m.userData.tileRuns||m.userData.ornament)return
+   if(m.userData.relief||m.userData.finish||m.userData.tileRuns||m.userData.ornament)return
    const isRoof=m.userData.zone==='roof'
    const lines=new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges)
    m.add(lines)
@@ -77,13 +81,13 @@ function Model(){
  useLayoutEffect(()=>{
   model.traverse(item=>{
    if(item.userData.zone==='roof')item.visible=roof
-   if(item.userData.lintel||item.userData.finish)item.visible=!plan
+   if(item.userData.relief||item.userData.lintel||item.userData.finish)item.visible=!plan
    if(item.userData.closeOffset)item.position.z=item.userData.openZ+(closed?item.userData.closeOffset:0)
   })
   invalidate()
  },[roof,closed,plan,model,invalidate])
  useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('slides').hidden=useView.getState().roof;el('still').hidden=true;el('zoom').hidden=false}},[])
- return <primitive object={model}/>
+ return <primitive object={model} onClick={e=>{if(e.delta<6)openPhoto(e.object.userData.key)}}/>
 }
 function Rig(){
  const {index,revision}=useView()
@@ -93,7 +97,7 @@ function Rig(){
   control=ref.current;if(!control)return
   let [i,j,k,z,h,w,d,x=14.5]=presets[index]
   if(index===6&&size.width<size.height){i=.74;j=.24;k=1.72;x=12;w=2.1;d=4.85}
-  const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-22)/d))
+  const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-(index===2?130:22))/d))
   control.maxPolarAngle=Math.PI/2+(index>=8 ? .18 : 0)
   control.stop();control.setLookAt(x+i,h+j,z+k,x,h,z,false)
   control.zoomTo(zoom,false);control.update(.01);camera.updateProjectionMatrix();invalidate()
@@ -111,7 +115,7 @@ el('reset').onclick=()=>choose(useView.getState().index,true)
 el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
 el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
 el('share').onclick=async()=>{
- const url=location.origin+'/'+(['','','','','','','#dragon','#head','#ridge','#pearl','#birds','#bird'][useView.getState().index])
+ const url=location.origin+'/'+(['','','#shrines','','','','#dragon','#head','#ridge','#pearl','#birds','#bird','#lions','#lion'][useView.getState().index])
  try{
   if(navigator.share){await navigator.share({title:document.title,url});return}
   await navigator.clipboard.writeText(url)
@@ -120,10 +124,12 @@ el('share').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')window.prompt('คัดลอกลิงก์นี้',url)}
 }
 function readAnchor(){
- const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:0
+ const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:location.hash==='#shrines'?2:location.hash==='#lions'?12:location.hash==='#lion'?13:0
  choose(index)
- if(index>=6)el('photo').src=shots[index]
+ if(index===2||index>=6)el('photo').src=shots[index]
 }
+function Gallery(){return <Photos visible={useView(s=>s.index===2)}/>}
+createRoot(el('gallery')).render(<Gallery/>)
 window.addEventListener('hashchange',readAnchor)
 if(location.hash)readAnchor()
 if(!document.createElement('canvas').getContext('webgl2'))fail()
