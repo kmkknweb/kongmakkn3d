@@ -7,14 +7,16 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-31.png','gallery-31.png','altar-31.png','top-31.png','plan-31.png','faces-31.png']
+const shots=['hero-32.png','gallery-32.png','altar-32.png','top-32.png','plan-32.png','faces-32.png','pair-32.png','head-32.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
  [4,35,50,14.5,1.75,14.8,9.6],
  [0,70,.001,12.6,2,32,40],
  [0,70,.001,19.5,1.25,31.5,25],
- [0,2,45,28.2,2.78,15.65,7.2]]
+ [0,2,45,28.2,2.78,15.65,7.2],
+ [.45,.18,1.68,16,2.54,7.9,4.95,14.04],
+ [.55,.04,1.5,16.15,3.85,1.12,1.05,12.07]]
 const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
 el('slides').onclick=()=>{
  const closed=!useView.getState().closed
@@ -38,7 +40,7 @@ function choose(index,reset=false){
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
  useView.setState(s=>({index,revision:s.revision+1}))
  if(fallback)el('photo').src=shots[index]
- else el('tip').textContent=index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
+ else el('tip').textContent=index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -48,7 +50,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=31')
+ const {scene}=useGLTF('./shrine.glb?v=32')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const plan=useView(s=>s.index===4)
@@ -85,12 +87,13 @@ function Rig(){
  const ref=useRef(null)
  useLayoutEffect(()=>{
   control=ref.current;if(!control)return
-  let [i,j,k,z,h,w,d]=presets[index],x=14.5
+  let [i,j,k,z,h,w,d,x=14.5]=presets[index]
+  if(index===6&&size.width<size.height){i=.51;j=.16;k=1.8;x=12;w=2.1;d=4.85}
   const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-22)/d))
   control.stop();control.setLookAt(x+i,h+j,z+k,x,h,z,false)
   control.zoomTo(zoom,false);control.update(.01);camera.updateProjectionMatrix();invalidate()
  },[index,revision,camera,size.width,size.height,invalidate])
- return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI/2} minPolarAngle={.00001} minZoom={1.5} maxZoom={400} dollyToCursor smoothTime={.13}/>
+ return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI/2} minPolarAngle={.00001} minZoom={1.5} maxZoom={1300} dollyToCursor smoothTime={.13}/>
 }
 class Catch extends React.Component {
  state={failed:false}
@@ -103,7 +106,7 @@ el('reset').onclick=()=>choose(useView.getState().index,true)
 el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
 el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
 el('share').onclick=async()=>{
- const url=location.origin+'/'
+ const url=location.origin+'/'+(['','','','','','','#dragon','#head'][useView.getState().index])
  try{
   if(navigator.share){await navigator.share({title:document.title,url});return}
   await navigator.clipboard.writeText(url)
@@ -111,6 +114,13 @@ el('share').onclick=async()=>{
   clearTimeout(timeout);timeout=setTimeout(()=>{el('message').hidden=true},2200)
  }catch(e){if(e.name!=='AbortError')window.prompt('คัดลอกลิงก์นี้',url)}
 }
+function readAnchor(){
+ const index=location.hash==='#dragon'?6:location.hash==='#head'?7:0
+ choose(index)
+ if(index>=6)el('photo').src=shots[index]
+}
+window.addEventListener('hashchange',readAnchor)
+if(location.hash)readAnchor()
 if(!document.createElement('canvas').getContext('webgl2'))fail()
 else createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,1.6]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
  <hemisphereLight intensity={1.58} color="#f5faff" groundColor="#b7c2bd"/>
