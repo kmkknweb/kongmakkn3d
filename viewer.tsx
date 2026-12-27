@@ -7,7 +7,7 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-33.png','gallery-33.png','altar-33.png','top-33.png','plan-33.png','faces-33.png','pair-33.png','head-33.png']
+const shots=['hero-34.png','gallery-34.png','altar-34.png','top-34.png','plan-34.png','faces-34.png','pair-34.png','head-34.png','ridge-34.png','pearl-34.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
@@ -16,7 +16,9 @@ const presets=[
  [0,70,.001,19.5,1.25,31.5,25],
  [0,2,45,28.2,2.78,15.65,7.2],
  [.45,.18,1.68,16,2.54,7.9,4.95,14.04],
- [.53,.025,1.5,16.12,3.887,1.1,1.13,12.232]]
+ [.53,.025,1.5,16.12,3.887,1.1,1.13,12.232],
+ [0,-2.4,19,27,6.25,16.9,5.56,14.59],
+ [.1,-1.86,17,26.9,7.48,9.56,3.45,14.59]]
 const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
 el('slides').onclick=()=>{
  const closed=!useView.getState().closed
@@ -36,11 +38,11 @@ el('roof').onclick=()=>{
  else showRoof(!state.roof)
 }
 function choose(index,reset=false){
- if(!reset)showRoof(index===0||index===3||index===5)
+ if(!reset)showRoof(index===0||index===3||index===5||index>=8)
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
  useView.setState(s=>({index,revision:s.revision+1}))
  if(fallback)el('photo').src=shots[index]
- else el('tip').textContent=index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
+ else el('tip').textContent=index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -50,7 +52,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=33')
+ const {scene}=useGLTF('./shrine.glb?v=34')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const plan=useView(s=>s.index===4)
@@ -63,7 +65,7 @@ function Model(){
    if(!m.isMesh)return
    m.castShadow=m.receiveShadow=true
    if(m.userData.closeOffset)m.userData.openZ=m.position.z
-   if(m.userData.finish||m.userData.tileRuns)return
+   if(m.userData.finish||m.userData.tileRuns||m.userData.ornament)return
    const isRoof=m.userData.zone==='roof'
    const lines=new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges)
    m.add(lines)
@@ -90,6 +92,7 @@ function Rig(){
   let [i,j,k,z,h,w,d,x=14.5]=presets[index]
   if(index===6&&size.width<size.height){i=.74;j=.24;k=1.72;x=12;w=2.1;d=4.85}
   const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-22)/d))
+  control.maxPolarAngle=Math.PI/2+(index>=8 ? .18 : 0)
   control.stop();control.setLookAt(x+i,h+j,z+k,x,h,z,false)
   control.zoomTo(zoom,false);control.update(.01);camera.updateProjectionMatrix();invalidate()
  },[index,revision,camera,size.width,size.height,invalidate])
@@ -106,7 +109,7 @@ el('reset').onclick=()=>choose(useView.getState().index,true)
 el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
 el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
 el('share').onclick=async()=>{
- const url=location.origin+'/'+(['','','','','','','#dragon','#head'][useView.getState().index])
+ const url=location.origin+'/'+(['','','','','','','#dragon','#head','#ridge','#pearl'][useView.getState().index])
  try{
   if(navigator.share){await navigator.share({title:document.title,url});return}
   await navigator.clipboard.writeText(url)
@@ -115,7 +118,7 @@ el('share').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')window.prompt('คัดลอกลิงก์นี้',url)}
 }
 function readAnchor(){
- const index=location.hash==='#dragon'?6:location.hash==='#head'?7:0
+ const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:0
  choose(index)
  if(index>=6)el('photo').src=shots[index]
 }
