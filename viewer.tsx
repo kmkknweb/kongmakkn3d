@@ -7,7 +7,7 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-34.png','gallery-34.png','altar-34.png','top-34.png','plan-34.png','faces-34.png','pair-34.png','head-34.png','ridge-34.png','pearl-34.png']
+const shots=['hero-35.png','gallery-35.png','altar-35.png','top-35.png','plan-35.png','faces-35.png','pair-35.png','head-35.png','ridge-35.png','pearl-35.png','birds-35.png','bird-35.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
@@ -18,7 +18,9 @@ const presets=[
  [.45,.18,1.68,16,2.54,7.9,4.95,14.04],
  [.53,.025,1.5,16.12,3.887,1.1,1.13,12.232],
  [0,-2.4,19,27,6.25,16.9,5.56,14.59],
- [.1,-1.86,17,26.9,7.48,9.56,3.45,14.59]]
+ [.1,-1.86,17,26.9,7.48,9.56,3.45,14.59],
+ [0,-.62,14,27.08,6.82,5.85,1.65,14.59],
+ [0,-.62,14,27.08,6.81,2.91,1.07,13.31]]
 const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
 el('slides').onclick=()=>{
  const closed=!useView.getState().closed
@@ -42,7 +44,7 @@ function choose(index,reset=false){
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
  useView.setState(s=>({index,revision:s.revision+1}))
  if(fallback)el('photo').src=shots[index]
- else el('tip').textContent=index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
+ else el('tip').textContent=index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -52,7 +54,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=34')
+ const {scene}=useGLTF('./shrine.glb?v=35')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const plan=useView(s=>s.index===4)
@@ -109,7 +111,7 @@ el('reset').onclick=()=>choose(useView.getState().index,true)
 el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
 el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
 el('share').onclick=async()=>{
- const url=location.origin+'/'+(['','','','','','','#dragon','#head','#ridge','#pearl'][useView.getState().index])
+ const url=location.origin+'/'+(['','','','','','','#dragon','#head','#ridge','#pearl','#birds','#bird'][useView.getState().index])
  try{
   if(navigator.share){await navigator.share({title:document.title,url});return}
   await navigator.clipboard.writeText(url)
@@ -118,7 +120,7 @@ el('share').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')window.prompt('คัดลอกลิงก์นี้',url)}
 }
 function readAnchor(){
- const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:0
+ const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:0
  choose(index)
  if(index>=6)el('photo').src=shots[index]
 }
