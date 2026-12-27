@@ -1,3 +1,4 @@
+import {OfferBar,tableCameras} from './OfferBar'
 import {GateBar,toggleGate,useGateMotion} from './Gates'
 import Photos,{openPhoto} from './Photos'
 import React,{useRef,useLayoutEffect,Suspense,useMemo} from 'react'
@@ -9,7 +10,7 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-38.png','gallery-38.png','altar-38.png','top-38.png','plan-38.png','faces-38.png','pair-38.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-38.png','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-38.png','above-38.png']
+const shots=['hero-38.png','gallery-39.png','shrines-39.png','top-38.png','plan-38.png','faces-38.png','pair-39.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-38.png','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-38.png','above-38.png','tables-39.png','lefttable-39.png','table-39.png','righttable-39.png','bowl-39.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
@@ -29,7 +30,7 @@ const presets=[
  [.64,.175,1.28,11.67,1.805,1.63,.91,14.57],
  [.64,.163,1.28,11.65,1.98,1.65,.96,18.99],
  [0,0,10,27.61,2.22,6.5,4.5,14.4255],
- [0,36,11,27.4,1.4,21,6.4]]
+ [0,36,11,27.4,1.4,21,6.4],...tableCameras]
 const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
 el('slides').onclick=()=>{
  const closed=!useView.getState().closed
@@ -38,7 +39,7 @@ el('slides').onclick=()=>{
  el('slides').setAttribute('aria-pressed',String(closed))
 }
 function showRoof(roof){
- el('slides').hidden=fallback||roof||el('roof').hidden||[2,14,15,16,17,18].includes(useView.getState().index)
+ el('slides').hidden=fallback||roof||el('roof').hidden||[2,14,15,16,17,18,19,20,21,22,23].includes(useView.getState().index)
  useView.setState({roof})
  el('roof').setAttribute('aria-pressed',String(roof))
  el('roof-label').textContent=roof?'ซ่อนหลังคา':'แสดงหลังคา'
@@ -50,11 +51,11 @@ el('roof').onclick=()=>{
 }
 function choose(index,reset=false){
  if(!reset)showRoof(index===0||index===3||index===5||index===17||(index>=8&&index<14))
- buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i||(i===19&&index>=19))))
  useView.setState(s=>({index,revision:s.revision+1}))
  el('slides').hidden=fallback||el('roof').hidden||useView.getState().roof||index===2||index>=14
  if(fallback)el('photo').src=shots[index]
- else el('tip').textContent=[5,17,18].includes(index)?'ประตูทั้งสามคู่เปิดเข้าศาล · แตะบานหรือเลือกปุ่มด้านบน':index===2?'แตะชื่อองค์เทพเพื่อดูภาพจริงจาก Virtual Tour':index>=14?['ไฉ่ซิงเอี๊ย','ปึงเถ่ากงม่า','เจ้าแม่ทับทิม'][index-14]+' · ลากหมุน แตะดูภาพจริง · ความลึกประมาณ':index>=12?'สิงโตหินหน้าศาล · รูปทรงและขนาดประมาณจากภาพ':index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
+ else el('tip').textContent=index>=19?'โต๊ะหน้าองค์เทพ · ลากหมุนหรือแตะภาพจริง · ขนาดประมาณ':[5,17,18].includes(index)?'ประตูทั้งสามคู่เปิดเข้าศาล · แตะบานหรือเลือกปุ่มด้านบน':index===2?'แตะชื่อองค์เทพเพื่อดูภาพจริงจาก Virtual Tour':index>=14?['ไฉ่ซิงเอี๊ย','ปึงเถ่ากงม่า','เจ้าแม่ทับทิม'][index-14]+' · ลากหมุน แตะดูภาพจริง · ความลึกประมาณ':index>=12?'สิงโตหินหน้าศาล · รูปทรงและขนาดประมาณจากภาพ':index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('gallery').classList.add('fallback');el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -64,7 +65,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=38')
+ const {scene}=useGLTF('./shrine.glb?v=39')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const swingView=useView(s=>s.index===18)
@@ -78,7 +79,7 @@ function Model(){
    if(!m.isMesh)return
    m.castShadow=m.receiveShadow=true
    if(m.userData.closeOffset)m.userData.openZ=m.position.z
-   if(m.userData.relief||m.userData.finish||m.userData.tileRuns||m.userData.ornament)return
+   if(m.userData.ritual||m.userData.relief||m.userData.finish||m.userData.tileRuns||m.userData.ornament)return
    const isRoof=m.userData.zone==='roof'
    const lines=new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges)
    m.add(lines)
@@ -89,13 +90,13 @@ function Model(){
  useLayoutEffect(()=>{
   model.traverse(item=>{
    if(item.userData.zone==='roof')item.visible=roof
-   if(item.userData.relief||item.userData.lintel||item.userData.finish)item.visible=!plan
+   if(item.userData.ritual||item.userData.relief||item.userData.lintel||item.userData.finish)item.visible=!plan
    if(item.userData.lintel||item.userData.trim)item.visible=!plan&&!swingView
    if(item.userData.closeOffset)item.position.z=item.userData.openZ+(closed?item.userData.closeOffset:0)
   })
   invalidate()
  },[roof,closed,plan,swingView,model,invalidate])
- useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('slides').hidden=useView.getState().roof||[2,14,15,16,17,18].includes(useView.getState().index);el('still').hidden=true;el('zoom').hidden=false}},[])
+ useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('slides').hidden=useView.getState().roof||[2,14,15,16,17,18,19,20,21,22,23].includes(useView.getState().index);el('still').hidden=true;el('zoom').hidden=false}},[])
  return <primitive object={model} onClick={e=>{if(e.delta>=6||!e.object.visible)return
   if(e.object.userData.gate){e.stopPropagation();toggleGate(e.object.userData.gate)}
   else if(e.object.userData.key){e.stopPropagation();openPhoto(e.object.userData.key)}}}/>
@@ -109,7 +110,7 @@ function Rig(){
   let [i,j,k,z,h,w,d,x=14.5]=presets[index]
   if(index===6&&size.width<size.height){i=.74;j=.24;k=1.72;x=12;w=2.1;d=4.85}
   if(index===17&&size.width<size.height)w=4.18
-  const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-(index===2?130:[5,17,18].includes(index)?120:22))/d))
+  const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-(index>=19?134:index===2?130:[5,17,18].includes(index)?120:22))/d))
   control.maxPolarAngle=Math.PI/2+(index>=8 ? .18 : 0)
   control.stop();control.setLookAt(x+i,h+j,z+k,x,h,z,false)
   control.zoomTo(zoom,false);control.update(.01);camera.updateProjectionMatrix();invalidate()
@@ -127,7 +128,7 @@ el('reset').onclick=()=>choose(useView.getState().index,true)
 el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
 el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
 el('share').onclick=async()=>{
- const url=location.origin+'/'+(['','','#shrines','','','#front','#dragon','#head','#ridge','#pearl','#birds','#bird','#lions','#lion','#caishen','#pueng','#thapthim','#doors','#swing'][useView.getState().index])
+ const url=location.origin+'/'+(['','','#shrines','','','#front','#dragon','#head','#ridge','#pearl','#birds','#bird','#lions','#lion','#caishen','#pueng','#thapthim','#doors','#swing','#tables','#lefttable','#table','#righttable','#bowl'][useView.getState().index])
  try{
   if(navigator.share){await navigator.share({title:document.title,url});return}
   await navigator.clipboard.writeText(url)
@@ -136,13 +137,13 @@ el('share').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')window.prompt('คัดลอกลิงก์นี้',url)}
 }
 function readAnchor(){
- const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:location.hash==='#shrines'?2:location.hash==='#lions'?12:location.hash==='#lion'?13:location.hash==='#caishen'?14:location.hash==='#pueng'?15:location.hash==='#thapthim'?16:location.hash==='#front'?5:location.hash==='#doors'?17:location.hash==='#swing'?18:0
+ const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:location.hash==='#shrines'?2:location.hash==='#lions'?12:location.hash==='#lion'?13:location.hash==='#caishen'?14:location.hash==='#pueng'?15:location.hash==='#thapthim'?16:location.hash==='#front'?5:location.hash==='#doors'?17:location.hash==='#swing'?18:location.hash==='#tables'?19:location.hash==='#lefttable'?20:location.hash==='#table'?21:location.hash==='#righttable'?22:location.hash==='#bowl'?23:0
  choose(index)
  if(index===2||index>=5)el('photo').src=shots[index]
 }
 function Gallery(){
  const index=useView(s=>s.index)
- return <><Photos visible={index===2}/>{[0,5,12,17,18].includes(index)&&!fallback&&<GateBar/>}</>
+ return <><OfferBar index={index-19} onView={n=>choose(19+n)}/><Photos visible={index===2}/>{[0,5,12,17,18].includes(index)&&!fallback&&<GateBar/>}</>
 }
 createRoot(el('gallery')).render(<Gallery/>)
 window.addEventListener('hashchange',readAnchor)

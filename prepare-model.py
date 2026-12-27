@@ -18,16 +18,21 @@ for k in ('meshes','materials','scenes','nodes'):
    o['extras']={'relief':True}
    if props.get('key'):o['extras']['key']=props['key']
   if props.get('kind') in ('mural','frame'):o['extras']['trim']=True
+  if props.get('zone')=='ritual':o['extras']={'ritual':True,'key':props['key']}
   if props.get('kind')=='gate':
    o['extras'].update({key:props[key] for key in ('gate','swing','pivot')})
   if props.get('zone')=='sliders':o['extras']={'closeOffset':props['closeOffset']}
 assert sum('closeOffset' in n.get('extras',{}) for n in d['nodes'])==4
 assert any(n.get('extras',{}).get('zone')=='roof' for n in d['nodes'])
 # Share identical buffer views, including repeated ornament indices.
-# Use the original PNG as an external glTF texture, preserving its pixels.
-external=next(i for i in d['images'] if i['mimeType']=='image/png')
-skip=external.pop('bufferView')
-external['uri']='facade-38.png'
+# Keep the original image bytes as shared textures outside the model.
+skip={}
+for im in d['images']:
+ name=im.pop('name')
+ fn={'facade':'facade-38.png','altar-atlas':'altar-39.png'}.get(name, name+'.jpg')
+ assert fn in {'deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png'}
+ im['uri']=fn
+ skip[im.pop('bufferView')]=fn
 binary=bytearray()
 views=[]
 mapping={}
@@ -35,8 +40,8 @@ seen={}
 for old,view in enumerate(d['bufferViews']):
  start=end+8+view['byteOffset']
  data=b[start:start+view['byteLength']]
- if old==skip:
-  Path('dist/facade-38.png').write_bytes(data)
+ if old in skip:
+  (Path('dist')/skip[old]).write_bytes(data)
   continue
  key=(data,view.get('target'),view.get('byteStride'))
  if key not in seen:
@@ -47,7 +52,7 @@ for old,view in enumerate(d['bufferViews']):
  mapping[old]=seen[key]
 for ref in d['accessors']+d['images']:
  assert 'sparse' not in ref
- if ref is external:continue
+ if 'uri' in ref:continue
  ref['bufferView']=mapping[ref['bufferView']]
 d['bufferViews']=views
 d['buffers'][0]['byteLength']=len(binary)

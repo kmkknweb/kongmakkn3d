@@ -74,3 +74,11 @@ nav button:nth-child(2),nav button:nth-child(3),nav button:nth-child(n+15):nth-c
 nav button:nth-child(3){grid-column:span 2}
 @media(max-width:760px){nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}nav button{font-size:clamp(.65rem,3vw,.85rem);min-height:33px;padding:5px 0}}
 @media(max-height:500px) and (min-width:600px){nav{grid-template-columns:repeat(10,minmax(0,1fr))}nav button{min-height:27px;font-size:12px;padding:3px 0}}
+
+.offerbar{display:flex;align-items:stretch;gap:2px;position:absolute;z-index:3;left:50%;top:10px;transform:translateX(-50%);padding:4px;border:1px solid #dacaaa;border-radius:14px;box-shadow:0 3px 12px #29130026;background:#fffdf8;white-space:nowrap}
+.offerbar button{font-size:clamp(11px,3.2vw,15px);font-weight:600;min-height:36px;background:transparent;color:#503d29;padding:6px clamp(4px,1.8vw,14px);border:0;border-radius:10px;cursor:pointer}
+.offerbar button[aria-pressed=true]{background:#075b4c;color:#fff}
+.offerbar button:last-child{color:#70261a;background:#f6e4ce}
+.offerbar button:hover{background:#904223;color:white}
+@media(max-height:490px){.offerbar{top:3px;padding:2px}.offerbar button{min-height:28px;font-size:12px;padding:4px 7px}}
+nav button:nth-child(3){grid-column:span 1}
