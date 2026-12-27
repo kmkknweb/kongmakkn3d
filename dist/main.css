@@ -82,3 +82,8 @@ nav button:nth-child(3){grid-column:span 2}
 .offerbar button:hover{background:#904223;color:white}
 @media(max-height:490px){.offerbar{top:3px;padding:2px}.offerbar button{min-height:28px;font-size:12px;padding:4px 7px}}
 nav button:nth-child(3){grid-column:span 1}
+
+.wallbar{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;width:min(94%,670px)}
+.wallbar button{padding:4px 1px;min-height:30px;font-size:clamp(11px,2.6vw,14px)}
+@media(max-width:519px){.wallbar{grid-template-columns:repeat(4,1fr);top:4px}}
+@media(max-height:500px){.wallbar{display:flex;max-width:95%;overflow-x:auto}.wallbar button{padding:3px 9px}}
