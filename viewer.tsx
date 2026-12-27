@@ -7,13 +7,14 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['roof-231.png','gallery-231.png','altar-231.png','top-23.png','plan-231.png']
+const shots=['hero-31.png','gallery-31.png','altar-31.png','top-31.png','plan-31.png','faces-31.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
  [4,35,50,14.5,1.75,14.8,9.6],
  [0,70,.001,12.6,2,32,40],
- [0,70,.001,19.5,1.25,31.5,25]]
+ [0,70,.001,19.5,1.25,31.5,25],
+ [0,2,45,28.2,2.78,15.65,7.2]]
 const useView=create(()=>({index:0,revision:0,roof:true,closed:false}))
 el('slides').onclick=()=>{
  const closed=!useView.getState().closed
@@ -33,11 +34,11 @@ el('roof').onclick=()=>{
  else showRoof(!state.roof)
 }
 function choose(index,reset=false){
- if(!reset)showRoof(index===0||index===3)
+ if(!reset)showRoof(index===0||index===3||index===5)
  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
  useView.setState(s=>({index,revision:s.revision+1}))
  if(fallback)el('photo').src=shots[index]
- else el('tip').textContent=index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
+ else el('tip').textContent=index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -47,7 +48,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=231')
+ const {scene}=useGLTF('./shrine.glb?v=31')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const plan=useView(s=>s.index===4)
@@ -60,6 +61,7 @@ function Model(){
    if(!m.isMesh)return
    m.castShadow=m.receiveShadow=true
    if(m.userData.closeOffset)m.userData.openZ=m.position.z
+   if(m.userData.finish||m.userData.tileRuns)return
    const isRoof=m.userData.zone==='roof'
    const lines=new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges)
    m.add(lines)
@@ -69,7 +71,7 @@ function Model(){
  useLayoutEffect(()=>{
   model.traverse(item=>{
    if(item.userData.zone==='roof')item.visible=roof
-   if(item.userData.lintel)item.visible=!plan
+   if(item.userData.lintel||item.userData.finish)item.visible=!plan
    if(item.userData.closeOffset)item.position.z=item.userData.openZ+(closed?item.userData.closeOffset:0)
   })
   invalidate()

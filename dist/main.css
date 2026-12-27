@@ -29,3 +29,6 @@ nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:9px auto 0;m
 @media(max-width:560px),(max-height:490px){#slides{bottom:62px;left:10px}}
 
 @media(max-width:460px){nav{grid-template-columns:1.12fr 1fr 1fr .88fr 1fr;gap:3px}nav button{font-size:clamp(.76rem,3.55vw,.91rem)}}
+
+nav{grid-template-columns:repeat(6,1fr)}
+@media(max-width:570px) and (min-height:491px){nav{grid-template-columns:repeat(3,1fr);gap:5px}nav button{font-size:.9rem;padding:7px 1px;min-height:40px}}

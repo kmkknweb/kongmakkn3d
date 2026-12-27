@@ -11,6 +11,8 @@ for k in ('meshes','materials','scenes','nodes'):
   props=o.pop('extras',{})
   if props.get('zone')=='roof':o['extras']={'zone':'roof'}
   if props.get('kind')=='lintel':o['extras']={'lintel':True}
+  if props.get('zone')=='decoration':o['extras']={'finish':True}
+  if props.get('kind')=='tile-runs':o['extras']={'zone':'roof','tileRuns':True}
   if props.get('zone')=='sliders':o['extras']={'closeOffset':props['closeOffset']}
 assert sum('closeOffset' in n.get('extras',{}) for n in d['nodes'])==4
 assert any(n.get('extras',{}).get('zone')=='roof' for n in d['nodes'])
