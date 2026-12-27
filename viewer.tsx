@@ -1,0 +1,86 @@
+import React,{useRef,useLayoutEffect,Suspense,useMemo} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Canvas,useThree} from '@react-three/fiber'
+import {CameraControls,useGLTF} from '@react-three/drei'
+import {create} from 'zustand'
+import * as T from 'three'
+const el=(id)=>document.getElementById(id)
+let control,timeout,fallback=false
+const buttons=[...document.querySelectorAll('nav button')]
+const shots=['hero.png','gallery.png','altar.png','detail.png']
+const presets=[
+ [23,50,48,12.6,1.25,44,37],
+ [0,54,20,18.7,1.2,17.5,21.4],
+ [4,35,50,14.5,1.75,14.8,9.6],
+ [0,70,.001,12.6,2,32,38]]
+const useView=create(()=>({index:0,revision:0}))
+function choose(index){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
+ useView.setState(s=>({index,revision:s.revision+1}))
+ if(fallback)el('photo').src=shots[index]
+}
+function fail(){
+ fallback=true;el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
+ el('tip').textContent='กำลังแสดงภาพนิ่ง • เปิดใน Chrome หรือ Safari เพื่อดู 3 มิติ'
+ buttons[3].textContent='ภาพเฉียง'
+ choose(useView.getState().index)
+}
+window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
+function Model(){
+ const {scene}=useGLTF('./shrine.glb')
+ const model=useMemo(()=>{
+  const copy=scene.clone(true)
+  const edges=new T.LineBasicMaterial({color:0x385350,opacity:.26,transparent:true})
+  copy.traverse(m=>{
+   if(!m.isMesh)return
+   m.castShadow=m.receiveShadow=true
+   const lines=new T.LineSegments(new T.EdgesGeometry(m.geometry,36),edges)
+   m.add(lines)
+  })
+  return copy
+ },[scene])
+ useLayoutEffect(()=>{if(!fallback){el('still').hidden=true;el('zoom').hidden=false}},[])
+ return <primitive object={model}/>
+}
+function Rig(){
+ const {index,revision}=useView()
+ const {size,camera,invalidate}=useThree()
+ const ref=useRef(null)
+ useLayoutEffect(()=>{
+  control=ref.current;if(!control)return
+  let [i,j,k,z,h,w,d]=presets[index],x=14.5
+  const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-22)/d))
+  control.stop();control.setLookAt(x+i,h+j,z+k,x,h,z,false)
+  control.zoomTo(zoom,false);control.update(.01);camera.updateProjectionMatrix();invalidate()
+ },[index,revision,camera,size.width,size.height,invalidate])
+ return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI/2} minPolarAngle={.00001} minZoom={1.5} maxZoom={400} dollyToCursor smoothTime={.13}/>
+}
+class Catch extends React.Component {
+ state={failed:false}
+ static getDerivedStateFromError(){return {failed:true}}
+ componentDidCatch(){fail()}
+ render(){return this.state.failed?null:this.props.children}
+}
+buttons.forEach((b,i)=>b.onclick=()=>choose(i))
+el('reset').onclick=()=>choose(useView.getState().index)
+el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
+el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
+el('share').onclick=async()=>{
+ const url=location.origin+'/'
+ try{
+  if(navigator.share){await navigator.share({title:document.title,url});return}
+  await navigator.clipboard.writeText(url)
+  el('message').textContent='คัดลอกลิงก์แล้ว';el('message').hidden=false
+  clearTimeout(timeout);timeout=setTimeout(()=>{el('message').hidden=true},2200)
+ }catch(e){if(e.name!=='AbortError')window.prompt('คัดลอกลิงก์นี้',url)}
+}
+if(!document.createElement('canvas').getContext('webgl2'))fail()
+else createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,1.6]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
+ <hemisphereLight intensity={1.58} color="#f5faff" groundColor="#b7c2bd"/>
+ <directionalLight position={[-23,47,42]} castShadow intensity={2.14} color="#fff7ea" shadow-mapSize={[1536,1536]} shadow-bias={-.00018} shadow-normalBias={.018} shadow-camera-left={-45} shadow-camera-right={45} shadow-camera-top={40} shadow-camera-bottom={-40} shadow-camera-far={135}/>
+ <directionalLight position={[22,10,-14]} intensity={.48}/>
+ <Suspense fallback={null}><Model/></Suspense>
+ <mesh rotation={[-Math.PI/2,0,0]} receiveShadow position={[15,-.02,13]}><planeGeometry args={[360,360]}/><shadowMaterial opacity={.18} transparent/></mesh>
+ <Rig/>
+</Canvas></Catch>)
+setTimeout(()=>{if(!el('still').hidden&&!fallback)fail()},24000)
