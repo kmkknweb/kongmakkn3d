@@ -90,6 +90,11 @@ nav button:nth-child(3){grid-column:span 1}
 
 .altarbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(96%,530px)}
 .altarbar button{padding:3px 0;font-size:clamp(11px,2.9vw,15px);min-height:33px}
-.altarbar button:nth-last-child(-n+3){grid-column:span 2}
+.altarbar>.viewtabs,.altarbar>.wallpair{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.altarbar>.wallpair{grid-template-columns:1fr 1fr}
+.altarbar>.viewtabs:first-child{background:#f4eee2;border-radius:10px}
+.altarbar>.viewtabs:first-child button[aria-pressed=true]{background:#86341f}
+.altarbar:has(> button:nth-child(4):last-child)>button{grid-column:span 2}
+main:has(#gallery.fallback .altarbar) #photo{padding-top:112px;box-sizing:border-box}
 .altarbar .real{color:#70261a;background:#f6e4ce}
 @media(max-height:490px){.altarbar button{min-height:26px;font-size:12px}}
