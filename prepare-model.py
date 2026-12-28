@@ -22,6 +22,8 @@ for k in ('meshes','materials','scenes','nodes'):
   if props.get('zone')=='ritual':o['extras']={'ritual':True,'key':props['key']}
   if props.get('kind')=='gate':
    o['extras'].update({key:props[key] for key in ('gate','swing','pivot')})
+  if label.startswith(('columns__P-column-','decoration__lotus-','decoration__painted-dragon-')) and label[-2:] in ('40','41') and props.get('zone'):
+   o.setdefault('extras',{})['paintedPost']=int(label[-2:])
   if props.get('zone')=='sliders':o['extras']={'closeOffset':props['closeOffset']}
 assert sum('closeOffset' in n.get('extras',{}) for n in d['nodes'])==4
 assert any(n.get('extras',{}).get('zone')=='roof' for n in d['nodes'])
@@ -31,7 +33,7 @@ skip={}
 for im in d['images']:
  name=im.pop('name')
  fn={'posts-41':'posts-41.png','facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v4':'interior-394.png'}.get(name, name+'.jpg')
- assert fn in {'posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
+ assert fn in {'coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
  im['uri']=fn
  skip[im.pop('bufferView')]=fn
 binary=bytearray()

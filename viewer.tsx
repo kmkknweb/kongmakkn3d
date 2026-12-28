@@ -11,7 +11,7 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-393.png','gallery-41.png','shrines-392.png','top-38.png','plan-41.png','faces-393.png','pair-392.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-38.png','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-393.png','above-393.png','tables-392.png','lefttable-391.png','table-39.png','righttable-391.png','bowl-39.png','tiger-392.png','dragonwall-392.png','coll-41.png', 'colr-41.png', 'lotus-41.png', 'infront-394.png', 'rearwall-392.png', 'outerleaf-393.png', 'innerleaf-394.png', 'wingl-392.png', 'wingr-392.png']
+const shots=['hero-393.png','gallery-411.png','shrines-392.png','top-38.png','plan-41.png','faces-393.png','pair-392.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-38.png','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-393.png','above-393.png','tables-392.png','lefttable-391.png','table-39.png','righttable-391.png','bowl-39.png','tiger-392.png','dragonwall-392.png','coll-411.png', 'colr-411.png', 'lotus-41.png', 'infront-394.png', 'rearwall-392.png', 'outerleaf-393.png', 'innerleaf-394.png', 'wingl-392.png', 'wingr-392.png','coilleft-411.png','coilright-411.png']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
@@ -40,7 +40,7 @@ el('slides').onclick=()=>{
  el('slides').setAttribute('aria-pressed',String(closed))
 }
 function showRoof(roof){
- el('slides').hidden=fallback||roof||el('roof').hidden||[2,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34].includes(useView.getState().index)
+ el('slides').hidden=fallback||roof||el('roof').hidden||[2,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36].includes(useView.getState().index)
  useView.setState({roof})
  el('roof').setAttribute('aria-pressed',String(roof))
  el('roof-label').textContent=roof?'ซ่อนหลังคา':'แสดงหลังคา'
@@ -56,7 +56,7 @@ function choose(index,reset=false){
  useView.setState(s=>({index,revision:s.revision+1}))
  el('slides').hidden=fallback||el('roof').hidden||useView.getState().roof||index===2||index>=14
  if(fallback)el('photo').src=shots[index]
- else el('tip').textContent=(index===31||index===32)?(index===31?'มองจากลาน':'มองจากโถง')+' · แตะบานประตูเพื่อเปิดหรือปิด':[26,27].includes(index)?'เสาอักษรคู่ข้างประตู · เสาลายมังกรทางหน้าศาล':index>=24?['ซ้าย · เสือ', 'ขวา · มังกร', 'เสาซ้าย', 'เสาขวา', 'หัวบัว', 'ในประตู', 'หลังแท่น', 'หน้าบาน', 'หลังบาน', 'ภาพซ้าย', 'ภาพขวา'][index-24]+' · อิงภาพจริง ตำแหน่งและสีโดยประมาณ':index>=19?'โต๊ะหน้าองค์เทพ · ลากหมุนหรือแตะภาพจริง · ขนาดประมาณ':[5,17,18].includes(index)?'ประตูทั้งสามคู่เปิดเข้าศาล · แตะบานหรือเลือกปุ่มด้านบน':index===2?'แตะชื่อองค์เทพเพื่อดูภาพจริงจาก Virtual Tour':index>=14?['ไฉ่ซิงเอี๊ย','ปึงเถ่ากงม่า','เจ้าแม่ทับทิม'][index-14]+' · ลากหมุน แตะดูภาพจริง · ความลึกประมาณ':index>=12?'สิงโตหินหน้าศาล · รูปทรงและขนาดประมาณจากภาพ':index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
+ else el('tip').textContent=(index===31||index===32)?(index===31?'มองจากลาน':'มองจากโถง')+' · แตะบานประตูเพื่อเปิดหรือปิด':index>=35?'ลากหมุนดูรอบเสา · ลายด้านหลังวาดต่อจากภาพถ่าย':[26,27].includes(index)?'เสาอักษรคู่ข้างประตู · เสาลายมังกรทางหน้าศาล':index>=24?['ซ้าย · เสือ', 'ขวา · มังกร', 'เสาซ้าย', 'เสาขวา', 'หัวบัว', 'ในประตู', 'หลังแท่น', 'หน้าบาน', 'หลังบาน', 'ภาพซ้าย', 'ภาพขวา'][index-24]+' · อิงภาพจริง ตำแหน่งและสีโดยประมาณ':index>=19?'โต๊ะหน้าองค์เทพ · ลากหมุนหรือแตะภาพจริง · ขนาดประมาณ':[5,17,18].includes(index)?'ประตูทั้งสามคู่เปิดเข้าศาล · แตะบานหรือเลือกปุ่มด้านบน':index===2?'แตะชื่อองค์เทพเพื่อดูภาพจริงจาก Virtual Tour':index>=14?['ไฉ่ซิงเอี๊ย','ปึงเถ่ากงม่า','เจ้าแม่ทับทิม'][index-14]+' · ลากหมุน แตะดูภาพจริง · ความลึกประมาณ':index>=12?'สิงโตหินหน้าศาล · รูปทรงและขนาดประมาณจากภาพ':index===10?'นกคู่ใต้สันมังกร · ฝั่งขวากลับด้านจากฝั่งซ้าย':index===11?'นกฝั่งซ้าย · ปีกกางและหางสามแฉก':index===8?'ลายสันหลังคาและชายคาด้านหน้า':index===9?'มังกรคู่และลูกแก้ว · ลายปั้นโดยประมาณ':index===6?'เสามังกรคู่ที่ 2 จากด้านใน · ลากเพื่อหมุนดู':index===7?'หัวมังกรฝั่งซ้าย · ลวดลายโดยประมาณ':index===5?'ลายวงกลมบนผนังทึบ · สีและลายโดยประมาณ':index===4?'ผังประตู · ซ่อนหลังคาและทับหลัง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function fail(){
  fallback=true;el('gallery').classList.add('fallback');el('still').hidden=false;el('loading').hidden=true;el('zoom').hidden=true
@@ -66,10 +66,11 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=41')
+ const {scene}=useGLTF('./shrine.glb?v=411')
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
  const swingView=useView(s=>s.index===18)
+ const solo=useView(s=>s.index>=35?s.index+5:0)
  const plan=useView(s=>s.index===4)
  const invalidate=useThree(s=>s.invalidate)
  const model=useMemo(()=>{
@@ -90,14 +91,16 @@ function Model(){
  useGateMotion(model)
  useLayoutEffect(()=>{
   model.traverse(item=>{
+   if(item.isMesh)item.visible=true
    if(item.userData.zone==='roof')item.visible=roof
    if(item.userData.ritual||item.userData.relief||item.userData.lintel||item.userData.finish)item.visible=!plan
    if(item.userData.lintel||item.userData.trim)item.visible=!plan&&!swingView
+   if(solo&&item.isMesh)item.visible=item.userData.paintedPost===solo
    if(item.userData.closeOffset)item.position.z=item.userData.openZ+(closed?item.userData.closeOffset:0)
   })
   invalidate()
- },[roof,closed,plan,swingView,model,invalidate])
- useLayoutEffect(()=>{if(!fallback){el('roof').hidden=false;el('slides').hidden=useView.getState().roof||[2,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34].includes(useView.getState().index);el('still').hidden=true;el('zoom').hidden=false}},[])
+ },[roof,closed,plan,swingView,model,invalidate,solo])
+ useLayoutEffect(()=>{if(!fallback){el('roof').hidden=!!solo;el('slides').hidden=useView.getState().roof||[2,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36].includes(useView.getState().index);el('still').hidden=true;el('zoom').hidden=false}},[solo])
  return <primitive object={model} onClick={e=>{if(e.delta>=6||!e.object.visible)return
   if(e.object.userData.gate){e.stopPropagation();toggleGate(e.object.userData.gate)}
   else if(e.object.userData.key){e.stopPropagation();openPhoto(e.object.userData.key)}}}/>
@@ -111,7 +114,10 @@ function Rig(){
   let [i,j,k,z,h,w,d,x=14.5]=presets[index]
   if(index===6&&size.width<size.height){i=.74;j=.24;k=1.72;x=12;w=2.1;d=4.85}
   if(index===17&&size.width<size.height)w=4.18
-  const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-(index===1||index>=24?(size.width<520?240:186):index>=19?134:index===2?130:[5,17,18].includes(index)?120:22))/d))
+  // On compact screens reserve space for the fourth row of hall views.
+  const portraitHall=(index===1||index>=24)&&size.width<520&&size.height>330
+  const zoom=Math.max(1,Math.min((size.width-24)/w,(size.height-(index===1||index>=24?(size.width<520?portraitHall?256:142:186):index>=19?134:index===2?130:[5,17,18].includes(index)?120:22))/d))
+  if(portraitHall)h+=31/zoom
   control.maxPolarAngle=Math.PI/2+(index>=8 ? .18 : 0)
   control.stop();control.setLookAt(x+i,h+j,z+k,x,h,z,false)
   control.zoomTo(zoom,false);control.update(.01);camera.updateProjectionMatrix();invalidate()
@@ -129,7 +135,7 @@ el('reset').onclick=()=>choose(useView.getState().index,true)
 el('plus').onclick=()=>control?.zoomTo(control.camera.zoom*1.3,true)
 el('minus').onclick=()=>control?.zoomTo(control.camera.zoom/1.3,true)
 el('share').onclick=async()=>{
- const url=location.origin+'/'+(['','','#shrines','','','#front','#dragon','#head','#ridge','#pearl','#birds','#bird','#lions','#lion','#caishen','#pueng','#thapthim','#doors','#swing','#tables','#lefttable','#table','#righttable','#bowl','#tiger','#dragonwall','#leftposts', '#rightposts', '#lotus', '#inside', '#backwall', '#outerleaf', '#innerleaf', '#leftmural', '#rightmural'][useView.getState().index])
+ const url=location.origin+'/'+(['','','#shrines','','','#front','#dragon','#head','#ridge','#pearl','#birds','#bird','#lions','#lion','#caishen','#pueng','#thapthim','#doors','#swing','#tables','#lefttable','#table','#righttable','#bowl','#tiger','#dragonwall','#leftposts', '#rightposts', '#lotus', '#inside', '#backwall', '#outerleaf', '#innerleaf', '#leftmural', '#rightmural','#leftcoil','#rightcoil'][useView.getState().index])
  try{
   if(navigator.share){await navigator.share({title:document.title,url});return}
   await navigator.clipboard.writeText(url)
@@ -138,7 +144,7 @@ el('share').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')window.prompt('คัดลอกลิงก์นี้',url)}
 }
 function readAnchor(){
- const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:location.hash==='#shrines'?2:location.hash==='#lions'?12:location.hash==='#lion'?13:location.hash==='#caishen'?14:location.hash==='#pueng'?15:location.hash==='#thapthim'?16:location.hash==='#front'?5:location.hash==='#doors'?17:location.hash==='#swing'?18:location.hash==='#tables'?19:location.hash==='#lefttable'?20:location.hash==='#table'?21:location.hash==='#righttable'?22:location.hash==='#bowl'?23:location.hash==='#tiger'?24:location.hash==='#dragonwall'?25:location.hash==='#leftposts'?26:location.hash==='#rightposts'?27:location.hash==='#lotus'?28:['#inside','#leftframes','#rightframes'].includes(location.hash)?29:location.hash==='#backwall'?30:location.hash==='#outerleaf'?31:location.hash==='#innerleaf'?32:location.hash==='#leftmural'?33:location.hash==='#rightmural'?34:0
+ const index=location.hash==='#dragon'?6:location.hash==='#head'?7:location.hash==='#ridge'?8:location.hash==='#pearl'?9:location.hash==='#birds'?10:location.hash==='#bird'?11:location.hash==='#shrines'?2:location.hash==='#lions'?12:location.hash==='#lion'?13:location.hash==='#caishen'?14:location.hash==='#pueng'?15:location.hash==='#thapthim'?16:location.hash==='#front'?5:location.hash==='#doors'?17:location.hash==='#swing'?18:location.hash==='#tables'?19:location.hash==='#lefttable'?20:location.hash==='#table'?21:location.hash==='#righttable'?22:location.hash==='#bowl'?23:location.hash==='#tiger'?24:location.hash==='#dragonwall'?25:location.hash==='#leftposts'?26:location.hash==='#rightposts'?27:location.hash==='#lotus'?28:['#inside','#leftframes','#rightframes'].includes(location.hash)?29:location.hash==='#backwall'?30:location.hash==='#outerleaf'?31:location.hash==='#innerleaf'?32:location.hash==='#leftmural'?33:location.hash==='#rightmural'?34:location.hash==='#leftcoil'?35:location.hash==='#rightcoil'?36:0
  choose(index)
  if(index===2||index>=5)el('photo').src=shots[index]
 }
