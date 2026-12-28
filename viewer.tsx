@@ -11,7 +11,7 @@ import * as T from 'three'
 const el=(id)=>document.getElementById(id)
 let control,timeout,fallback=false
 const buttons=[...document.querySelectorAll('nav button')]
-const shots=['hero-462.webp','gallery-411.png','shrines-392.png','top-38.png','plan-41.png','faces-462.png','pair-392.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-462.webp','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-463.webp','above-393.png','tables-43.webp','lefttable-43.webp','table-43.webp','righttable-43.webp','bowl-43.webp','tiger-392.png','dragonwall-392.png','coll-411.png', 'colr-411.png', 'lotus-41.png', 'infront-44.webp', 'rearwall-392.png', 'outerleaf-462.webp', 'innerleaf-44.webp', 'wingl-421.png', 'wingr-421.png','coilleft-411.png','coilright-411.png','scrollleft-43.webp','scrollcentre-43.webp','scrollright-43.webp','fish-462.webp','prawn-462.webp','aisle-43.webp','phoenix-43.webp','dragonfloor-43.webp','baseleft-43.webp','basecentre-43.webp','baseright-43.webp','ducks-43.webp','cranes-43.webp','supports-43.webp','ceiling-46.webp','beams-46.webp','sidebeams-461.webp','leftdisc-461.webp','rightdisc-461.webp','leftgate-46.webp','rightgate-46.webp','longbeam-461.webp','frontleft-462.webp','frontright-462.webp','animal-462.webp','sign-463.webp']
+const shots=['hero-462.webp','gallery-411.png','shrines-392.png','top-38.png','plan-41.png','faces-462.png','pair-392.png','head-38.png','ridge-38.png','pearl-38.png','birds-38.png','bird-38.png','lions-462.webp','lion-38.png','left-38.png','middle-38.png','right-38.png','portal-464.webp','above-393.png','tables-43.webp','lefttable-43.webp','table-43.webp','righttable-43.webp','bowl-43.webp','tiger-392.png','dragonwall-392.png','coll-411.png', 'colr-411.png', 'lotus-41.png', 'infront-44.webp', 'rearwall-392.png', 'outerleaf-462.webp', 'innerleaf-44.webp', 'wingl-421.png', 'wingr-421.png','coilleft-411.png','coilright-411.png','scrollleft-43.webp','scrollcentre-43.webp','scrollright-43.webp','fish-462.webp','prawn-462.webp','aisle-43.webp','phoenix-43.webp','dragonfloor-43.webp','baseleft-43.webp','basecentre-43.webp','baseright-43.webp','ducks-43.webp','cranes-43.webp','supports-43.webp','ceiling-46.webp','beams-46.webp','sidebeams-461.webp','leftdisc-461.webp','rightdisc-461.webp','leftgate-46.webp','rightgate-46.webp','longbeam-461.webp','frontleft-462.webp','frontright-462.webp','animal-462.webp','sign-464.webp']
 const presets=[
  [21,34,48,13.4,2.55,46,36],
  [0,54,20,18.7,1.2,17.5,21.4],
@@ -87,7 +87,7 @@ function fail(){
 }
 window.addEventListener('error',e=>{if(!el('still').hidden)fail()})
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=463')
+ const {scene}=useGLTF('./shrine.glb?v=464')
  const ceiling=useView(s=>s.ceiling)
  const roof=useView(s=>s.roof)
  const closed=useView(s=>s.closed)
