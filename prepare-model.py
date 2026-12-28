@@ -7,11 +7,12 @@ d=json.loads(b[20:end])
 d['asset']={'version':'2.0'}
 for k in ('meshes','materials','scenes','nodes'):
  for o in d[k]:
-  o.pop('name',None)
+  label=o.pop('name','')
   props=o.pop('extras',{})
   if props.get('zone')=='roof':o['extras']={'zone':'roof'}
   if props.get('kind')=='lintel':o['extras']={'lintel':True}
   if props.get('zone') in ('decoration','dragons'):o['extras']={'finish':True}
+  if label.endswith(('lefteave','lefteave-lip','righteave','righteave-lip')) and props.get('zone')=='decoration':o['extras']={'zone':'roof'}
   if props.get('kind')=='ornament':o['extras']={'zone':'roof','ornament':True}
   if props.get('kind')=='tile-runs':o['extras']={'zone':'roof','tileRuns':True}
   if props.get('kind') in ('relief','portrait','figure','throne'):
@@ -29,8 +30,8 @@ assert any(n.get('extras',{}).get('zone')=='roof' for n in d['nodes'])
 skip={}
 for im in d['images']:
  name=im.pop('name')
- fn={'facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v4':'interior-394.png'}.get(name, name+'.jpg')
- assert fn in {'deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
+ fn={'posts-41':'posts-41.png','facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v4':'interior-394.png'}.get(name, name+'.jpg')
+ assert fn in {'posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
  im['uri']=fn
  skip[im.pop('bufferView')]=fn
 binary=bytearray()
