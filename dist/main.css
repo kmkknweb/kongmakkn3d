@@ -87,3 +87,9 @@ nav button:nth-child(3){grid-column:span 1}
 .wallbar button{padding:4px 1px;min-height:30px;font-size:clamp(11px,2.6vw,14px)}
 @media(max-width:519px){.wallbar button:nth-last-child(-n+2){grid-column:span 2}.wallbar{grid-template-columns:repeat(4,1fr);top:4px}}
 @media(max-height:500px){.wallbar{display:flex;max-width:95%;overflow-x:auto}.wallbar button{padding:3px 9px}}
+
+.altarbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(96%,530px)}
+.altarbar button{padding:3px 0;font-size:clamp(11px,2.9vw,15px);min-height:33px}
+.altarbar button:nth-last-child(-n+3){grid-column:span 2}
+.altarbar .real{color:#70261a;background:#f6e4ce}
+@media(max-height:490px){.altarbar button{min-height:26px;font-size:12px}}
