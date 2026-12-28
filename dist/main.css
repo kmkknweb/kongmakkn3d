@@ -123,3 +123,7 @@ main:has(.fallback .details) #photo{padding-top:58px}
  nav button:nth-child(n){grid-column:span 1;font-size:clamp(9px,1.56vw,12px);min-height:27px}
  nav button:nth-child(21){grid-column:span 2}
 }
+
+.doorpaint button{padding-inline:clamp(4px,1vw,12px)}
+@media(max-width:410px){.doorpaint{width:calc(100% - 10px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.doorpaint button{font-size:clamp(10px,3vw,12px);padding:4px 0;min-height:32px}}
