@@ -98,3 +98,28 @@ nav button:nth-child(3){grid-column:span 1}
 main:has(#gallery.fallback .altarbar) #photo{padding-top:112px;box-sizing:border-box}
 .altarbar .real{color:#70261a;background:#f6e4ce}
 @media(max-height:490px){.altarbar button{min-height:26px;font-size:12px}}
+
+/* Independent cutaway layers and visitor-relative facade details */
+#ceiling{position:absolute;bottom:72px;left:18px;min-height:42px;padding:8px 13px;font-size:.9rem;box-shadow:0 2px 8px #173e3724}
+#slides{bottom:122px}
+#gallery:has(.gatebar) .fronttabs{top:64px}
+.details{max-width:calc(100% - 12px);overflow-x:auto}
+.details button{padding-inline:clamp(5px,1.55vw,17px)}
+main:has(.fallback .details) #photo{padding-top:58px}
+@media(min-width:761px){nav{grid-template-columns:repeat(11,minmax(0,1fr))}nav button:nth-child(21){grid-column:span 2}}
+@media(max-width:760px){
+ nav button:nth-child(1),nav button:nth-child(6),nav button:nth-child(20),nav button:nth-child(21){grid-column:span 2}
+ nav button{min-height:30px;padding:3px 0}
+ #ceiling{left:10px;bottom:61px;font-size:.81rem;min-height:37px;padding:6px 10px}
+ #slides{bottom:104px;left:10px;min-height:37px;font-size:.81rem;padding:6px 10px}
+}
+@media(max-height:560px){
+ #gallery:has(.gatebar) .fronttabs{top:44px}
+ #ceiling,#slides,#roof{min-height:30px;left:8px;font-size:12px;padding:4px 8px}
+ #roof{bottom:7px}#ceiling{bottom:42px}#slides{bottom:77px}
+}
+@media(max-height:500px) and (min-width:600px){
+ nav{grid-template-columns:repeat(11,minmax(0,1fr))}
+ nav button:nth-child(n){grid-column:span 1;font-size:clamp(9px,1.56vw,12px);min-height:27px}
+ nav button:nth-child(21){grid-column:span 2}
+}

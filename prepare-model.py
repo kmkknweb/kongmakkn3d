@@ -10,6 +10,7 @@ for k in ('meshes','materials','scenes','nodes'):
   label=o.pop('name','')
   props=o.pop('extras',{})
   if props.get('zone')=='roof':o['extras']={'zone':'roof'}
+  if props.get('zone')=='ceiling':o['extras']={'ceiling':True,'finish':True}
   if props.get('kind')=='lintel':o['extras']={'lintel':True}
   if props.get('zone') in ('decoration','dragons','scroll'):o['extras']={'finish':True}
   if label.endswith(('lefteave','lefteave-lip','righteave','righteave-lip')) and props.get('zone')=='decoration':o['extras']={'zone':'roof'}
@@ -34,7 +35,7 @@ skip={}
 for im in d['images']:
  name=im.pop('name')
  fn={'posts-41':'posts-41.png','facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v4':'interior-394.png'}.get(name, name+'.jpg')
- assert fn in {'daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
+ assert fn in {'craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
  im['uri']=fn
  skip[im.pop('bufferView')]=fn
 binary=bytearray()
