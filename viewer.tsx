@@ -117,7 +117,7 @@ function Menu(){
 createRoot(el('menu')).render(<Menu/>)
 
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=416a')
+ const {scene}=useGLTF('./shrine.glb?v=417a')
  const {roof,ceiling,beams,index,closed}=useView()
  const invalidate=useThree(s=>s.invalidate)
  const model=useMemo(()=>{
