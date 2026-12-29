@@ -35,16 +35,16 @@ skip={}
 for im in d['images']:
  name=im.pop('name')
  fn={'posts-41':'posts-41.png','facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v4':'interior-394.png'}.get(name, name+'.jpg')
- assert fn in {'gables-469.jpg','ridge-468.jpg','eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
+ assert fn in {'ridge-47.jpg','ridge-468.jpg','eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
  im['uri']=fn
  skip[im.pop('bufferView')]=fn
 # Glazed ornaments use normalized 16-bit linear colour, with opaque alpha
 # for 4-byte vertex alignment. No extension or special decoder is needed.
 colors=set()
 for node in d['nodes']:
- if not node.get('extras',{}).get('ornament'):continue
+ if 'mesh' not in node:continue
  for prim in d['meshes'][node['mesh']]['primitives']:
-  colors.add(prim['attributes']['COLOR_0'])
+  if 'COLOR_0' in prim['attributes']:colors.add(prim['attributes']['COLOR_0'])
 color_views=set()
 for idx in colors:
  acc=d['accessors'][idx]
@@ -53,6 +53,16 @@ for idx in colors:
  acc.update(type='VEC4',componentType=5123,normalized=True)
  color_views.add(acc['bufferView'])
 assert all(i in colors or a['bufferView'] not in color_views for i,a in enumerate(d['accessors']))
+# UV16 keeps sub-texel accuracy even on the 4096-pixel atlases.
+uv_views=set()
+for acc in d['accessors']:
+ if acc['type']!='VEC2' or acc['componentType']!=5126 or acc.get('byteOffset'):continue
+ idx=acc['bufferView'];view=d['bufferViews'][idx]
+ if view.get('byteStride',8)!=8:continue
+ start=end+8+view['byteOffset']
+ if any(not 0<=x<=1 for x, in struct.iter_unpack('<f',b[start:start+view['byteLength']])):continue
+ acc.update(componentType=5123,normalized=True)
+ uv_views.add(idx)
 binary=bytearray()
 views=[]
 mapping={}
@@ -63,6 +73,9 @@ for old,view in enumerate(d['bufferViews']):
  if old in skip:
   (Path('dist')/skip[old]).write_bytes(data)
   continue
+ if old in uv_views:
+  data=b''.join(struct.pack('<H',round(x*65535)) for x, in struct.iter_unpack('<f',data))
+  view.update(byteLength=len(data),byteStride=4)
  if old in color_views:
   assert view.get('byteStride',12)==12
   packed=bytearray()

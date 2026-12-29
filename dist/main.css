@@ -132,7 +132,8 @@ main:has(.fallback .details) #photo{padding-top:58px}
 @media(max-width:759px){
  .rooftabs{display:grid;width:min(calc(100% - 14px),435px);grid-template-columns:repeat(20,minmax(0,1fr))}
  .rooftabs button{grid-column:span 4;min-height:32px;font-size:clamp(11px,3.2vw,14px);padding:3px 0}
- .rooftabs.gabletabs button{grid-column:span 5}
+ .rooftabs.closeups{grid-template-columns:repeat(12,minmax(0,1fr))}
+ .rooftabs.closeups button{grid-column:span 3}
+ .rooftabs.closeups button:nth-child(n+5){grid-column:span 4}
  main:has(.fallback .rooftabs) #photo{box-sizing:border-box;padding-top:88px}
- main:has(.fallback .gabletabs) #photo{padding-top:50px}
 }
