@@ -144,3 +144,6 @@ main:has(.fallback .details) #photo{padding-top:58px}
 .canopy-link:hover,.canopy-link:focus-visible{background:#075b4c}
 main:has(.fallback .canopy-link) #photo{box-sizing:border-box;padding-top:108px}
 @media(max-height:530px){.canopy-link{top:48px;font-size:.875rem;padding:4px 10px}}
+.rooftabs.closeups.ten{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(calc(100% - 14px),600px)}
+.rooftabs.closeups.ten button:nth-child(n){grid-column:span 1;padding-inline:1px}
+@media(max-width:420px){.rooftabs.closeups.ten button{font-size:clamp(10px,3vw,12px)}}

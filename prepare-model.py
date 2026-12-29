@@ -35,7 +35,7 @@ skip={}
 for im in d['images']:
  name=im.pop('name')
  fn={'posts-41':'posts-41.png','facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v4':'interior-394.png'}.get(name, name+'.jpg')
- assert fn in {'canopy-470.jpg','ridge-47.jpg','portals-48.jpg','beams-48.jpg','ridge-468.jpg','eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
+ assert fn in {'canopy-412.jpg','ridge-47.jpg','portals-48.jpg','beams-48.jpg','ridge-468.jpg','eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
  im['uri']=fn
  skip[im.pop('bufferView')]=fn
 # Glazed ornaments use normalized 16-bit linear colour, with opaque alpha
