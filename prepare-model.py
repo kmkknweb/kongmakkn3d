@@ -16,7 +16,7 @@ for k in ('meshes','materials','scenes','nodes'):
   if label.endswith(('lefteave','lefteave-lip','righteave','righteave-lip')) and props.get('zone')=='decoration':o['extras']={'zone':'roof'}
   if props.get('kind')=='ornament':o['extras']={'zone':'roof','ornament':True}
   if props.get('kind')=='tile-runs':o['extras']={'zone':'roof','tileRuns':True}
-  if props.get('kind') in ('relief','portrait','figure','throne','canopy-paint'):
+  if props.get('kind') in ('relief','portrait','figure','throne','canopy-paint','couplets'):
    o['extras']={'relief':True}
    if props.get('key'):o['extras']['key']=props['key']
   if props.get('kind') in ('mural','frame'):o['extras']['trim']=True
@@ -35,7 +35,7 @@ skip={}
 for im in d['images']:
  name=im.pop('name')
  fn={'posts-41':'posts-41.png','facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v4':'interior-394.png'}.get(name, name+'.jpg')
- assert fn in {'canopy-412.jpg','ridge-47.jpg','portals-48.jpg','beams-48.jpg','ridge-468.jpg','eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
+ assert fn in {'altar-script-413.jpg','canopy-412.jpg','ridge-47.jpg','portals-48.jpg','beams-48.jpg','ridge-468.jpg','eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
  im['uri']=fn
  skip[im.pop('bufferView')]=fn
 # Glazed ornaments use normalized 16-bit linear colour, with opaque alpha

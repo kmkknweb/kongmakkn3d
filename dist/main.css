@@ -147,3 +147,11 @@ main:has(.fallback .canopy-link) #photo{box-sizing:border-box;padding-top:108px}
 .rooftabs.closeups.ten{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(calc(100% - 14px),600px)}
 .rooftabs.closeups.ten button:nth-child(n){grid-column:span 1;padding-inline:1px}
 @media(max-width:420px){.rooftabs.closeups.ten button{font-size:clamp(10px,3vw,12px)}}
+.niche-links{position:absolute;top:66px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:4}
+.niche-links .canopy-link{position:static;transform:none;padding:7px 13px;font-size:clamp(13px,3.5vw,16px)}
+.rooftabs.closeups.niche{width:min(calc(100% - 16px),525px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.rooftabs.closeups.niche button:nth-child(n){grid-column:span 1;padding-inline:0}
+.jump-niche{top:10px;font-size:.9rem}
+.jump-niche.below-tabs{top:auto;bottom:10px}
+@media(max-width:580px){.jump-niche.below-tabs{bottom:55px;left:auto;right:10px;transform:none;padding:6px 8px;font-size:12px}}
+@media(max-height:530px){.niche-links{top:48px}.niche-links .canopy-link{padding-block:4px}}
