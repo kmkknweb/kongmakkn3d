@@ -1,3 +1,8 @@
+import {groups,views} from './views.json'
+import Photos from './Photos'
+import {GateBar,useGateMotion,toggleGate} from './Gates'
+import {useState} from 'react'
+
 import React,{Suspense,useLayoutEffect,useMemo,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Canvas,useThree} from '@react-three/fiber'
@@ -9,24 +14,14 @@ const el=(id:string)=>document.getElementById(id)!
 const layers=['roof','ceiling','beams'] as const
 type Layer=typeof layers[number]
 type Options=Record<Layer,boolean>
-type Shot=[number,number,number,number,number,number,number,number]
-// Keep the shared altar URLs working without showing the old detail menus.
-const shots:Record<string,Shot>={
- exterior:[19,36,48,12.8,2.4,44.2,34.4,14.5],
- front:[0,.12,42,28,4.14,31,9.4,14.5],
- shrines:[0,.21,3.16,11.7,2.85,13.96,5.77,14.5],
- caishen:[-.18,.105,2.3,11.687,1.86,1.10,1.0,10.014],
- pueng:[.105,.085,2.3,11.687,1.81,1.33,.91,14.58],
- thapthim:[.11,.105,2.3,11.687,1.916,1.42,1.12,18.984],
+function preset(index:number){
+ const mask=views[index].mask
+ return {index,roof:!!(mask&4),ceiling:!!(mask&2),beams:!!(mask&1)}
 }
-function initial(){
- const id=location.hash.slice(1)
- const shot=Object.hasOwn(shots,id)?id:'exterior'
- const outside=shot==='exterior'||shot==='front'
- return {shot,roof:outside,ceiling:true,beams:true,revision:0}
+function anchor(){
+ return Math.max(0,views.findIndex(view=>view.key===location.hash.slice(1)))
 }
-const useView=create(()=>initial())
-const allOn={roof:true,ceiling:true,beams:true}
+const useView=create(()=>({...preset(anchor()),revision:0,closed:false}))
 function layerOf(data:T.Object3D['userData']):Layer|null{
  if(data.zone==='roof')return 'roof'
  if(data.ceiling)return 'ceiling'
@@ -36,41 +31,94 @@ function layerOf(data:T.Object3D['userData']):Layer|null{
 function previewKey({roof,ceiling,beams}:Options){
  return roof?7:(ceiling?2:0)+(beams?1:0)
 }
-let ready=false,failed=false
+let ready=false,failed=false,control:any=null
 const still=el('still'),photo=el('photo') as HTMLImageElement
+const panel=el('panel'),details=el('details')
+function showPanel(show:boolean){
+ panel.hidden=!show
+ details.setAttribute('aria-expanded',String(show))
+ if(show)el('dismiss').focus({preventScroll:true})
+ else details.focus({preventScroll:true})
+}
 function update(){
  const state=useView.getState()
- for(const layer of layers){
-  el(layer).setAttribute('aria-checked',String(state[layer]))
- }
+ for(const layer of layers)el(layer).setAttribute('aria-checked',String(state[layer]))
+ const {index}=state
+ el('exterior').setAttribute('aria-pressed',String(index===0))
+ el('interior').setAttribute('aria-pressed',String(index===1))
  if(!ready||failed){
-  const path='layer'+previewKey(state)+'-415.webp'
+  const path=index===0?'layer'+previewKey(state)+'-415.webp':index===1?'hall'+previewKey(state)+'-416.webp':views[index].photo
   if(photo.getAttribute('src')!==path)photo.src=path
-  photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+layers.filter(l=>state[l]).map(l=>el(l).textContent?.trim()).join(' ')
+  photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
- el('hint').textContent=failed?'แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
- state.roof&&(!state.ceiling||!state.beams)?'ซ่อนหลังคาเพื่อดูโครงสร้างด้านใน':
- !state.roof&&state.ceiling&&!state.beams?'ซ่อนเพดานเพื่อมองเข้าไปในโถง':'ลากเพื่อหมุน · ใช้สองนิ้วหรือเลื่อนล้อเมาส์เพื่อซูม'
+ el('hint').textContent=failed?'อุปกรณ์นี้แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
+ index>1?views[index].name:state.roof&&(!state.ceiling||!state.beams)?'ซ่อนหลังคาเพื่อดูโครงสร้างด้านใน':
+ !state.roof&&state.ceiling&&!state.beams?'ซ่อนเพดานเพื่อมองเข้าไปในโถง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function toggle(layer:Layer){
  useView.setState(s=>({[layer]:!s[layer]}))
 }
-function exterior(){
- if(location.hash)history.replaceState(null,'',location.pathname+location.search)
- useView.setState(s=>({...allOn,shot:'exterior',revision:s.revision+1}))
+function choose(index:number){
+ const url=location.pathname+location.search+(index?'#'+views[index].key:'')
+ history.replaceState(null,'',url)
+ useView.setState(s=>({...preset(index),revision:s.revision+1}))
+ if(!panel.hidden)showPanel(false)
+}
+function action(id:string){
+ if(id==='reset'){useView.setState(s=>({revision:s.revision+1}));return}
+ if(!control)return
+ const animate=!window.matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(id==='plus'||id==='minus'){
+  control.zoomTo(control.camera.zoom*(id==='plus'?1.3:1/1.3),animate)
+ }else{
+  control.rotate((id==='turnLeft'?-1:1)*Math.PI/8,0,animate)
+ }
 }
 for(const layer of layers)el(layer).onclick=()=>toggle(layer)
-el('exterior').onclick=exterior
-window.addEventListener('hashchange',()=>useView.setState(initial()))
+for(const id of ['plus','minus','turnLeft','turnRight','reset'])el(id).onclick=()=>action(id)
+el('exterior').onclick=()=>choose(0)
+el('interior').onclick=()=>choose(1)
+details.onclick=()=>showPanel(panel.hidden)
+el('dismiss').onclick=()=>showPanel(false)
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!panel.hidden&&!document.querySelector('dialog[open]'))showPanel(false)
+})
+window.addEventListener('hashchange',()=>choose(anchor()))
+el('world').addEventListener('pointerdown',()=>{if(!panel.hidden)showPanel(false)})
 useView.subscribe(update)
 update()
-
 function fail(){
- failed=true;still.hidden=false;update()
+ failed=true;still.hidden=false
+ for(const b of document.querySelectorAll<HTMLButtonElement>('#tools button'))b.disabled=true
+ update()
 }
+function Menu(){
+ const {index,closed}=useView()
+ const [query,setQuery]=useState('')
+ const term=query.trim().toLocaleLowerCase('th')
+ const matches=Object.entries(groups).map(([name,ids])=>({
+  name,ids:ids.filter(i=>(name+' '+views[i].name).toLocaleLowerCase('th').includes(term))
+ })).filter(row=>row.ids.length)
+ return <>
+  <input type="search" aria-label="ค้นหามุมมอง" placeholder="ค้นหามุมมอง" value={query} onChange={e=>setQuery(e.target.value)}/>
+  <div className="scroll" key={term}>
+   {!matches.length&&<p>ไม่พบมุมมอง ลองใช้คำอื่น</p>}
+   {matches.map(({name,ids})=><details key={name} open={!!term||ids.includes(index)}>
+    <summary>{name}<span>{ids.length}</span></summary>
+    <div className="items">{ids.map(i=><button type="button" key={i} aria-pressed={index===i} onClick={()=>{setQuery('');choose(i)}}>{views[i].name}</button>)}</div>
+   </details>)}
+   {!term&&<><details><summary>เปิดและปิดประตู</summary>
+    <GateBar/><button className="slide" onClick={()=>useView.setState({closed:!closed})}>{closed?'เปิด':'ปิด'}ประตูห้องประชุม</button>
+   </details>
+   <details><summary>ภาพอ้างอิงองค์เทพ</summary><Photos visible={true}/><a href="backs-416.webp" target="_blank" rel="noopener">ดูแบบจำลองด้านหลังทั้งห้าองค์ ↗</a></details></>}
+  </div>
+ </>
+}
+createRoot(el('menu')).render(<Menu/>)
+
 function Model(){
- const {scene}=useGLTF('./shrine.glb?v=415a')
- const {roof,ceiling,beams}=useView()
+ const {scene}=useGLTF('./shrine.glb?v=416a')
+ const {roof,ceiling,beams,index,closed}=useView()
  const invalidate=useThree(s=>s.invalidate)
  const model=useMemo(()=>{
   const copy=scene.clone(true)
@@ -80,34 +128,45 @@ function Model(){
    if(!m.isMesh)return
    m.castShadow=m.receiveShadow=true
    const d=m.userData
+   if(d.closeOffset)d.openZ=m.position.z
    if(d.ritual||d.relief||d.finish||d.tileRuns||d.ornament)return
    const isRoof=d.zone==='roof'
    m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges))
   })
   return copy
  },[scene])
+ useGateMotion(model)
  useLayoutEffect(()=>{
   const flags={roof,ceiling,beams}
   model.traverse(item=>{
-   const layer=layerOf(item.userData)
+   const data=item.userData
+   const layer=layerOf(data)
    if(layer)item.visible=flags[layer]
+   else if((item as T.Mesh).isMesh)item.visible=true
+   if(index===4&&(data.ritual||data.relief||data.finish||data.lintel||data.trim)&&!layer)item.visible=false
+   if(index===18&&(data.lintel||data.trim))item.visible=false
+   if(index>=37&&index<=39&&data.foreTable)item.visible=false
+   if((index===35||index===36)&&!layer&&(item as T.Mesh).isMesh)item.visible=data.paintedPost===index+5
+   if(data.closeOffset)item.position.z=data.openZ+(closed?data.closeOffset:0)
   })
   invalidate()
- },[model,roof,ceiling,beams,invalidate])
+ },[model,roof,ceiling,beams,index,closed,invalidate])
  useLayoutEffect(()=>{
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
  },[model])
- return <primitive object={model}/>
+ return <primitive object={model} onClick={e=>{
+  if(e.delta<6&&e.object.visible&&e.object.userData.gate){e.stopPropagation();toggleGate(e.object.userData.gate)}
+ }}/>
 }
 function Rig(){
- const {shot,revision}=useView()
+ const {index,revision}=useView()
  const {size,camera,invalidate}=useThree()
  const ref=useRef<any>(null)
  useLayoutEffect(()=>{
-  const control=ref.current
+  control=ref.current
   if(!control)return
-  const [i,j,k,z,h,w,d,x]=shots[shot]
+  const [i,j,k,z,h,w,d,x]=views[index].cam
   const zoom=Math.max(1.5,Math.min((size.width-12)/w,(size.height-12)/d))
   control.stop()
   control.setLookAt(x+i,h+j,z+k,x,h,z,false)
@@ -115,8 +174,8 @@ function Rig(){
   control.update(.01)
   camera.updateProjectionMatrix()
   invalidate()
- },[shot,revision,camera,size.width,size.height,invalidate])
- return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI/2} minPolarAngle={.00001} minZoom={1.5} maxZoom={1300} dollyToCursor smoothTime={.13}/>
+ },[index,revision,camera,size.width,size.height,invalidate])
+ return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI-.001} minPolarAngle={.00001} minZoom={1.5} maxZoom={1300} dollyToCursor smoothTime={.13}/>
 }
 class Catch extends React.Component{
  state={failed:false}

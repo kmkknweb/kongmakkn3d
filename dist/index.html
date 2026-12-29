@@ -5,29 +5,45 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ</title>
 <meta name="description" content="หมุนชมอาคารศาลเจ้าปึงเถ่ากงม่าขอนแก่น และเลือกแสดงหลังคา เพดาน หรือคานโถงแยกกัน">
-<meta name="version" content="M4.15">
+<meta name="version" content="M4.16">
 <meta property="og:locale" content="th_TH"><meta property="og:type" content="website">
 <meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ">
 <meta property="og:url" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/">
 <meta property="og:image" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/faces-49.jpg">
 <meta property="og:image:width" content="1490"><meta property="og:image:height" content="452">
 <meta name="theme-color" content="#f8f7f2">
-<link rel="icon" href="icon.svg?v=415a">
-<link rel="stylesheet" href="main.css?v=415a">
-<script defer src="viewer.js?v=415a"></script>
+<link rel="icon" href="icon.svg?v=416a">
+<link rel="stylesheet" href="main.css?v=416a">
+<script defer src="viewer.js?v=416a"></script>
 </head>
 <body>
-<header><img src="icon.svg?v=415a" alt=""><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1></header>
+<header><img src="icon.svg?v=416a" alt=""><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1>
+<button id="details" type="button" aria-expanded="false" aria-controls="panel">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></svg>รายละเอียด</button>
+</header>
 <main aria-label="แบบจำลองศาลเจ้า 3 มิติ">
 <div id="world" aria-label="ลากเพื่อหมุน ใช้สองนิ้วเพื่อเลื่อนและซูม"></div>
 <div id="still"><img id="photo" src="layer7-415.webp" alt="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น"></div>
+<aside id="panel" aria-labelledby="panelTitle" hidden>
+<div class="panel-head"><h2 id="panelTitle">รายละเอียดศาลเจ้า</h2><button type="button" aria-label="ปิดรายละเอียด" id="dismiss">×</button></div>
+<div id="menu"></div>
+</aside>
 </main>
 <footer>
+<div id="tools" role="group" aria-label="ปรับมุมมอง">
+<button id="turnLeft" aria-label="หมุนซ้าย" title="หมุนซ้าย"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 2.2 8.5"/></svg></button>
+<button id="turnRight" aria-label="หมุนขวา" title="หมุนขวา"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6m6 0a8.5 8.5 0 1 0-2.2 8.5"/></svg></button>
+<button id="minus" aria-label="ซูมออก" title="ซูมออก"><svg viewBox="0 0 24 24"><path d="M4.5 12h15"/></svg></button>
+<button id="plus" aria-label="ซูมเข้า" title="ซูมเข้า"><svg viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg></button>
+<button id="reset" aria-label="คืนมุมมอง" title="คืนมุมมอง"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+</div>
 <p role="status" id="hint">กำลังเปิดโมเดล 3 มิติ…</p>
 <nav aria-label="ส่วนของอาคาร">
 <button type="button" id="exterior" aria-controls="world">
 <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 9q7 3 10-5 3 8 10 5l-2 3H8zM3 15q6 2 10-3h6q4 5 10 3l-2 3H5zM8 18v8m16-8v8M13 26v-5h6v5M5 26h22M9 29h14"/></svg>
-ดูภายนอก</button>
+ภายนอก</button>
+<button type="button" id="interior" aria-controls="world">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26V6h24v20H4ZM4 6l7 6h10l7-6M4 26l7-6h10l7 6M11 12v8m10-8v8M16 12v8"/></svg>ภายใน</button>
 <button type="button" id="roof" role="switch" aria-checked="true" aria-controls="world">
 <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10c6 3 9 2 13-5 4 7 7 8 13 5l-2 4c-5 1-8 0-11-3-3 3-6 4-11 3zM9 15q-1 5-7 6 14 6 28 0-6-1-7-6M14 14l-3 7m7-7 3 7"/></svg>
 หลังคา<i></i></button>
