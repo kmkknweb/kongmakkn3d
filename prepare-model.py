@@ -35,9 +35,24 @@ skip={}
 for im in d['images']:
  name=im.pop('name')
  fn={'posts-41':'posts-41.png','facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v4':'interior-394.png'}.get(name, name+'.jpg')
- assert fn in {'eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
+ assert fn in {'ridge-468.jpg','eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
  im['uri']=fn
  skip[im.pop('bufferView')]=fn
+# Glazed ornaments use normalized 16-bit linear colour, with opaque alpha
+# for 4-byte vertex alignment. No extension or special decoder is needed.
+colors=set()
+for node in d['nodes']:
+ if not node.get('extras',{}).get('ornament'):continue
+ for prim in d['meshes'][node['mesh']]['primitives']:
+  colors.add(prim['attributes']['COLOR_0'])
+color_views=set()
+for idx in colors:
+ acc=d['accessors'][idx]
+ assert acc['type']=='VEC3' and acc['componentType']==5126 and not acc.get('byteOffset')
+ assert not ('max' in acc or 'min' in acc)
+ acc.update(type='VEC4',componentType=5123,normalized=True)
+ color_views.add(acc['bufferView'])
+assert all(i in colors or a['bufferView'] not in color_views for i,a in enumerate(d['accessors']))
 binary=bytearray()
 views=[]
 mapping={}
@@ -48,6 +63,13 @@ for old,view in enumerate(d['bufferViews']):
  if old in skip:
   (Path('dist')/skip[old]).write_bytes(data)
   continue
+ if old in color_views:
+  assert view.get('byteStride',12)==12
+  packed=bytearray()
+  for r,g,bv in struct.iter_unpack('<fff',data):
+   packed.extend(struct.pack('<4H',round(r*65535),round(g*65535),round(bv*65535),65535))
+  data=bytes(packed)
+  view.update(byteLength=len(data),byteStride=8)
  key=(data,view.get('target'),view.get('byteStride'))
  if key not in seen:
   seen[key]=len(views)
@@ -64,5 +86,5 @@ d['buffers'][0]['byteLength']=len(binary)
 a=json.dumps(d,separators=(',',':')).encode()
 a+=b' '*(-len(a)%4)
 out=struct.pack('<4sIII4s',b'glTF',2,28+len(a)+len(binary),len(a),b'JSON')+a+struct.pack('<I4s',len(binary),b'BIN\0')+binary
-assert len(out)<26214400
+assert len(out)<26214400,len(out)
 Path('dist/shrine.glb').write_bytes(out)
