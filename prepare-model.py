@@ -5,12 +5,21 @@ b=Path(sys.argv[1]).read_bytes()
 end=20+struct.unpack_from('<I',b,12)[0]
 d=json.loads(b[20:end])
 d['asset']={'version':'2.0'}
+# The figurines use a finer position mesh. Keep their normals in a four-byte
+# normalized record and the large architectural surfaces in eight bytes.
+compact={p['attributes']['NORMAL'] for n in d['nodes']
+         if n.get('extras',{}).get('kind') in ('figure','throne')
+         for p in d['meshes'][n['mesh']]['primitives']}
+compact_views={d['accessors'][i]['bufferView'] for i in compact}
 for k in ('meshes','materials','scenes','nodes'):
  for o in d[k]:
   label=o.pop('name','')
   props=o.pop('extras',{})
   if props.get('zone')=='roof':o['extras']={'zone':'roof'}
-  if props.get('zone')=='ceiling':o['extras']={'ceiling':True,'finish':True}
+  if props.get('zone')=='ceiling':
+   assert props['kind'] in ('soffit','purlin','crossbeam')
+   layer='ceiling' if props['kind']=='soffit' else 'beams'
+   o['extras']={layer:True,'finish':True}
   if props.get('kind')=='lintel':o['extras']={'lintel':True}
   if props.get('zone') in ('decoration','dragons','scroll'):o['extras']={'finish':True}
   if label.endswith(('lefteave','lefteave-lip','righteave','righteave-lip')) and props.get('zone')=='decoration':o['extras']={'zone':'roof'}
@@ -71,7 +80,7 @@ for i in normal_ids:
  assert acc['type']=='VEC3' and acc['componentType']==5126 and not acc.get('byteOffset')
  assert d['bufferViews'][idx].get('byteStride',12)==12
  normal_views.add(idx)
- acc.update(componentType=5122,normalized=True)
+ acc.update(componentType=5120 if idx in compact_views else 5122,normalized=True)
 assert all(i in normal_ids or a['bufferView'] not in normal_views for i,a in enumerate(d['accessors']))
 for key in ['extensionsUsed','extensionsRequired']:
  d.setdefault(key,[]).append('KHR_mesh_quantization')
@@ -87,10 +96,11 @@ for old,view in enumerate(d['bufferViews']):
   continue
  if old in normal_views:
   packed=bytearray()
+  scale,fmt,stride=(127,'<3bx',4) if old in compact_views else (32767,'<3hxx',8)
   for row in struct.iter_unpack('<fff',data):
-   packed.extend(struct.pack('<3hxx',*(max(-32767,min(32767,round(c*32767))) for c in row)))
+   packed.extend(struct.pack(fmt,*(max(-scale,min(scale,round(c*scale))) for c in row)))
   data=bytes(packed)
-  view.update(byteLength=len(data),byteStride=8)
+  view.update(byteLength=len(data),byteStride=stride)
  if old in uv_views:
   data=b''.join(struct.pack('<H',round(x*65535)) for x, in struct.iter_unpack('<f',data))
   view.update(byteLength=len(data),byteStride=4)

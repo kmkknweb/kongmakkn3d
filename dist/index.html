@@ -1,30 +1,43 @@
 <!doctype html>
-<html lang="th"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | ชมอาคารหลักและโถงกลาง 3 มิติ</title>
-<meta name="description" content="ชมภาพเขียนประตูเล็กทั้งสองข้าง ประตูเหล็กด้านขวา ปลายสันหลังคา หัวคานมังกร และโคมคู่ใต้ชายคา มังกรคู่และนกคู่บนสันหลังคา ประตูสามคู่ และลายเขียนบนคานในโถงกลาง ซ่อนหลังคาและเพดานแยกกันได้">
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ</title>
+<meta name="description" content="หมุนชมอาคารศาลเจ้าปึงเถ่ากงม่าขอนแก่น และเลือกแสดงหลังคา เพดาน หรือคานโถงแยกกัน">
+<meta name="version" content="M4.15">
 <meta property="og:locale" content="th_TH"><meta property="og:type" content="website">
-<meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | ชมอาคารหลักและโถงกลาง 3 มิติ">
-<meta property="og:description" content="ชมภาพเขียนประตูเล็กทั้งสองข้าง ประตูเหล็กด้านขวา ปลายสันหลังคา หัวคานมังกร และโคมคู่ใต้ชายคา มังกรคู่และนกคู่บนสันหลังคา ประตูสามคู่ และลายเขียนบนคานในโถงกลาง ซ่อนหลังคาและเพดานแยกกันได้">
+<meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ">
 <meta property="og:url" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/">
 <meta property="og:image" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/faces-49.jpg">
 <meta property="og:image:width" content="1490"><meta property="og:image:height" content="452">
-<meta property="og:image:alt" content="ด้านหน้าศาลเจ้าปึงเถ่ากงม่าขอนแก่น">
-<meta name="theme-color" content="#f6faf9"><link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="main.css?v=414a"><script defer src="viewer.js?v=414a"></script></head>
+<meta name="theme-color" content="#f8f7f2">
+<link rel="icon" href="icon.svg?v=415a">
+<link rel="stylesheet" href="main.css?v=415a">
+<script defer src="viewer.js?v=415a"></script>
+</head>
 <body>
-<header><div><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1><p>องค์เทพและที่ประทับทั้งสามซุ้ม · M4.14</p></div>
-<button id="share" type="button" aria-label="แชร์ลิงก์"><svg viewBox="0 0 24 24"><path d="m8.5 10.5 7-4m-7 7 7 4"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg><span>แชร์</span></button></header>
-<main>
-<div id="world" aria-label="แบบจำลองสามมิติแบบหมุนได้"></div>
-<div id="still"><img id="photo" src="faces-49.jpg" alt="อาคารหลักศาลเจ้าปึงเถ่ากงม่าขอนแก่น"><span id="loading" role="status">กำลังเปิดโมเดล 3 มิติ…</span></div>
-<button id="ceiling" type="button" hidden aria-controls="world" aria-pressed="true">ซ่อนเพดานและคาน</button>
-<button id="slides" type="button" aria-controls="world" aria-pressed="false" hidden>ปิดประตูห้องประชุม</button>
-<button type="button" id="roof" hidden aria-controls="world" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6q10 7 20 0l-3 7H5ZM6 13v7m12-7v7M3.80h18M12 5v4"/></svg><span id="roof-label">ซ่อนหลังคา</span></button>
-<div id="zoom" hidden><button title="ขยาย" aria-label="ขยาย" id="plus">+</button><button title="ย่อ" aria-label="ย่อ" id="minus">−</button><button id="reset" title="คืนมุมมอง" aria-label="คืนมุมมอง"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg></button></div>
-<div id="message" role="status" hidden></div>
-<div id="gallery"></div>
+<header><img src="icon.svg?v=415a" alt=""><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1></header>
+<main aria-label="แบบจำลองศาลเจ้า 3 มิติ">
+<div id="world" aria-label="ลากเพื่อหมุน ใช้สองนิ้วเพื่อเลื่อนและซูม"></div>
+<div id="still"><img id="photo" src="layer7-415.webp" alt="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น"></div>
 </main>
-<footer><p id="tip">ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม</p>
-<nav aria-label="มุมมอง"><button aria-pressed="true">ทั้งอาคาร</button><button aria-pressed="false">โถง/ผนัง</button><button aria-pressed="false">แท่นบูชา</button><button aria-pressed="false">ด้านบน</button><button aria-pressed="false">ผังประตู</button><button aria-pressed="false">หน้าศาล</button><button aria-pressed="false">เสามังกร</button><button aria-pressed="false">หัวมังกร</button><button aria-pressed="false">ลายหลังคา</button><button aria-pressed="false">มังกรคู่</button><button aria-pressed="false">นกคู่</button><button aria-pressed="false">ปีกและหาง</button><button aria-pressed="false">สิงโตหิน</button><button aria-pressed="false">สิงโตใกล้</button><button aria-pressed="false">แท่นซ้าย</button><button aria-pressed="false">แท่นกลาง</button><button aria-pressed="false">แท่นขวา</button><button aria-pressed="false">บานประตู</button><button aria-pressed="false">แนวเปิด</button><button aria-pressed="false">โต๊ะบูชา</button><button aria-pressed="false">เพดาน</button></nav></footer>
-</body></html>
+<footer>
+<p role="status" id="hint">กำลังเปิดโมเดล 3 มิติ…</p>
+<nav aria-label="ส่วนของอาคาร">
+<button type="button" id="exterior" aria-controls="world">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 9q7 3 10-5 3 8 10 5l-2 3H8zM3 15q6 2 10-3h6q4 5 10 3l-2 3H5zM8 18v8m16-8v8M13 26v-5h6v5M5 26h22M9 29h14"/></svg>
+ดูภายนอก</button>
+<button type="button" id="roof" role="switch" aria-checked="true" aria-controls="world">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10c6 3 9 2 13-5 4 7 7 8 13 5l-2 4c-5 1-8 0-11-3-3 3-6 4-11 3zM9 15q-1 5-7 6 14 6 28 0-6-1-7-6M14 14l-3 7m7-7 3 7"/></svg>
+หลังคา<i></i></button>
+<button type="button" id="ceiling" role="switch" aria-checked="true" aria-controls="world">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 12 13-7 13 7-13 7zM3 12v5l13 7 13-7v-5m-13 7v5M9.5 8.5l13 7m-13 0 13-7"/></svg>
+เพดาน<i></i></button>
+<button type="button" id="beams" role="switch" aria-checked="true" aria-controls="world">
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8h26v6H3zM6 14v12h4V14m12 0v12h4V14M10 20l6-6 6 6M3 26h9m8 0h9"/></svg>
+คาน<i></i></button>
+</nav>
+</footer>
+</body>
+</html>
