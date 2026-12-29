@@ -137,3 +137,5 @@ main:has(.fallback .details) #photo{padding-top:58px}
  .rooftabs.closeups button:nth-child(n+5){grid-column:span 4}
  main:has(.fallback .rooftabs) #photo{box-sizing:border-box;padding-top:88px}
 }
+
+@media(max-width:759px){.rooftabs.closeups.eight button:nth-child(n+5){grid-column:span 3}}

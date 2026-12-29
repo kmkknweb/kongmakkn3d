@@ -35,7 +35,7 @@ skip={}
 for im in d['images']:
  name=im.pop('name')
  fn={'posts-41':'posts-41.png','facade':'facade-38.png','altar-atlas':'altar-39.png','hall-art':'walls-391.png','interior-v4':'interior-394.png'}.get(name, name+'.jpg')
- assert fn in {'ridge-47.jpg','ridge-468.jpg','eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
+ assert fn in {'ridge-47.jpg','portals-48.jpg','beams-48.jpg','ridge-468.jpg','eaves-467.jpg','nameboard-463.jpg','portal-465.jpg','craft-46.jpg','daylight-421.jpg','scroll-43.jpg','hall-43.jpg','gates-44.jpg','coils-411.jpg','posts-41.png','deity_pueng.jpg','deity_caishen.jpg','deity_thapthim.jpg','facade-38.png','altar-39.png','walls-391.png','interior-394.png'}
  im['uri']=fn
  skip[im.pop('bufferView')]=fn
 # Glazed ornaments use normalized 16-bit linear colour, with opaque alpha
@@ -63,6 +63,18 @@ for acc in d['accessors']:
  if any(not 0<=x<=1 for x, in struct.iter_unpack('<f',b[start:start+view['byteLength']])):continue
  acc.update(componentType=5123,normalized=True)
  uv_views.add(idx)
+# Normalized, 4-byte-aligned SNORM16 normals. Position geometry remains float32.
+normal_ids={p['attributes']['NORMAL'] for m in d['meshes'] for p in m['primitives'] if 'NORMAL' in p['attributes']}
+normal_views=set()
+for i in normal_ids:
+ acc=d['accessors'][i];idx=acc['bufferView']
+ assert acc['type']=='VEC3' and acc['componentType']==5126 and not acc.get('byteOffset')
+ assert d['bufferViews'][idx].get('byteStride',12)==12
+ normal_views.add(idx)
+ acc.update(componentType=5122,normalized=True)
+assert all(i in normal_ids or a['bufferView'] not in normal_views for i,a in enumerate(d['accessors']))
+for key in ['extensionsUsed','extensionsRequired']:
+ d.setdefault(key,[]).append('KHR_mesh_quantization')
 binary=bytearray()
 views=[]
 mapping={}
@@ -73,6 +85,12 @@ for old,view in enumerate(d['bufferViews']):
  if old in skip:
   (Path('dist')/skip[old]).write_bytes(data)
   continue
+ if old in normal_views:
+  packed=bytearray()
+  for row in struct.iter_unpack('<fff',data):
+   packed.extend(struct.pack('<3hxx',*(max(-32767,min(32767,round(c*32767))) for c in row)))
+  data=bytes(packed)
+  view.update(byteLength=len(data),byteStride=8)
  if old in uv_views:
   data=b''.join(struct.pack('<H',round(x*65535)) for x, in struct.iter_unpack('<f',data))
   view.update(byteLength=len(data),byteStride=4)
