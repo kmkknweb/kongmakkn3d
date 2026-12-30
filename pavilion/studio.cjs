@@ -103,7 +103,13 @@ function save(target,version="M5.4.5",instances={}){
   }
   return d.accessors.push(acc)-1
  }
- d.images.push({mimeType:'image/jpeg',bufferView:view(sheet)})
+ if(sheet)d.images.push({mimeType:'image/jpeg',bufferView:view(sheet)})
+ else{
+  delete d.images
+  delete d.textures
+  d.materials.length=1
+  Object.assign(d.materials[0].pbrMetallicRoughness,{metallicFactor:.19,roughnessFactor:.54})
+ }
  if(lanternPaper){
  d.images.push({mimeType:'image/jpeg',bufferView:view(lanternPaper)})
  d.textures.push({source:1})

@@ -20,7 +20,7 @@ function buildings(index:number){
  const key=views[index].key
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
  return {
-  hall:passage.isPassage(key)||index<first||['site','street','building'].includes(key),
+  hall:passage.isPassage(key)||index<first||['site','street','building'].includes(key)||key.startsWith('west-'),
   courtyard:index===0||(index>=first&&key!=='building'&&!local&&!passage.isPassage(key)),
   ceremony:key.startsWith('ceremony')||shared(key),
   earth:key.startsWith('tiju')||shared(key),
@@ -70,13 +70,13 @@ function update(){
  el('timeOfDay').setAttribute('aria-checked',String(night))
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
  el('world').parentElement!.classList.toggle('night',night)
- el('exterior').setAttribute('aria-pressed',String(index===0||['building','site'].includes(views[index].key)))
- el('pavilion').setAttribute('aria-pressed',String(index>=first&&!passage.isPassage(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site'].includes(views[index].key)))
+ el('exterior').setAttribute('aria-pressed',String(index===0||['building','site','west-cover','west-eave'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!passage.isPassage(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','west-cover','west-eave'].includes(views[index].key)))
  el('tiju').setAttribute('aria-pressed',String(key.startsWith('tiju')))
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||passage.isPassage(key)))
  if(!ready||failed){
-  const path=index===0?'exterior-'+previewKey(state)+'-574.webp':index===1?'hall'+previewKey(state)+'-574.webp':views[index].photo
+  const path=index===0&&!state.roof?'exterior-'+previewKey(state)+'-574.webp':index===1?'hall'+previewKey(state)+'-574.webp':views[index].photo
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
@@ -213,6 +213,14 @@ function PassageDoors(){
  },[scene,invalidate])
  return <primitive object={scene}/>
 }
+function WestCover(){
+ const {scene}=useGLTF('./west.glb?v=575')
+ const roof=useView(s=>s.roof)
+ useLayoutEffect(()=>{
+  scene.traverse((m:any)=>{if(m.isMesh)m.castShadow=m.receiveShadow=true})
+ },[scene])
+ return <primitive object={scene} visible={roof}/>
+}
 function Hall(){
  const {scene}=useGLTF('./shrine.glb?v=417a')
  const {roof,ceiling,beams,index,closed}=useView()
@@ -282,7 +290,7 @@ function Model(){
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth])
- return <>{courtyard&&<Courtyard/>}{hall&&<><Hall/><PassageDoors/></>}{ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
+ return <>{courtyard&&<Courtyard/>}{hall&&<><Hall/><PassageDoors/><WestCover/></>}{ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
 }
 function Rig(){
  const {index,revision}=useView()

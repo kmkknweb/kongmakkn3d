@@ -7,7 +7,7 @@ const ceremony=require('../ceremony/scene.cjs')
 async function read(name,combined=false){
  const b=fs.readFileSync(base+name+'.glb'),l=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+l))
  const images=[]
- for(let im of g.images){
+ for(let im of g.images||[]){
   let src
   if(im.uri)src=base+im.uri
   else{let v=g.bufferViews[im.bufferView];src=b.subarray(28+l+v.byteOffset,28+l+v.byteOffset+v.byteLength)}
@@ -136,8 +136,8 @@ async function main(){
  let pavilion,hall,local,world,shrine06
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
-  if(key==='interior'||key==='plan'||passage.isPassage(key)){
-   hall??=[...await read('shrine'),...await read('passage')]
+  if(key==='interior'||key==='building'||key==='plan'||passage.isPassage(key)){
+   hall??=[...await read('shrine'),...await read('passage'),...await read('west')]
    if(key==='interior'){
     for(const mask of [7,3,2,1,0])await render(hall,{...view,mask},'hall'+mask+'-574.webp')
    }else await render(hall,view,view.photo)
@@ -157,8 +157,8 @@ async function main(){
   }else if(ceremony.shared(key)){
    world??=[...await read('ceremony',true),...await read('tiju',true)]
    if(key==='court'){await render([...world,...pavilion],view,view.photo);continue}
-   hall??=[...await read('shrine'),...await read('passage')]
-   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},'exterior-'+mask+'-574.webp')
+   hall??=[...await read('shrine'),...await read('passage'),...await read('west')]
+   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},mask===7?view.photo:'exterior-'+mask+'-574.webp')
    else await render([...hall,...pavilion,...world],view,view.photo)
   }else await render(pavilion,view,view.photo)
   console.log(key)
