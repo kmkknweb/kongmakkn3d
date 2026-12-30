@@ -3,7 +3,7 @@ const T=require('three'),sharp=require('sharp'),fs=require('fs')
 const {PI,sin,cos,sqrt,pow}=Math, tau=PI*2
 const V=(...a)=>new T.Vector3(...a),Y=V(0,1,0),Z=V(0,0,1)
 const parts=new Map(), swatches={}
-let part, atlas={},sheet,lanternPaper
+let size=2048,part, atlas={},sheet,lanternPaper
 function layer(name){
  part=name
 }
@@ -21,7 +21,7 @@ function add(g,paint,at=[0,0,0],rot=[0,0,0]){
   else c.push(...co)
   if(tex){
    let [x,y,w,h]=tex
-   u.push(Math.round((x+.6+(w-1.2)*a.uv.getX(j))*65535/2048),Math.round((y+.6+(h-1.2)*a.uv.getY(j))*65535/(lamp?1024:2048)))
+   u.push(Math.round((x+.6+(w-1.2)*a.uv.getX(j))*65535/size),Math.round((y+.6+(h-1.2)*a.uv.getY(j))*65535/(lamp?1024:size)))
   }
  }
  for(let j=0;j<(g.index?.count||a.position.count);j++)i.push(start+(g.index?g.index.getX(j):j))
@@ -56,14 +56,15 @@ function path(points,r,c,N=8,steps=3){
 }
 // Each mural is mapped by its four survey corners in a 400 by 300 reference frame.
 // Pad islands for mobile mip maps. Source photos never ship with the viewer.
-async function art(list,extra){
- let pixels=Buffer.alloc(2048*2048*3,100),shelves=[],bottom=6
+async function art(list,extra,dimension=2048){
+ size=dimension
+ let pixels=Buffer.alloc(size*size*3,100),shelves=[],bottom=6
  for(let [key,id,w,h,quad] of list.sort((a,b)=>b[3]-a[3])){
   // First fit keeps the other surveyed images at their original resolution.
-  let shelf=shelves.find(row=>row.x+w+6<=2048)
+  let shelf=shelves.find(row=>row.x+w+6<=size)
   if(!shelf){shelf={x:6,y:bottom};shelves.push(shelf);bottom+=h+12}
   const {x,y}=shelf
-  if(y+h+6>2048)throw Error('atlas overflow '+key)
+  if(y+h+6>size)throw Error('atlas overflow '+key)
   atlas[key]=[x,y,w,h]
   let {data,info}=await (id==null?sharp(extra[key]):sharp(process.env.PICTURES+'/'+id+'.jpg')).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true})
   let [ax,ay,bx,by,cx,cy,dx,dy]=quad||[0,0,400,0,400,300,0,300]
@@ -73,20 +74,21 @@ async function art(list,extra){
    let s=Math.max(0,Math.min(i,w-1))/(w-1),t=Math.max(0,Math.min(j,h-1))/(h-1),k=1+g*s+f*t
    let col=Math.round((ax+(bx*(1+g)-ax)*s+(dx*(1+f)-ax)*t)/k*(info.width-1)/400)
    let row=Math.round((ay+(by*(1+g)-ay)*s+(dy*(1+f)-ay)*t)/k*(info.height-1)/300)
-   let dest=3*((y+j)*2048+x+i),src=3*(row*info.width+col)
+   let dest=3*((y+j)*size+x+i),src=3*(row*info.width+col)
    for(let v=0;v<3;v++)pixels[dest+v]=data[src+v]
   }
   shelf.x+=w+12
  }
- sheet=await sharp(pixels,{raw:{width:2048,height:2048,channels:3}}).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toBuffer()
+ sheet=await sharp(pixels,{raw:{width:size,height:size,channels:3}}).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toBuffer()
+ if(size!==2048)return
  lanternPaper=await require('./lanterns.cjs')()
  atlas.parents=[0,0,1024,1024]
  atlas.peace=[1024,0,1024,1024]
  console.log('Paint atlas',bottom-6,sheet.length)
 }
-function save(target){
+function save(target,version="M5.4.5"){
  let blocks=[],bytes=0
- let d={asset:{version:'2.0',generator:'Khomjiw M5.4.5'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
+ let d={asset:{version:'2.0',generator:'Khomjiw '+version},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
  function view(b){
   let id=d.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:b.length})-1
   let padding=(4-b.length%4)%4;blocks.push(b,Buffer.alloc(padding));bytes+=b.length+padding;return id
@@ -101,10 +103,12 @@ function save(target){
   return d.accessors.push(acc)-1
  }
  d.images.push({mimeType:'image/jpeg',bufferView:view(sheet)})
+ if(lanternPaper){
  d.images.push({mimeType:'image/jpeg',bufferView:view(lanternPaper)})
  d.textures.push({source:1})
  d.materials.push({doubleSided:true,pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:.92,baseColorTexture:{index:1}}})
  d.materials.push({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.03,roughnessFactor:.31}})
+ }
  const lampMaterials={}
  for(const [key,metal,rough,opacity] of [['lampBrass',.34,.24,1],['lampBulb',0,.26,1],['lampGlass',.03,.09,.15]]){
   lampMaterials[key]=d.materials.push({name:key,doubleSided:true,alphaMode:opacity<1?'BLEND':'OPAQUE',

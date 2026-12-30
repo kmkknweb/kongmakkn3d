@@ -1,3 +1,4 @@
+import {placement,shared,visible} from './ceremony/scene.cjs'
 import {groups,views} from './views.json'
 import Photos from './Photos'
 import {GateBar,useGateMotion,toggleGate} from './Gates'
@@ -11,6 +12,17 @@ import * as T from 'three'
 import {create} from 'zustand'
 
 const first=views.findIndex(v=>v.key==='pavilion')
+const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
+function buildings(index:number){
+ const key=views[index].key
+ const local=key.startsWith('ceremony')
+ return {
+  hall:index<first||['site','street','building'].includes(key),
+  courtyard:index===0||(index>=first&&key!=='building'&&!local),
+  ceremony:local||shared(key),
+  local
+ }
+}
 const el=(id:string)=>document.getElementById(id)!
 const layers=['roof','ceiling','beams'] as const
 type Layer=typeof layers[number]
@@ -32,7 +44,7 @@ function layerOf(data:T.Object3D['userData']):Layer|null{
 function previewKey({roof,ceiling,beams}:Options){
  return roof?7:(ceiling?2:0)+(beams?1:0)
 }
-let hallLoaded=false,courtLoaded=false
+let hallLoaded=false,courtLoaded=false,ceremonyLoaded=false
 let ready=false,failed=false,control:any=null
 const still=el('still'),photo=el('photo') as HTMLImageElement
 const panel=el('panel'),details=el('details')
@@ -55,7 +67,8 @@ function update(){
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
  el('world').parentElement!.classList.toggle('night',night)
  el('exterior').setAttribute('aria-pressed',String(index===0||['building','site'].includes(views[index].key)))
- el('pavilion').setAttribute('aria-pressed',String(index>=first&&!['building','site'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!key.startsWith('ceremony')&&!['building','site'].includes(views[index].key)))
+ el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1))
  if(!ready||failed){
   const path=index===0?'exterior-'+previewKey(state)+'-54.webp':index===1?'hall'+previewKey(state)+'-416.webp':views[index].photo
@@ -63,6 +76,7 @@ function update(){
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
  el('hint').textContent=failed?'อุปกรณ์นี้แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
+ index===ceremonyIndex?'อาคารอเนกประสงค์ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
  index===first?'ศาลาฟ้าดิน · เลือกมุมชมเพิ่มเติมในรายละเอียด':index>1?views[index].name:state.roof&&(!state.ceiling||!state.beams)?'ซ่อนหลังคาเพื่อดูโครงสร้างด้านใน':
  !state.roof&&state.ceiling&&!state.beams?'ซ่อนเพดานเพื่อมองเข้าไปในโถง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
@@ -71,10 +85,8 @@ function toggle(layer:Layer){
 }
 function choose(index:number){
  if(!failed&&ready){
-  const next=views[index].key
-  const needHall=index<first||['site','street','building'].includes(next)
-  const needCourt=index===0||(index>=first&&next!=='building')
-  if((needHall&&!hallLoaded)||(needCourt&&!courtLoaded)){ready=false;still.hidden=false}
+  const {hall,courtyard,ceremony}=buildings(index)
+  if((hall&&!hallLoaded)||(courtyard&&!courtLoaded)||(ceremony&&!ceremonyLoaded)){ready=false;still.hidden=false}
  }
  const url=location.pathname+location.search+(index?'#'+views[index].key:'')
  history.replaceState(null,'',url)
@@ -109,6 +121,7 @@ for(const id of ['timeOfDay','lampZoom']){
 }
 el('exterior').onclick=()=>choose(0)
 el('interior').onclick=()=>choose(1)
+el('ceremony').onclick=()=>choose(ceremonyIndex)
 el('pavilion').onclick=()=>choose(first)
 details.onclick=()=>showPanel(panel.hidden)
 el('dismiss').onclick=()=>showPanel(false)
@@ -216,16 +229,34 @@ function Hall(){
   if(e.delta<6&&e.object.visible&&e.object.userData.gate){e.stopPropagation();toggleGate(e.object.userData.gate)}
  }}/>
 }
+function Ceremony({local}:{local:boolean}){
+ const {scene}=useGLTF('./ceremony.glb?v=56')
+ const {index,roof,ceiling,beams}=useView()
+ const invalidate=useThree(s=>s.invalidate)
+ useLayoutEffect(()=>{
+  ceremonyLoaded=true
+  const flags:Record<string,boolean>={roof,ceiling,beams}
+  scene.traverse((item:any)=>{
+   if(!item.isMesh)return
+   const part=item.userData.part
+   item.visible=(flags[part]??true)&&visible(views[index].key,part)
+   item.receiveShadow=true
+   item.castShadow=part!=='base'
+  })
+  invalidate()
+ },[scene,index,roof,ceiling,beams,invalidate])
+ return <group position={local?[0,0,0]:placement} rotation={[0,local?0:Math.PI/2,0]}>
+  <primitive object={scene}/>
+ </group>
+}
 function Model(){
  const index=useView(s=>s.index)
- const key=views[index].key
- const courtyard=index===0||(index>=first&&key!=='building')
- const hall=index<first||['site','street','building'].includes(key)
+ const {hall,courtyard,ceremony,local}=buildings(index)
  useLayoutEffect(()=>{
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
- },[courtyard,hall])
- return <>{courtyard&&<Courtyard/>}{hall&&<Hall/>}</>
+ },[courtyard,hall,ceremony])
+ return <>{courtyard&&<Courtyard/>}{hall&&<Hall/>}{ceremony&&<Ceremony local={local}/>}</>
 }
 function Rig(){
  const {index,revision}=useView()

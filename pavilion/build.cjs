@@ -496,4 +496,5 @@ async function build(){
  court();posts();beams();underside();roof();require("./corners.cjs")();crown();furnishings();mast()
  save('dist/pavilion.glb')
 }
-build()
+if(require.main===module)build()
+module.exports={dragonHead,lotus,cloud,flower,mouth}

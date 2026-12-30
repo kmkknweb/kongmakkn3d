@@ -25,7 +25,7 @@ header{gap:11px}
 #details{border:1px solid #b4c9bf;margin-left:auto;font-size:15px;min-height:44px;gap:7px;padding:7px 15px;background:#fffefa;color:var(--jade)}
 #details svg{width:20px;height:20px}
 #details[aria-expanded=true],nav button[aria-pressed=true],.items button[aria-pressed=true]{color:white;background:var(--jade)}
-nav button{padding:9px 15px;gap:8px}
+nav button{padding:9px 11px;gap:8px}
 nav [role=switch]{color:#52615d}
 nav [aria-checked=true]{color:var(--jade)}
 i{display:block;position:relative;background:#899791;border-radius:20px;width:34px;height:20px}
@@ -70,7 +70,7 @@ summary span{float:right;font-size:13px;font-weight:400;color:#5d706b;padding:2p
  #details{font-size:14px;gap:4px;padding:6px 10px}
  #details svg{width:17px}
  footer{padding:4px 7px calc(10px + env(safe-area-inset-bottom))}
- nav{width:min(100%,520px);display:grid;margin:auto;grid-template-columns:repeat(6,minmax(0,1fr));padding:5px;gap:2px}
+ nav{width:min(100%,520px);display:grid;margin:auto;grid-template-columns:repeat(7,minmax(0,1fr));padding:5px;gap:2px}
  nav button{flex-direction:column;font-size:clamp(13px,3.6vw,15px);gap:5px;padding:7px 0;min-width:0}
  nav button[role=switch] svg{display:none}
  nav button[aria-pressed] svg{width:21px;height:21px}
@@ -102,3 +102,7 @@ main.night{background:radial-gradient(ellipse at 50% 55%,#223851,#0a1426 76%)}
 #poleLight{position:absolute;top:5px;left:50%;transform:translateX(-50%);border-radius:14px;background:#fffffff2;display:flex;border:1px solid var(--rim);box-shadow:0 3px 10px #08182815}
 #poleLight button{font-size:14px;min-height:40px;padding:6px 12px;gap:7px;color:var(--jade)}
 #lampZoom{border-left:1px solid var(--rim);border-radius:0 14px 14px 0}
+
+@media(min-width:811px) and (max-width:1050px){nav button{padding-inline:6px;gap:4px}nav [role=switch] svg{display:none}}
+@media(max-width:380px){nav button{font-size:11px}nav i{transform:scale(.86)}}
+@media(max-height:520px) and (min-width:690px) and (max-width:970px){nav button{padding-inline:4px;font-size:12px}nav i{display:none}nav [aria-checked=true]{background:#d6eee7}}
