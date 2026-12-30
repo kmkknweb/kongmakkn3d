@@ -1,3 +1,4 @@
+import * as passage from './passage/scene.cjs'
 import * as tiju from './tiju/scene.cjs'
 import {placement,shared,visible} from './ceremony/scene.cjs'
 import {groups,views} from './views.json'
@@ -19,8 +20,8 @@ function buildings(index:number){
  const key=views[index].key
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
  return {
-  hall:index<first||['site','street','building'].includes(key),
-  courtyard:index===0||(index>=first&&key!=='building'&&!local),
+  hall:passage.isPassage(key)||index<first||['site','street','building'].includes(key),
+  courtyard:index===0||(index>=first&&key!=='building'&&!local&&!passage.isPassage(key)),
   ceremony:key.startsWith('ceremony')||shared(key),
   earth:key.startsWith('tiju')||shared(key),
   local
@@ -70,10 +71,10 @@ function update(){
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
  el('world').parentElement!.classList.toggle('night',night)
  el('exterior').setAttribute('aria-pressed',String(index===0||['building','site'].includes(views[index].key)))
- el('pavilion').setAttribute('aria-pressed',String(index>=first&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!passage.isPassage(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site'].includes(views[index].key)))
  el('tiju').setAttribute('aria-pressed',String(key.startsWith('tiju')))
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
- el('interior').setAttribute('aria-pressed',String(index===1))
+ el('interior').setAttribute('aria-pressed',String(index===1||passage.isPassage(key)))
  if(!ready||failed){
   const path=index===0?'exterior-'+previewKey(state)+'-54.webp':index===1?'hall'+previewKey(state)+'-416.webp':views[index].photo
   if(photo.getAttribute('src')!==path)photo.src=path
@@ -195,6 +196,24 @@ function Courtyard(){
  },[scene,index,roof,ceiling,beams,invalidate])
  return <primitive object={scene} position={[14.5,0,46.096]}/>
 }
+function PassageDoors(){
+ const {scene}=useGLTF('./passage.glb?v=571')
+ const {index,roof}=useView()
+ const invalidate=useThree(s=>s.invalidate)
+ useLayoutEffect(()=>{
+  scene.traverse((m:any)=>{
+   if(!m.isMesh)return
+   const part=m.userData.part
+   const side=part[0]==='L'?-1:1
+   m.position.set(...passage.placement(side))
+   m.rotation.y=passage.turn(side)
+   m.visible=passage.visible(part,roof)
+   m.castShadow=m.receiveShadow=true
+  })
+  invalidate()
+ },[scene,index,roof,invalidate])
+ return <primitive object={scene}/>
+}
 function Hall(){
  const {scene}=useGLTF('./shrine.glb?v=417a')
  const {roof,ceiling,beams,index,closed}=useView()
@@ -264,7 +283,7 @@ function Model(){
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth])
- return <>{courtyard&&<Courtyard/>}{hall&&<Hall/>}{ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
+ return <>{courtyard&&<Courtyard/>}{hall&&<><Hall/><PassageDoors/></>}{ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
 }
 function Rig(){
  const {index,revision}=useView()
@@ -277,7 +296,7 @@ function Rig(){
   const [i,j,k,z,h,w,d,x]=views[index].cam
   const zoom=Math.max(1.5,Math.min((size.width-12)/w,(size.height-12)/d))
   control.stop()
-  const range=index>=first?Math.max(1,30/Math.hypot(i,j,k)):1
+  const range=index>=first&&!passage.isPassage(rigView)?Math.max(1,30/Math.hypot(i,j,k)):1
   control.setLookAt(x+i*range,h+j*range,z+k*range,x,h,z,false)
   control.zoomTo(zoom,false)
   control.update(.01)

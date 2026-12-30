@@ -56,7 +56,7 @@ function path(points,r,c,N=8,steps=3){
 }
 // Each mural is mapped by its four survey corners in a 400 by 300 reference frame.
 // Pad islands for mobile mip maps. Source photos never ship with the viewer.
-async function art(list,extra,dimension=2048){
+async function art(list,extra,dimension=2048,quality=94){
  size=dimension
  let pixels=Buffer.alloc(size*size*3,100),shelves=[],bottom=6
  for(let [key,id,w,h,quad] of list.sort((a,b)=>b[3]-a[3])){
@@ -79,7 +79,7 @@ async function art(list,extra,dimension=2048){
   }
   shelf.x+=w+12
  }
- sheet=await sharp(pixels,{raw:{width:size,height:size,channels:3}}).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toBuffer()
+ sheet=await sharp(pixels,{raw:{width:size,height:size,channels:3}}).jpeg({quality,chromaSubsampling:'4:4:4'}).toBuffer()
  if(size!==2048)return
  lanternPaper=await require('./lanterns.cjs')()
  atlas.parents=[0,0,1024,1024]

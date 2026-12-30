@@ -1,6 +1,7 @@
 // Orthographic stills for devices without WebGL.
 const sharp=require('sharp'),T=require('three'),fs=require('fs'),{views}=require('../views.json')
 const base='dist/',vec=(...p)=>new T.Vector3(...p)
+const passage=require('../passage/scene.cjs')
 const tiju=require('../tiju/scene.cjs')
 const ceremony=require('../ceremony/scene.cjs')
 async function read(name,combined=false){
@@ -27,6 +28,10 @@ async function read(name,combined=false){
   let tr=new T.Matrix4().compose(vec(...(node.translation||[0,0,0])),new T.Quaternion(...(node.rotation||[0,0,0,1])),vec(...(node.scale||[1,1,1])))
   if(node.matrix)tr.fromArray(node.matrix)
   if(name==='ceremony'&&combined)tr.premultiply(new T.Matrix4().makeRotationY(Math.PI/2).setPosition(...ceremony.placement))
+  if(name==='passage'){
+   const s=node.extras.part[0]==='L'?-1:1
+   tr.makeRotationY(passage.turn(s)).setPosition(...passage.placement(s))
+  }
   if(name==='tiju'&&combined)tr.setPosition(...tiju.placement)
   if(name==='pavilion')tr.setPosition(14.5,0,46.096)
   return g.meshes[node.mesh].primitives.map(m=>{
@@ -46,6 +51,7 @@ async function read(name,combined=false){
  })
 }
 function render(objects,view,out){
+ const near=passage.isPassage(view.key)?Math.hypot(...view.cam.slice(0,3))-.1:Infinity
  const night=view.key.endsWith('-night')
  const lamp=views.find(v=>v.key==='pole-lamp').cam
  const center=vec(lamp[7],10.327,lamp[3])
@@ -68,6 +74,7 @@ function render(objects,view,out){
   }
   let part=props.part,key=view.key
   if(key.startsWith('tiju')&&!tiju.visible(key,part))continue
+  if(part&&!passage.visible(part,!!(view.mask&4)))continue
   if(part==='lintel'&&!(view.mask&1))continue
   if(key.startsWith('ceremony')&&!ceremony.visible(key,part))continue
   if(((props.zone==='roof'||part==='roof')&&!(view.mask&4))||((props.ceiling||part==='ceiling')&&!(view.mask&2))||((props.beams||part==='beams')&&!(view.mask&1)))continue
@@ -94,7 +101,7 @@ function render(objects,view,out){
     let g=((cy-ay)*(X-cx)+(ax-cx)*(Y-cy))/det,t=1-f-g
     if(g<-.00001||t<-.00001)continue
     let o=Y*W+X,z0=f*a[A+2]+g*a[B+2]+t*a[C+2]
-    if(z0<depth[o])continue
+    if(z0>near||z0<depth[o])continue
     if(glass){
      const alpha=bitmap[o*4+3]/255,next=alpha*.88+.12
      for(let q=0;q<3;q++)bitmap[o*4+q]=Math.min(255,(bitmap[o*4+q]*alpha*.88+255*.12*colors[A+q])/next)
@@ -124,12 +131,18 @@ function render(objects,view,out){
     bitmap[o+3]=Math.min(255,255*(a+g))
    }
  }
- return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*.68)).webp({quality:90}).toFile(base+out)
+ return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*(near===Infinity ? .68 : .53))).webp({quality:near===Infinity?90:86}).toFile(base+out)
 }
 async function main(){
  let pavilion,hall,local,world,shrine06
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
+  if(passage.isPassage(key)){
+   hall??=[...await read('shrine'),...await read('passage')]
+   await render(hall,view,view.photo)
+   console.log(key)
+   continue
+  }
   if(key.startsWith('tiju')){
    shrine06??=await read('tiju')
    await render(shrine06,view,view.photo)
@@ -143,7 +156,7 @@ async function main(){
   }else if(ceremony.shared(key)){
    world??=[...await read('ceremony',true),...await read('tiju',true)]
    if(key==='court'){await render([...world,...pavilion],view,view.photo);continue}
-   hall??=await read('shrine')
+   hall??=[...await read('shrine'),...await read('passage')]
    if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},'exterior-'+mask+'-54.webp')
    else await render([...hall,...pavilion,...world],view,view.photo)
   }else await render(pavilion,view,view.photo)
