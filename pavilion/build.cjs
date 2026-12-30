@@ -487,8 +487,7 @@ function mast(){
  const head=(forward,up,right=0)=>[X+forward*cos(yaw)+right*sin(yaw),H+up,D-forward*sin(yaw)+right*cos(yaw)]
  path([point(1),head(.125,.025,.336),head(.446,-.11,.098),head(.568,-.154)],[.15,.191,.213],gold)
  dragonHead(...head(.601,-.14),1,1.794,yaw)
- rim(head(1.11,-.488),.153,.029,'90623b',[0,yaw,0])
- orb(head(1.11,-.685),[.118,.121,.118],coal)
+ require('./pole-lamp.cjs')(head(1.049,-.80),yaw)
  drum([X,H,D],.27,.27,.091,gold)
  orb([X,H+.078,D],[.244,.258,.244],gold)
 }

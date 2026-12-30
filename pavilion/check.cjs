@@ -86,6 +86,24 @@ async function verify(){
  const tip=nose.getCenter(new T.Vector3())
  const facing=new T.Vector2(tip.x+3.78,tip.z-.98).normalize()
  assert(facing.y<0&&facing.dot(aim)>.99999,'Mast dragon must face the main doors')
+ const lamp=scene.getObjectByName('lampBrass'),glass=scene.getObjectByName('lampGlass'),bulb=scene.getObjectByName('lampBulb')
+ assert([lamp,glass,bulb].every(m=>m.userData.part==='mast'))
+ assert(glass.material.transparent&&glass.material.opacity<.3)
+ assert.equal(glass.geometry.index.count,8*2*6)
+ const envelope=new T.Box3().setFromObject(glass)
+ const center=new T.Box3().setFromObject(bulb).getCenter(new T.Vector3())
+ assert(envelope.containsPoint(center))
+ let radius=0
+ const frame=lamp.geometry.attributes.position
+ for(let i=0;i<frame.count;i++)radius=Math.max(radius,Math.hypot(frame.getX(i)-center.x,frame.getZ(i)-center.z))
+ assert(Math.abs(2*radius-.15)<.002)
+ const close=views.find(v=>v.key==='pole-lamp').cam
+ assert(Math.abs(close[7]-14.5-center.x)<.001&&Math.abs(close[3]-46.096-center.z)<.001)
+ for(const id of ['pole-top','pole-lamp','heaven-pole']){
+  const day=views.find(v=>v.key===id),night=views.find(v=>v.key===id+'-night')
+  assert.deepEqual(day.cam,night.cam)
+  assert(!fs.readFileSync('dist/'+day.photo).equals(fs.readFileSync('dist/'+night.photo)))
+ }
  const bounds=new T.Box3().setFromObject(scene)
  assert.equal(bounds.min.x,-14.5);assert.equal(bounds.max.x,14.5)
  assert.equal(bounds.min.z,-16);assert.equal(bounds.max.z,8)

@@ -97,3 +97,8 @@ summary span{float:right;font-size:13px;font-weight:400;color:#5d706b;padding:2p
 @media(min-width:811px) and (max-width:980px){nav button{padding-inline:8px;gap:5px}}
 @media(max-width:425px){nav button{font-size:clamp(11px,3.22vw,13px)}}
 @media(max-height:520px) and (max-width:890px){nav button{padding-inline:3px;gap:3px;font-size:12px}nav i{display:none}nav [aria-checked=true]{background:#d6eee7}}
+
+main.night{background:radial-gradient(ellipse at 50% 55%,#223851,#0a1426 76%)}
+#poleLight{position:absolute;top:5px;left:50%;transform:translateX(-50%);border-radius:14px;background:#fffffff2;display:flex;border:1px solid var(--rim);box-shadow:0 3px 10px #08182815}
+#poleLight button{font-size:14px;min-height:40px;padding:6px 12px;gap:7px;color:var(--jade)}
+#lampZoom{border-left:1px solid var(--rim);border-radius:0 14px 14px 0}

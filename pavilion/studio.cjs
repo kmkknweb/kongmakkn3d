@@ -86,7 +86,7 @@ async function art(list,extra){
 }
 function save(target){
  let blocks=[],bytes=0
- let d={asset:{version:'2.0',generator:'Khomjiw M5.4.4'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
+ let d={asset:{version:'2.0',generator:'Khomjiw M5.4.5'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
  function view(b){
   let id=d.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:b.length})-1
   let padding=(4-b.length%4)%4;blocks.push(b,Buffer.alloc(padding));bytes+=b.length+padding;return id
@@ -105,6 +105,11 @@ function save(target){
  d.textures.push({source:1})
  d.materials.push({doubleSided:true,pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:.92,baseColorTexture:{index:1}}})
  d.materials.push({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.03,roughnessFactor:.31}})
+ const lampMaterials={}
+ for(const [key,metal,rough,opacity] of [['lampBrass',.34,.24,1],['lampBulb',0,.26,1],['lampGlass',.03,.09,.15]]){
+  lampMaterials[key]=d.materials.push({name:key,doubleSided:true,alphaMode:opacity<1?'BLEND':'OPAQUE',
+   pbrMetallicRoughness:{metallicFactor:metal,roughnessFactor:rough,baseColorFactor:[1,1,1,opacity]}})-1
+ }
  for(let [name,{p,n,c,u,i,part}] of parts){
   // 4-byte aligned packed vertex records per glTF specification
   let colors=new Uint8Array(c.length/3*4),nn=[]
@@ -112,14 +117,14 @@ function save(target){
   let attributes={POSITION:data(p,Float32Array,5126,'VEC3',3,false,true),NORMAL:data(nn,Float32Array,5126,'VEC3',3),COLOR_0:data(colors,Uint8Array,5121,'VEC4',4,true)}
   if(u.length)attributes.TEXCOORD_0=data(u,Uint16Array,5123,'VEC2',2,true)
   let small=p.length/3<65536
-  let mesh=d.meshes.push({name,primitives:[{attributes,indices:data(i,small?Uint16Array:Uint32Array,small?5123:5125,'SCALAR',1),material:name==='roof_corner'?3:name.endsWith('_lantern')?2:u.length?1:0}]})-1
+  let mesh=d.meshes.push({name,primitives:[{attributes,indices:data(i,small?Uint16Array:Uint32Array,small?5123:5125,'SCALAR',1),material:lampMaterials[name]??(name==='roof_corner'?3:name.endsWith('_lantern')?2:u.length?1:0)}]})-1
   if(name==='roof_corner'){
    // Share the geometry and its material, including on mobile.
    for(const s of [-1,1])for(const t of [-1,1]){
     const id='corner-'+(t>0?'gate':'hall')+'-'+(s>0?'right':'left')
     d.scenes[0].nodes.push(d.nodes.push({mesh,name:id,scale:[s,1,t],extras:{part:'roof',corner:id}})-1)
    }
-  }else d.scenes[0].nodes.push(d.nodes.push({mesh,name,extras:{part}})-1)
+  }else d.scenes[0].nodes.push(d.nodes.push({mesh,name,extras:lampMaterials[name]?{part:"mast",lamp:name}:{part}})-1)
   console.log(name, i.length/3)
  }
  d.buffers=[{byteLength:bytes}]

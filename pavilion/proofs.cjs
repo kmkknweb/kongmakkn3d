@@ -42,11 +42,26 @@ async function read(name){
  })
 }
 function render(objects,view,out){
+ const night=view.key.endsWith('-night')
+ const lamp=views.find(v=>v.key==='pole-lamp').cam
+ const center=vec(lamp[7],10.327,lamp[3])
  let [i,j,k,z,h,w,d,x]=view.cam
  let W=Math.round(2150*w/Math.max(w,d)),H=Math.round(2150*d/Math.max(w,d)),scale=W/w
  let ez=vec(i,j,k).normalize(),ex=vec().crossVectors(vec(0,1,0),ez).normalize(),ey=vec().crossVectors(ez,ex)
  let bitmap=Buffer.alloc(W*H*4),depth=new Float32Array(W*H).fill(-999)
+ const delta=center.clone().sub(vec(x,h,z))
+ const cp=[W/2+delta.dot(ex)*scale,H/2-delta.dot(ey)*scale]
  for(let {p,colors,uv,tx,idx,d:props} of objects){
+  const glass=props.lamp==='lampGlass',bulb=props.lamp==='lampBulb'
+  if(night){
+   const tint=new Float32Array(colors)
+   for(let n=0;n<p.length;n+=3){
+    let r2=(p[n]-center.x)**2+(p[n+1]-center.y)**2+(p[n+2]-center.z)**2
+    const light=.008/(.002+r2)
+    for(let c=0;c<3;c++)tint[n+c]=bulb?[1,.94,.68][c]:colors[n+c]*Math.sqrt([.13,.18,.32][c]+light*[1,.55,.19][c])
+   }
+   colors=tint
+  }
   let part=props.part,key=view.key
   if(((props.zone==='roof'||part==='roof')&&!(view.mask&4))||((props.ceiling||part==='ceiling')&&!(view.mask&2))||((props.beams||part==='beams')&&!(view.mask&1)))continue
   if(['gable','gable-left','gable-right','shrine-side','crest','paint','altar-table','incense-table'].includes(key)&&part==='mast')continue
@@ -73,6 +88,12 @@ function render(objects,view,out){
     if(g<-.00001||t<-.00001)continue
     let o=Y*W+X,z0=f*a[A+2]+g*a[B+2]+t*a[C+2]
     if(z0<depth[o])continue
+    if(glass){
+     const alpha=bitmap[o*4+3]/255,next=alpha*.88+.12
+     for(let q=0;q<3;q++)bitmap[o*4+q]=Math.min(255,(bitmap[o*4+q]*alpha*.88+255*.12*colors[A+q])/next)
+     bitmap[o*4+3]=Math.round(next*255)
+     continue
+    }
     depth[o]=z0
     let ptr=0
     if(tex){
@@ -84,6 +105,17 @@ function render(objects,view,out){
     bitmap[o*4+3]=255
    }
   }
+ }
+ if(night){
+  const r=scale*.195
+  for(let y=Math.max(0,Math.floor(cp[1]-r));y<Math.min(H,cp[1]+r);y++)
+   for(let x=Math.max(0,Math.floor(cp[0]-r));x<Math.min(W,cp[0]+r);x++){
+    const t=Math.hypot(x-cp[0],y-cp[1])/r
+    if(t>=1)continue
+    const o=4*(y*W+x),a=bitmap[o+3]/255,g=.85*(Math.exp(-4*t)-.018)
+    for(let c=0;c<3;c++)bitmap[o+c]=Math.min(255,(bitmap[o+c]*a+g*[255,156,33][c])/Math.min(1,a+g))
+    bitmap[o+3]=Math.min(255,255*(a+g))
+   }
  }
  return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*.68)).webp({quality:90}).toFile(base+out)
 }

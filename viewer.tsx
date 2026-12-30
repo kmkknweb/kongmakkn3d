@@ -42,10 +42,18 @@ function showPanel(show:boolean){
  if(show)el('dismiss').focus({preventScroll:true})
  else details.focus({preventScroll:true})
 }
+const poleDay=(key:string)=>key.replace(/-night$/,'')
+const lampView=views.find(v=>v.key==='pole-lamp')!
+const lampPosition:[number,number,number]=[lampView.cam[7],10.327,lampView.cam[3]]
 function update(){
  const state=useView.getState()
  for(const layer of layers)el(layer).setAttribute('aria-checked',String(state[layer]))
  const {index}=state
+ const key=views[index].key,night=key.endsWith('-night')
+ el('poleLight').hidden=!['pole-top','pole-lamp','heaven-pole'].includes(poleDay(key))
+ el('timeOfDay').setAttribute('aria-checked',String(night))
+ el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
+ el('world').parentElement!.classList.toggle('night',night)
  el('exterior').setAttribute('aria-pressed',String(index===0||['building','site'].includes(views[index].key)))
  el('pavilion').setAttribute('aria-pressed',String(index>=first&&!['building','site'].includes(views[index].key)))
  el('interior').setAttribute('aria-pressed',String(index===1))
@@ -85,6 +93,20 @@ function action(id:string){
 }
 for(const layer of layers)el(layer).onclick=()=>toggle(layer)
 for(const id of ['plus','minus','turnLeft','turnRight','reset'])el(id).onclick=()=>action(id)
+for(const id of ['timeOfDay','lampZoom']){
+ el(id).onclick=()=>{
+  const key=views[useView.getState().index].key
+  const day=poleDay(key),night=day!==key
+  const target=id==='timeOfDay'?day+(night?'':'-night'):(day==='pole-lamp'?'pole-top':'pole-lamp')+(night?'-night':'')
+  const n=views.findIndex(v=>v.key===target)
+  if(n<0)return
+  if(id==='lampZoom')choose(n)
+  else{
+   history.replaceState(null,'','#'+target)
+   useView.setState({index:n})
+  }
+ }
+}
 el('exterior').onclick=()=>choose(0)
 el('interior').onclick=()=>choose(1)
 el('pavilion').onclick=()=>choose(first)
@@ -127,7 +149,7 @@ function Menu(){
 createRoot(el('menu')).render(<Menu/>)
 
 function Courtyard(){
- const {scene}=useGLTF('./pavilion.glb?v=544')
+ const {scene}=useGLTF('./pavilion.glb?v=545')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
@@ -136,14 +158,19 @@ function Courtyard(){
   scene.traverse((o:any)=>{
    if(!o.isMesh)return
    const part=o.userData.part
+   if(o.userData.lamp==='lampBulb'){
+    o.material.emissive.set(view.endsWith('-night')?'#ffda86':'#000000')
+    o.material.emissiveIntensity=1.8
+   }
+   if(o.userData.lamp==='lampGlass')o.material.depthWrite=false
    o.receiveShadow=true
-   o.castShadow=part!=='court'&&part!=='base'
+   o.castShadow=o.userData.lamp!=='lampGlass'&&part!=='court'&&part!=='base'
    o.visible=part==='roof'?roof:part==='ceiling'?ceiling:part==='beams'?beams:true
    if(['gable','gable-left','gable-right','shrine-side','crest','paint','altar-table','incense-table'].includes(view)&&part==='mast')o.visible=false
    if(view.startsWith('corner-')&&part==='mast')o.visible=false
    if(view==='paint'&&['mast','columns','offerings','base','court'].includes(part))o.visible=false
    if(view.startsWith('pole-')&&part!=='mast'&&part!=='court')o.visible=false
-   if(view==='heaven-pole'&&part!=='mast'&&part!=='court')o.visible=false
+   if(poleDay(view)==='heaven-pole'&&part!=='mast'&&part!=='court')o.visible=false
   })
   invalidate()
  },[scene,index,roof,ceiling,beams,invalidate])
@@ -202,6 +229,7 @@ function Model(){
 }
 function Rig(){
  const {index,revision}=useView()
+ const rigView=poleDay(views[index].key)
  const {size,camera,invalidate}=useThree()
  const ref=useRef<any>(null)
  useLayoutEffect(()=>{
@@ -216,8 +244,39 @@ function Rig(){
   control.update(.01)
   camera.updateProjectionMatrix()
   invalidate()
- },[index,revision,camera,size.width,size.height,invalidate])
- return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI-.001} minPolarAngle={.00001} minZoom={1.5} maxZoom={1300} dollyToCursor smoothTime={.13}/>
+ },[rigView,revision,camera,size.width,size.height,invalidate])
+ return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI-.001} minPolarAngle={.00001} minZoom={1.5} maxZoom={rigView==="pole-lamp"?9000:2600} dollyToCursor smoothTime={.13}/>
+}
+function Lighting(){
+ const night=useView(s=>views[s.index].key.endsWith('-night'))
+ const glow=useMemo(()=>{
+  const c=document.createElement('canvas')
+  c.width=c.height=128
+  const ctx=c.getContext('2d')!
+  const fill=ctx.createRadialGradient(64,64,0,64,64,64)
+  fill.addColorStop(0,'rgba(255,234,151,.98)')
+  fill.addColorStop(.16,'rgba(255,185,60,.46)')
+  fill.addColorStop(.44,'rgba(255,157,39,.15)')
+  fill.addColorStop(1,'rgba(255,129,24,0)')
+  ctx.fillStyle=fill
+  ctx.fillRect(0,0,128,128)
+  return new T.CanvasTexture(c)
+ },[])
+ React.useEffect(()=>()=>glow.dispose(),[glow])
+ if(night)return <>
+  <hemisphereLight intensity={.46} color="#bfd4ff" groundColor="#91809c"/>
+  <directionalLight position={[15,20,10]} color="#adcaff" intensity={.69}/>
+  <pointLight position={lampPosition} color="#ffc064" intensity={.048} distance={1.26} decay={2}/>
+  <sprite position={lampPosition} scale={[.39,.39,.39]} renderOrder={3}>
+   <spriteMaterial map={glow} depthWrite={false} blending={T.AdditiveBlending} transparent/>
+  </sprite>
+ </>
+ return <>
+ <hemisphereLight intensity={1.58} color="#f5faff" groundColor="#b7c2bd"/>
+ <directionalLight position={[-20,57,59]} castShadow intensity={2.14} color="#fff7ea" shadow-mapSize={[1536,1536]} shadow-bias={-.00018} shadow-normalBias={.018} shadow-camera-left={-45} shadow-camera-right={59} shadow-camera-top={55} shadow-camera-bottom={-55} shadow-camera-far={135}/>
+ <directionalLight position={[22,10,-14]} intensity={.48}/>
+
+ </>
 }
 class Catch extends React.Component{
  state={failed:false}
@@ -227,9 +286,7 @@ class Catch extends React.Component{
 }
 if(!document.createElement('canvas').getContext('webgl2'))fail()
 else createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,1.6]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
- <hemisphereLight intensity={1.58} color="#f5faff" groundColor="#b7c2bd"/>
- <directionalLight position={[-20,57,59]} castShadow intensity={2.14} color="#fff7ea" shadow-mapSize={[1536,1536]} shadow-bias={-.00018} shadow-normalBias={.018} shadow-camera-left={-45} shadow-camera-right={59} shadow-camera-top={55} shadow-camera-bottom={-55} shadow-camera-far={135}/>
- <directionalLight position={[22,10,-14]} intensity={.48}/>
+ <Lighting/>
  <Suspense fallback={null}><Model/></Suspense>
  <mesh rotation={[-Math.PI/2,0,0]} receiveShadow position={[15,-.02,13]}><planeGeometry args={[360,360]}/><shadowMaterial opacity={.18} transparent/></mesh>
  <Rig/>
