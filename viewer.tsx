@@ -10,6 +10,7 @@ import {CameraControls,useGLTF} from '@react-three/drei'
 import * as T from 'three'
 import {create} from 'zustand'
 
+const first=views.findIndex(v=>v.key==='pavilion')
 const el=(id:string)=>document.getElementById(id)!
 const layers=['roof','ceiling','beams'] as const
 type Layer=typeof layers[number]
@@ -31,6 +32,7 @@ function layerOf(data:T.Object3D['userData']):Layer|null{
 function previewKey({roof,ceiling,beams}:Options){
  return roof?7:(ceiling?2:0)+(beams?1:0)
 }
+let hallLoaded=false,courtLoaded=false
 let ready=false,failed=false,control:any=null
 const still=el('still'),photo=el('photo') as HTMLImageElement
 const panel=el('panel'),details=el('details')
@@ -44,21 +46,28 @@ function update(){
  const state=useView.getState()
  for(const layer of layers)el(layer).setAttribute('aria-checked',String(state[layer]))
  const {index}=state
- el('exterior').setAttribute('aria-pressed',String(index===0))
+ el('exterior').setAttribute('aria-pressed',String(index===0||['building','site'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!['building','site'].includes(views[index].key)))
  el('interior').setAttribute('aria-pressed',String(index===1))
  if(!ready||failed){
-  const path=index===0?'layer'+previewKey(state)+'-415.webp':index===1?'hall'+previewKey(state)+'-416.webp':views[index].photo
+  const path=index===0?'exterior-'+previewKey(state)+'-54.webp':index===1?'hall'+previewKey(state)+'-416.webp':views[index].photo
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
  el('hint').textContent=failed?'อุปกรณ์นี้แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
- index>1?views[index].name:state.roof&&(!state.ceiling||!state.beams)?'ซ่อนหลังคาเพื่อดูโครงสร้างด้านใน':
+ index===first?'ศาลาฟ้าดิน · เลือกมุมชมเพิ่มเติมในรายละเอียด':index>1?views[index].name:state.roof&&(!state.ceiling||!state.beams)?'ซ่อนหลังคาเพื่อดูโครงสร้างด้านใน':
  !state.roof&&state.ceiling&&!state.beams?'ซ่อนเพดานเพื่อมองเข้าไปในโถง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function toggle(layer:Layer){
  useView.setState(s=>({[layer]:!s[layer]}))
 }
 function choose(index:number){
+ if(!failed&&ready){
+  const next=views[index].key
+  const needHall=index<first||['site','street','building'].includes(next)
+  const needCourt=index===0||(index>=first&&next!=='building')
+  if((needHall&&!hallLoaded)||(needCourt&&!courtLoaded)){ready=false;still.hidden=false}
+ }
  const url=location.pathname+location.search+(index?'#'+views[index].key:'')
  history.replaceState(null,'',url)
  useView.setState(s=>({...preset(index),revision:s.revision+1}))
@@ -78,6 +87,7 @@ for(const layer of layers)el(layer).onclick=()=>toggle(layer)
 for(const id of ['plus','minus','turnLeft','turnRight','reset'])el(id).onclick=()=>action(id)
 el('exterior').onclick=()=>choose(0)
 el('interior').onclick=()=>choose(1)
+el('pavilion').onclick=()=>choose(first)
 details.onclick=()=>showPanel(panel.hidden)
 el('dismiss').onclick=()=>showPanel(false)
 window.addEventListener('keydown',e=>{
@@ -116,7 +126,29 @@ function Menu(){
 }
 createRoot(el('menu')).render(<Menu/>)
 
-function Model(){
+function Courtyard(){
+ const {scene}=useGLTF('./pavilion.glb?v=54a')
+ const {index,roof,ceiling,beams}=useView()
+ const invalidate=useThree(s=>s.invalidate)
+ useLayoutEffect(()=>{
+  courtLoaded=true
+  const view=views[index].key
+  scene.traverse((o:any)=>{
+   if(!o.isMesh)return
+   const part=o.userData.part
+   o.receiveShadow=true
+   o.castShadow=part!=='court'&&part!=='base'
+   o.visible=part==='roof'?roof:part==='ceiling'?ceiling:part==='beams'?beams:true
+   if(['gable','shrine-side','crest','paint','altar-table','incense-table'].includes(view)&&part==='mast')o.visible=false
+   if(view==='paint'&&['mast','columns','offerings','base','court'].includes(part))o.visible=false
+   if(view.startsWith('pole-')&&part!=='mast'&&part!=='court')o.visible=false
+   if(view==='heaven-pole'&&part!=='mast'&&part!=='court')o.visible=false
+  })
+  invalidate()
+ },[scene,index,roof,ceiling,beams,invalidate])
+ return <primitive object={scene} position={[14.5,0,46.096]}/>
+}
+function Hall(){
  const {scene}=useGLTF('./shrine.glb?v=417a')
  const {roof,ceiling,beams,index,closed}=useView()
  const invalidate=useThree(s=>s.invalidate)
@@ -137,6 +169,7 @@ function Model(){
  },[scene])
  useGateMotion(model)
  useLayoutEffect(()=>{
+  hallLoaded=true
   const flags={roof,ceiling,beams}
   model.traverse(item=>{
    const data=item.userData
@@ -151,13 +184,20 @@ function Model(){
   })
   invalidate()
  },[model,roof,ceiling,beams,index,closed,invalidate])
- useLayoutEffect(()=>{
-  const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
-  return ()=>cancelAnimationFrame(frame)
- },[model])
  return <primitive object={model} onClick={e=>{
   if(e.delta<6&&e.object.visible&&e.object.userData.gate){e.stopPropagation();toggleGate(e.object.userData.gate)}
  }}/>
+}
+function Model(){
+ const index=useView(s=>s.index)
+ const key=views[index].key
+ const courtyard=index===0||(index>=first&&key!=='building')
+ const hall=index<first||['site','street','building'].includes(key)
+ useLayoutEffect(()=>{
+  const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
+  return ()=>cancelAnimationFrame(frame)
+ },[courtyard,hall])
+ return <>{courtyard&&<Courtyard/>}{hall&&<Hall/>}</>
 }
 function Rig(){
  const {index,revision}=useView()
@@ -169,7 +209,8 @@ function Rig(){
   const [i,j,k,z,h,w,d,x]=views[index].cam
   const zoom=Math.max(1.5,Math.min((size.width-12)/w,(size.height-12)/d))
   control.stop()
-  control.setLookAt(x+i,h+j,z+k,x,h,z,false)
+  const range=index>=first?Math.max(1,30/Math.hypot(i,j,k)):1
+  control.setLookAt(x+i*range,h+j*range,z+k*range,x,h,z,false)
   control.zoomTo(zoom,false)
   control.update(.01)
   camera.updateProjectionMatrix()
@@ -186,7 +227,7 @@ class Catch extends React.Component{
 if(!document.createElement('canvas').getContext('webgl2'))fail()
 else createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,1.6]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
  <hemisphereLight intensity={1.58} color="#f5faff" groundColor="#b7c2bd"/>
- <directionalLight position={[-23,47,42]} castShadow intensity={2.14} color="#fff7ea" shadow-mapSize={[1536,1536]} shadow-bias={-.00018} shadow-normalBias={.018} shadow-camera-left={-45} shadow-camera-right={45} shadow-camera-top={40} shadow-camera-bottom={-40} shadow-camera-far={135}/>
+ <directionalLight position={[-20,57,59]} castShadow intensity={2.14} color="#fff7ea" shadow-mapSize={[1536,1536]} shadow-bias={-.00018} shadow-normalBias={.018} shadow-camera-left={-45} shadow-camera-right={59} shadow-camera-top={55} shadow-camera-bottom={-55} shadow-camera-far={135}/>
  <directionalLight position={[22,10,-14]} intensity={.48}/>
  <Suspense fallback={null}><Model/></Suspense>
  <mesh rotation={[-Math.PI/2,0,0]} receiveShadow position={[15,-.02,13]}><planeGeometry args={[360,360]}/><shadowMaterial opacity={.18} transparent/></mesh>

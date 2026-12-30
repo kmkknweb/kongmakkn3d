@@ -1,0 +1,49 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),sharp=require('sharp')
+const {views,groups}=require('../views.json')
+const T=require('three')
+async function verify(){
+ global.self=global
+ global.createImageBitmap=async blob=>{
+  let {width,height}=await sharp(Buffer.from(await blob.arrayBuffer())).metadata()
+  assert.equal(width,2048);assert.equal(height,2048)
+  return {width,height}
+ }
+ const {GLTFLoader}=await import(require.resolve('three/addons/loaders/GLTFLoader.js'))
+ let b=fs.readFileSync('dist/pavilion.glb')
+ let {scene}=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')
+ let layers=new Set(),total=0
+ scene.traverse(m=>{
+  if(!m.isMesh)return
+  let a=m.geometry.attributes
+  layers.add(m.userData.part)
+  assert.equal(a.position.count,a.color.count)
+  if(a.uv){assert(m.material.map);assert.equal(a.position.count,a.uv.count)}
+  assert.equal(a.position.count,a.normal.count)
+  for(let j of m.geometry.index.array)assert(j<a.position.count)
+  total+=m.geometry.index.count/3
+  for(let el of Object.values(a))assert(el.array.every(Number.isFinite))
+ })
+ for(let p of ['mast','base','columns','roof','beams','ceiling','court','offerings'])assert(layers.has(p))
+ for(let mask=0;mask<8;mask++){
+  let active=scene.children.filter(m=>{let f=({roof:4,beams:1,ceiling:2})[m.userData.part];return !f||mask&f})
+  for(let p of ['court','mast','columns','offerings'])assert(active.some(m=>m.userData.part===p))
+ }
+ const bounds=new T.Box3().setFromObject(scene)
+ assert.equal(bounds.min.x,-14.5);assert.equal(bounds.max.x,14.5)
+ assert.equal(bounds.min.z,-16);assert.equal(bounds.max.z,8)
+ const html=fs.readFileSync('dist/index.html','utf8')
+ for(let id of ['exterior','interior','pavilion','beams','ceiling','roof','plus','minus','turnLeft','turnRight','reset','details'])assert(html.includes('id="'+id+'"'))
+ const set=new Set(views.map(v=>v.key));assert.equal(set.size,views.length)
+ for(let i of Object.values(groups).flat())assert(views[i])
+ for(let {cam,photo,key} of views){
+  assert(cam.length===8&&cam.every(Number.isFinite))
+  if(!fs.existsSync('dist/'+photo))throw Error('Missing '+key+' '+photo)
+  for(let [w,h] of [[320,345],[390,590],[768,800],[1360,638]]){
+   let z=Math.max(1.5,Math.min((w-12)/cam[5],(h-12)/cam[6]))
+   if(views.findIndex(v=>v.key===key)>=108)assert(cam[5]*z<w&&cam[6]*z<h)
+  }
+ }
+ for(let n of [0,1,2,3,7])assert(fs.existsSync('dist/exterior-'+n+'-54.webp'))
+ console.log({layers,total,bounds,views:views.length})
+}
+verify()

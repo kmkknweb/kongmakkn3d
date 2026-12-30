@@ -70,7 +70,7 @@ summary span{float:right;font-size:13px;font-weight:400;color:#5d706b;padding:2p
  #details{font-size:14px;gap:4px;padding:6px 10px}
  #details svg{width:17px}
  footer{padding:4px 7px calc(10px + env(safe-area-inset-bottom))}
- nav{width:min(100%,520px);display:grid;margin:auto;grid-template-columns:repeat(5,minmax(0,1fr));padding:5px;gap:2px}
+ nav{width:min(100%,520px);display:grid;margin:auto;grid-template-columns:repeat(6,minmax(0,1fr));padding:5px;gap:2px}
  nav button{flex-direction:column;font-size:clamp(13px,3.6vw,15px);gap:5px;padding:7px 0;min-width:0}
  nav button[role=switch] svg{display:none}
  nav button[aria-pressed] svg{width:21px;height:21px}
@@ -93,3 +93,7 @@ summary span{float:right;font-size:13px;font-weight:400;color:#5d706b;padding:2p
  #tools,nav{margin:0}#tools button{width:39px}
  nav{display:flex;width:auto;gap:3px}nav button{padding:4px 9px}
 }
+
+@media(min-width:811px) and (max-width:980px){nav button{padding-inline:8px;gap:5px}}
+@media(max-width:425px){nav button{font-size:clamp(11px,3.22vw,13px)}}
+@media(max-height:520px) and (max-width:890px){nav button{padding-inline:3px;gap:3px;font-size:12px}nav i{display:none}nav [aria-checked=true]{background:#d6eee7}}

@@ -1,0 +1,101 @@
+// Orthographic stills for devices without WebGL.
+const sharp=require('sharp'),T=require('three'),fs=require('fs'),{views}=require('../views.json')
+const base='dist/',vec=(...p)=>new T.Vector3(...p)
+async function read(name){
+ const b=fs.readFileSync(base+name+'.glb'),l=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+l))
+ const images=[]
+ for(let im of g.images){
+  let src
+  if(im.uri)src=base+im.uri
+  else{let v=g.bufferViews[im.bufferView];src=b.subarray(28+l+v.byteOffset,28+l+v.byteOffset+v.byteLength)}
+  images.push(await sharp(src).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true}))
+ }
+ const readAcc=i=>{
+  if(i===undefined)return null
+  let a=g.accessors[i],v=g.bufferViews[a.bufferView],C=[Int8Array,Uint8Array,Int16Array,Uint16Array,null,Uint32Array,Float32Array][a.componentType-5120]
+  let n=({VEC2:2,VEC3:3,VEC4:4,SCALAR:1})[a.type],stride=v.byteStride/C.BYTES_PER_ELEMENT||n
+  let data=new C(b.buffer,b.byteOffset+l+28+(v.byteOffset||0)+(a.byteOffset||0),(a.count-1)*stride+n)
+  if(!a.normalized&&stride===n)return data
+  let out=new Float32Array(a.count*n),div=a.normalized?({5120:127,5121:255,5122:32767,5123:65535})[a.componentType]:1
+  for(let j=0;j<a.count;j++)for(let k=0;k<n;k++)out[j*n+k]=data[j*stride+k]/div
+  return out
+ }
+ return g.nodes.flatMap(node=>{
+  if(node.mesh==null)return []
+  let tr=new T.Matrix4().compose(vec(...(node.translation||[0,0,0])),new T.Quaternion(...(node.rotation||[0,0,0,1])),vec(...(node.scale||[1,1,1])))
+  if(node.matrix)tr.fromArray(node.matrix)
+  if(name==='pavilion')tr.setPosition(14.5,0,46.096)
+  return g.meshes[node.mesh].primitives.map(m=>{
+   let mat=g.materials[m.material].pbrMetallicRoughness,a=m.attributes
+   let pos=readAcc(a.POSITION),norm=readAcc(a.NORMAL),col=readAcc(a.COLOR_0),uv=readAcc(a.TEXCOORD_0),idx=readAcc(m.indices)
+   let tx=mat.baseColorTexture?images[g.textures[mat.baseColorTexture.index].source]:null
+   let p=new Float32Array(pos.length),colors=new Float32Array(pos.length),v=vec(),rgb=mat.baseColorFactor||[1,1,1,1],nm=new T.Matrix3().getNormalMatrix(tr)
+   for(let j=0;j<p.length;j+=3){
+    v.fromArray(pos,j).applyMatrix4(tr).toArray(p,j)
+    if(norm)v.fromArray(norm,j).applyMatrix3(nm).normalize()
+    else v.set(0,1,0)
+    let light=.53+.1*v.y+.54*Math.max(0,-.25*v.x+.702*v.y+.67*v.z)+.12*Math.max(0,.82*v.x+.47*v.y-.5*v.z)
+    for(let k=0;k<3;k++)colors[j+k]=Math.pow(light*rgb[k]*(col?col[j/3*(col.length*3/p.length)+k]:1),.4545)
+   }
+   return {p,colors,uv,tx,idx,d:node.extras||{}}
+  })
+ })
+}
+function render(objects,view,out){
+ let [i,j,k,z,h,w,d,x]=view.cam
+ let W=Math.round(2150*w/Math.max(w,d)),H=Math.round(2150*d/Math.max(w,d)),scale=W/w
+ let ez=vec(i,j,k).normalize(),ex=vec().crossVectors(vec(0,1,0),ez).normalize(),ey=vec().crossVectors(ez,ex)
+ let bitmap=Buffer.alloc(W*H*4),depth=new Float32Array(W*H).fill(-999)
+ for(let {p,colors,uv,tx,idx,d:props} of objects){
+  let part=props.part,key=view.key
+  if(((props.zone==='roof'||part==='roof')&&!(view.mask&4))||((props.ceiling||part==='ceiling')&&!(view.mask&2))||((props.beams||part==='beams')&&!(view.mask&1)))continue
+  if(['gable','shrine-side','crest','paint','altar-table','incense-table'].includes(key)&&part==='mast')continue
+  if(key==='paint'&&['mast','base','court','columns','offerings'].includes(part))continue
+  if(key.includes('pole')&&part!=='mast'&&part!=='court')continue
+  let a=new Float32Array(p.length)
+  for(let n=0;n<p.length;n+=3){
+   let u=p[n]-x,v=p[n+1]-h,t=p[n+2]-z
+   a[n]=(u*ex.x+t*ex.z)*scale+W/2;a[n+1]=H/2-(u*ey.x+v*ey.y+t*ey.z)*scale;a[n+2]=u*ez.x+v*ez.y+t*ez.z
+  }
+  let tex=tx?.data,tw=tx?.info.width,th=tx?.info.height
+  for(let n=0;n<idx.length;n+=3){
+   let A=idx[n]*3,B=idx[n+1]*3,C=idx[n+2]*3
+   let ax=a[A],ay=a[A+1],bx=a[B],by=a[B+1],cx=a[C],cy=a[C+1]
+   let x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),x1=Math.min(W-1,Math.max(ax,bx,cx))
+   if(x0>x1)continue
+   let y0=Math.max(0,Math.ceil(Math.min(ay,by,cy))),y1=Math.min(H-1,Math.max(ay,by,cy))
+   let det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(y0>y1||Math.abs(det)<.00001)continue
+   for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){
+    let f=((by-cy)*(X-cx)+(cx-bx)*(Y-cy))/det
+    if(f<-.00001)continue
+    let g=((cy-ay)*(X-cx)+(ax-cx)*(Y-cy))/det,t=1-f-g
+    if(g<-.00001||t<-.00001)continue
+    let o=Y*W+X,z0=f*a[A+2]+g*a[B+2]+t*a[C+2]
+    if(z0<depth[o])continue
+    depth[o]=z0
+    let ptr=0
+    if(tex){
+     let U=2*A/3,V=2*B/3,Q=2*C/3
+     let xx=(f*uv[U]+g*uv[V]+t*uv[Q])*(tw-1),yy=(f*uv[U+1]+g*uv[V+1]+t*uv[Q+1])*(th-1)
+     ptr=((yy|0)*tw+(xx|0))*3
+    }
+    for(let q=0;q<3;q++)bitmap[o*4+q]=Math.min(255,(tex?tex[ptr+q]:255)*(f*colors[A+q]+g*colors[B+q]+t*colors[C+q]))
+    bitmap[o*4+3]=255
+   }
+  }
+ }
+ return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*.68)).webp({quality:90}).toFile(base+out)
+}
+async function main(){
+ let pavilion=await read('pavilion'),hall
+ for(let key of process.argv.slice(2)){
+  let view=views.find(v=>v.key===key)
+  if(['street','site','exterior'].includes(key)){
+   hall??=await read('shrine')
+   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion],{...view,mask},'exterior-'+mask+'-54.webp')
+   else await render([...hall,...pavilion],view,view.photo)
+  }else await render(pavilion,view,view.photo)
+  console.log(key)
+ }
+}
+main()
