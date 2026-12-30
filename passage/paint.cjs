@@ -1,6 +1,6 @@
-// Original drawings for the side entrances. The Chinese text is placed in
+// Door panels in the 30 Dec survey. The inscriptions are in
 // *visual* order, as seen from each covered walk, without mirroring glyphs.
-// Use glyphs.py with LXGW WenKai TC Regular (OFL), subset to these inscriptions.
+// Only the final cropped character is supplied by LXGW WenKai TC Regular.
 const sharp=require('sharp')
 const captions={
  L:['安民靖境','民叨聖澤安世世共榮此鄉','境賴神功靖家家各樂其業'],
@@ -26,22 +26,6 @@ function sidePanel(){
  for(let i=0;i<7;i++)d+='<g transform="translate('+(158+40*i)+' '+(60+62*Math.sin(i*.27))+')">'+path('M-23 2 C-9 -28 18 -15 13 1 S-4 3 1 -4',ink,'none',4)+'</g>'
  return svg(480,262,d)
 }
-function stamp(){
- let d=disk(96,96,96,'#0b5939')
- for(let r of [90,85,71,36])d+='<circle cx="96" cy="96" r="'+r+'" fill="none" stroke="#468058" stroke-width="4"/>'
- for(let a=0;a<360;a+=45)d+='<g transform="rotate('+a+' 96 96)">'+path('M96 61 C53 49 96 18 96 18 C104 32 138 48 96 61 M96 56V39','#6a9e74','#296544',4)+'</g>'
- return svg(192,192,d+disk(96,96,18,'#59825b')+disk(96,96,12,'#2a5e39'))
-}
-function apron(){
- let d=rect(0,0,384,144,'#165938')
- for(let k=0;k<2;k++){
-  d+='<g transform="translate('+(k*384)+' 0) scale('+(k?-1:1)+' 1)">'
-  for(let j=0;j<2;j++)d+=path('M0 '+(4+j*11)+' Q118 '+(112+j*7)+' 192 '+(119+j*10),'#689678','none',6)
-  d+=path('M189 105 Q164 60 105 60 Q57 42 66 26 Q77 16 93 31 Q103 43 85 40 M129 64 Q81 5 145 17 C179 23 166 51 143 41 Q132 35 152 27 M159 79 Q195 39 166 10 M160 83 Q107 54 131 81 Q145 94 160 83','#5d916d','none',6)
-  d+='</g>'
- }
- return svg(384,144,d+disk(192,78,21,'#679278')+disk(192,78,14,'#184a34'))
-}
 function guides(){
  let d=rect(0,0,420,84,ink)+rect(2,5,416,74,'#efc828')
  for(let i=0;i<2;i++)for(let x=-4;x<420;x+=30)d+=path('M'+x+' '+(5+i*61)+'l-12 13h16l12 -13Z',ink,ink)
@@ -62,24 +46,35 @@ async function paint(art){
   extra[name]=await sharp(data,{raw:{width:w,height:h,channels:3}}).png().toBuffer()
   packs.push([name,null,w,h])
  }
- for(let [side,lines] of Object.entries(captions))for(let [i,line] of lines.entries()){
-  const w=i?130:900,h=i?1430:390
-  let d='<defs><linearGradient id="g" x1="0%" x2="28%" y1="0%" y2="100%"><stop stop-color="#cf7525"/><stop offset=".22" stop-color="#ffcf6a"/><stop offset=".38" stop-color="#ffe69b"/><stop offset=".52" stop-color="#cb7223"/><stop offset=".73" stop-color="#f3b94e"/><stop offset="1" stop-color="#ffdc79"/></linearGradient></defs>'+rect(0,0,w,h,i?'#637447':'#59643f')
-  for(let [n,c] of [...line].entries()){
-   const [p,l,b,r,t]=glyphs[c],x=i?w/2:115+n*223,y=i?65+n*130:195
-   let k=Math.min((i?108:201)/(r-l),(i?108:223)/(t-b))
-   for(let [offset,fill,sw] of [[30,'#57311e',44],[16,'#b85c1e',44],[0,'#6f3316',48],[-4,'#ffdc7f',24],[0,'url(#g)',5]]){
+ // Four measured corners per panel. The photos are oriented like the walk,
+ // so no glyph is flipped when rotating the model onto its opposite wall.
+ const photo=(n,w,h,quad)=>['IMG20261230'+n,w,h,quad]
+ const sample=(name,...args)=>packs.push([name,...photo(...args)])
+ sample('L0','123101',820,366,[62,13.9,243,0,242,44,59,58])
+ sample('L1','123101',140,1300,[19.6,81.5,43.2,80.4,31.2,285,6.9,281])
+ sample('L2','123101',150,1180,[248,69,287,67,282,293,242,295])
+ sample('R0','123212',820,366,[97.9,5.2,264.4,28.1,269,67.3,100,52.4])
+ sample('R1','123212',140,1300,[60.2,73.1,94.2,74.5,111.3,291.2,76.7,295])
+ sample('R2','123212',140,1300,[282,87.5,303,88.8,321,259,299,262])
+ sample('seal','123217',160,160,[111,11.5,144,16.1,143,29.5,110,24.3])
+ sample('drop','123217',270,172,[134,25,198,32.5,198,51.1,134,43.6])
+ // The bottom of 業 is below the photograph. Match the neighbouring field.
+ {
+  const w=150,h=124,c='業'
+  let d='<defs><linearGradient id="g" x1="0%" x2="28%" y1="0%" y2="100%"><stop stop-color="#a35d22"/><stop offset=".22" stop-color="#df9a45"/><stop offset=".38" stop-color="#e9b76a"/><stop offset=".52" stop-color="#9e501e"/><stop offset=".73" stop-color="#f3b94e"/><stop offset="1" stop-color="#ac5f29"/></linearGradient></defs>'+rect(0,0,w,h,'#707349')
+  {
+   const [p,l,b,r,t]=glyphs[c],x=w/2,y=h/2
+   let k=Math.min((110)/(r-l),(102)/(t-b))
+   for(let [offset,fill,sw] of [[30,'#57311e',44],[16,'#b85c1e',44],[0,'#6f3316',48],[-4,'#c68346',24],[0,'url(#g)',5]]){
     d+='<g transform="translate('+x+' '+(y+k*offset)+') scale('+k+' '+(-k)+') translate('+(-(r+l)/2)+' '+(-(t+b)/2)+')">'+path(p,fill,fill,sw)+'</g>'
    }
   }
-  await add(side+i,svg(w,h,d),w,h,14)
+  await add('end',svg(w,h,d),w,h,23)
  }
  await add('fin',sidePanel(),480,262)
- await add('seal',stamp(),176,176)
- await add('drop',apron(),336,126)
  await add('shoes',guides(),420,84)
  await add('stone',svg(320,270,rect(0,0,320,270,'#cf9858')),320,270,46)
  await add('sill',svg(320,168,rect(0,0,320,168,'#bd7b6c')),320,168,68)
- await art(packs,extra,2112,84)
+ await art(packs,extra,2304,91)
 }
 module.exports={paint,captions}

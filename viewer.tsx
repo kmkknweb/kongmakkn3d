@@ -197,7 +197,7 @@ function Courtyard(){
  return <primitive object={scene} position={[14.5,0,46.096]}/>
 }
 function PassageDoors(){
- const {scene}=useGLTF('./passage.glb?v=571')
+ const {scene}=useGLTF('./passage.glb?v=572')
  const {index,roof}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{

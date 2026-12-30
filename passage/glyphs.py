@@ -1,5 +1,4 @@
 # python3 passage/glyphs.py LXGWWenKaiTC-Regular.ttf | node passage/build.cjs
-import re
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.boundsPen import BoundsPen
@@ -12,4 +11,4 @@ def outline(c):
  g.draw(a)
  g.draw(b)
  return [a.getCommands(),*b.bounds]
-print(json.dumps({c:outline(c) for c in sorted(set(''.join(re.findall('[一-龥]+',open('passage/paint.cjs').read()))))}))
+print(json.dumps({'業':outline('業')}))

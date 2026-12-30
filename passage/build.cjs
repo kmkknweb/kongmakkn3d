@@ -14,7 +14,12 @@ function door(id){
   box([s*.696,1.598,.012],[.256,2.096,.112],'c18d53')
   face(s*.696,1.599,.069,.256,2.098,'stone')
   box([s*.696,1.696,.071],[.202,1.992,.006],'8a3820')
-  face(s*.696,1.696,.075,.18,1.965,id+(s<0?'1':'2'))
+  if(id==='L'&&s===1){
+   face(.696,1.786,.075,.18,1.785,'L2')
+   face(.696,.8035,.075,.18,.18,'end')
+  }else face(s*.696,1.696,.075,.18,1.965,id+(s<0?'1':'2'))
+  // The stool hides a corner of the green backing below the last glyph.
+  if(id==='R'&&s===-1)surface((u,v)=>[-.786+.052*u,.7135+.071*(1-u)*v,.0756],'596342')
   surface((u,v)=>[s*.567,.55+2.099*v,-.16+.228*u],'stone',1,1,undefined,s<0)
  }
  box([0,2.755,.013],[1.648,.21,.11],'c18d53')
@@ -39,18 +44,11 @@ function cap(x,y,z){
  drum([x,y,z],.066,.066,.045,jade,[PI/2,0,0],24)
  surface((u,v)=>[x+.064*v*cos(2*PI*u),y+.064*v*sin(2*PI*u),z+.023+.01*(1-v*v)],'seal',32,4,(u,v)=>[.5+.49*v*cos(2*PI*u),.5-.49*v*sin(2*PI*u)],true)
  rim([x,y,z+.023],.063,.004,'1d6848',[0,0,0],24)
- for(let n=0;n<8;n++){
-  const a=n*PI/4
-  path(span(8,u=>{
-   const b=a+.26*sin(u*2*PI),r=.034-.015*cos(u*2*PI)
-   return [x+r*sin(b),y+r*cos(b),z+.034-.009*r/.06]
-  }),.003,'286946',5,1)
- }
- rim([x,y,z+.034],.012,.003,'30734c',[0,0,0],12)
+
 }
 function pendant(x){
  const point=(u,v)=>[x+.334*(u-.5),3.686-(.045+.025*v)*(1-(u*2-1)**2)-.078*v*(1-Math.abs(u*2-1)),.516+.011*sin(PI*u)-.008*v]
- surface(point,'drop',24,6,(u,v)=>[u,.91*v],true)
+ surface(point,'drop',24,6,(u,v)=>[.06+.88*u,.045+.25*(1-(u*2-1)**2)+v*(.045+.50*(1-Math.abs(u*2-1)))],true)
  for(let edge of [0,1]){
   const line=span(20,u=>point(u,edge))
   path(line,.006,'256648',6,1)
@@ -106,6 +104,6 @@ function canopy(){
 async function build(){
  await paint(art)
  door('L');door('R');canopy()
- save('dist/passage.glb','M5.7.1',{canopy:['L','R'].map(id=>({part:id+'canopy',scale:[1,1,1]}))})
+ save('dist/passage.glb','M5.7.2',{canopy:['L','R'].map(id=>({part:id+'canopy',scale:[1,1,1]}))})
 }
 build()
