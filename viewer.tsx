@@ -1,3 +1,4 @@
+import * as wash from './washrooms/scene.cjs'
 import * as gate09 from './gate09/scene.cjs'
 import * as passage from './passage/scene.cjs'
 import * as tiju from './tiju/scene.cjs'
@@ -17,7 +18,7 @@ import {create} from 'zustand'
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
-const isSide=(key:string)=>passage.isPassage(key)||key.startsWith('gate09')
+const isSide=(key:string)=>wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
  const key=views[index].key
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
@@ -78,11 +79,13 @@ function update(){
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
-  const path=index===0&&!state.roof?'exterior-'+previewKey(state)+'-577.webp':index===1?'hall'+previewKey(state)+'-577.webp':views[index].photo
+  const path=wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
  el('hint').textContent=failed?'อุปกรณ์นี้แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
+ key==='restrooms'&&!state.roof?'แตะห้องน้ำในผังเพื่อดูภายใน':
+ wash.active(key)?views[index].name+' · เลือกห้องได้ในรายละเอียด':
  index===tijuIndex?'ศาลาตี่จู้เอี๊ยะ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
  index===ceremonyIndex?'อาคารอเนกประสงค์ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
  index===first?'ศาลาฟ้าดิน · เลือกมุมชมเพิ่มเติมในรายละเอียด':index>1?views[index].name:state.roof&&(!state.ceiling||!state.beams)?'ซ่อนหลังคาเพื่อดูโครงสร้างด้านใน':
@@ -94,7 +97,7 @@ function toggle(layer:Layer){
 function choose(index:number){
  if(!failed&&ready){
   const {hall,courtyard,ceremony,earth}=buildings(index)
-  if((hall&&!hallLoaded)||(courtyard&&!courtLoaded)||(ceremony&&!ceremonyLoaded)||(earth&&!earthLoaded)){ready=false;still.hidden=false}
+  if((hall&&!wash.focus(views[index].key)&&!hallLoaded)||(courtyard&&!courtLoaded)||(ceremony&&!ceremonyLoaded)||(earth&&!earthLoaded)){ready=false;still.hidden=false}
  }
  const url=location.pathname+location.search+(index?'#'+views[index].key:'')
  history.replaceState(null,'',url)
@@ -248,12 +251,35 @@ function WestCover(){
  },[scene])
  return <primitive object={scene} visible={roof}/>
 }
+function Washrooms({view}:{view:string}){
+ const {scene}=useGLTF('./washrooms.glb?v=578')
+ const invalidate=useThree(s=>s.invalidate)
+ useLayoutEffect(()=>{
+  scene.traverse((m:any)=>{
+   if(!m.isMesh)return
+   m.visible=wash.visible(view,m.userData)
+   m.castShadow=m.receiveShadow=true
+  })
+  invalidate()
+ },[scene,view,invalidate])
+ return <primitive object={scene} onClick={view==='restrooms'?e=>{
+  if(e.delta>=6||!e.object.visible)return
+  const room=e.object.userData.part
+  if(!wash.focus(room))return
+  e.stopPropagation()
+  choose(views.findIndex(v=>v.key===room))
+ }:undefined}/>
+}
 function Hall(){
- const {scene}=useGLTF('./shrine.glb?v=577')
+ const {scene,parser}=useGLTF('./shrine.glb?v=577')
  const {roof,ceiling,beams,index,closed}=useView()
  const invalidate=useThree(s=>s.invalidate)
  const model=useMemo(()=>{
   const copy=scene.clone(true)
+  // Find the original passage walls before adding outline children.
+  scene.children.forEach((child,i)=>{
+   if(wash.replaced(parser.associations.get(child)?.nodes))copy.children[i].userData.oldPassage=true
+  })
   const edges=new T.LineBasicMaterial({color:0x385350,opacity:.26,transparent:true})
   const roofEdges=new T.LineBasicMaterial({color:0x405054,opacity:.15,transparent:true})
   copy.traverse((m:any)=>{
@@ -276,13 +302,14 @@ function Hall(){
    m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges))
   })
   return copy
- },[scene])
+ },[scene,parser])
  useGateMotion(model)
  useLayoutEffect(()=>{
   hallLoaded=true
   const flags={roof,ceiling,beams}
   model.traverse(item=>{
    const data=item.userData
+   if(data.oldPassage){item.visible=false;return}
    const layer=layerOf(data)
    if(layer)item.visible=flags[layer]
    else if((item as T.Mesh).isMesh)item.visible=true
@@ -323,11 +350,18 @@ function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
 function Model(){
  const index=useView(s=>s.index)
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
+ const roof=useView(s=>s.roof)
+ const view=views[index].key
+ const section=wash.focus(view)&&!roof
  useLayoutEffect(()=>{
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
- },[courtyard,hall,ceremony,earth])
- return <>{courtyard&&<Courtyard/>}{(hall||shared(views[index].key))&&<Grounds courtyard={courtyard}/>}{hall&&<><Hall/><PassageDoors/><GoldGate/><WestCover/></>}{ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
+ },[courtyard,hall,ceremony,earth,section])
+ return <>{courtyard&&<Courtyard/>}
+  {hall&&<Washrooms view={roof?'building':view}/>}
+  {!section&&(hall||shared(view))&&<Grounds courtyard={courtyard}/>}
+  {!section&&hall&&<><Hall/><PassageDoors/><GoldGate/><WestCover/></>}
+  {ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
 }
 function Rig(){
  const {index,revision}=useView()

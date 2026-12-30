@@ -130,8 +130,8 @@ function save(target,version="M5.4.5",instances={}){
   let small=p.length/3<65536
   let mesh=d.meshes.push({name,primitives:[{attributes,indices:data(i,small?Uint16Array:Uint32Array,small?5123:5125,'SCALAR',1),material:lampMaterials[name]??(name==='roof_corner'?3:name.endsWith('_lantern')?2:u.length?1:0)}]})-1
   if(instances[part]){
-   for(const {part:wall,scale} of instances[part]){
-    const node={mesh,name:wall+'_'+name,scale,extras:{part:wall,detail:part}}
+   for(const {part:wall,scale,translation,rotation} of instances[part]){
+    const node={mesh,name:wall+'_'+name,scale,translation,rotation,extras:{part:wall,detail:part}}
     d.scenes[0].nodes.push(d.nodes.push(node)-1)
    }
   }else if(name==='roof_corner'){

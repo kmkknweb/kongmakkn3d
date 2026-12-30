@@ -1,6 +1,7 @@
 // Orthographic stills for devices without WebGL.
 const sharp=require('sharp'),T=require('three'),fs=require('fs'),{views}=require('../views.json')
 const base='dist/',vec=(...p)=>new T.Vector3(...p)
+const wash=require('../washrooms/scene.cjs')
 const gate09=require('../gate09/scene.cjs')
 const isGate=key=>key.startsWith('gate09')||key.startsWith('east')
 const passage=require('../passage/scene.cjs')
@@ -25,7 +26,8 @@ async function read(name,combined=false){
   for(let j=0;j<a.count;j++)for(let k=0;k<n;k++)out[j*n+k]=data[j*stride+k]/div
   return out
  }
- return g.nodes.flatMap(node=>{
+ return g.nodes.flatMap((node,i)=>{
+  if(name==='shrine'&&wash.replaced(i))return []
   if(node.mesh==null)return []
   let tr=new T.Matrix4().compose(vec(...(node.translation||[0,0,0])),new T.Quaternion(...(node.rotation||[0,0,0,1])),vec(...(node.scale||[1,1,1])))
   if(node.matrix)tr.fromArray(node.matrix)
@@ -49,7 +51,7 @@ async function read(name,combined=false){
     for(let k=0;k<3;k++)colors[j+k]=Math.pow(light*rgb[k]*(col?col[j/3*(col.length*3/p.length)+k]:1),.4545)
    }
    if(name==='shrine'&&node.extras?.zone==='roof')gate09.fitReturn(p)
-   return {p,colors,uv,tx,idx,d:node.extras||{}}
+   return {p,colors,uv,tx,idx,d:name==='washrooms'?{...node.extras,washroom:true}:node.extras||{}}
   })
  })
 }
@@ -76,6 +78,7 @@ function render(objects,view,out){
    colors=tint
   }
   let part=props.part,key=view.key
+  if(props.washroom&&!wash.visible(key,props))continue
   if(part==='court-extension'&&!ceremony.shared(key))continue
   if(!gate09.visible(key,part))continue
   if(key.startsWith('tiju')&&!tiju.visible(key,part))continue
@@ -141,10 +144,19 @@ async function main(){
  let pavilion,hall,local,world,shrine06
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
-  if(isGate(key)||key==='interior'||key==='building'||key==='top'||key==='plan'||passage.isPassage(key)){
-   hall??=[...await read('shrine'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
+  if(key==='wc-roof'){
+   view={...views.find(v=>v.key==='restrooms'),mask:7,key:'building',photo:'wc-roof-578.webp'}
+   key=view.key
+  }
+  if(wash.focus(key)){
+   await render(await read('washrooms'),view,view.photo)
+   console.log(key)
+   continue
+  }
+  if(key==='restrooms'||isGate(key)||key==='interior'||key==='building'||key==='top'||key==='plan'||passage.isPassage(key)){
+   hall??=[...await read('shrine'),...await read('washrooms'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
    if(key==='interior'){
-    for(const mask of [7,3,2,1,0])await render(hall,{...view,mask},'hall'+mask+'-577.webp')
+    for(const mask of [7,3,2,1,0])await render(hall,{...view,mask},'hall'+mask+'-578.webp')
    }else await render(hall,view,view.photo)
    console.log(key)
    continue
@@ -162,8 +174,8 @@ async function main(){
   }else if(ceremony.shared(key)){
    world??=[...await read('ceremony',true),...await read('tiju',true)]
    if(key==='court'){await render([...world,...pavilion,...await read('grounds')],view,view.photo);continue}
-   hall??=[...await read('shrine'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
-   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},mask===7?view.photo:'exterior-'+mask+'-577.webp')
+   hall??=[...await read('shrine'),...await read('washrooms'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
+   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},mask===7?view.photo:'exterior-'+mask+'-578.webp')
    else await render([...hall,...pavilion,...world],view,view.photo)
   }else await render(pavilion,view,view.photo)
   console.log(key)
