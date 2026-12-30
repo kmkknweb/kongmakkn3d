@@ -1,6 +1,7 @@
 // Orthographic stills for devices without WebGL.
 const sharp=require('sharp'),T=require('three'),fs=require('fs'),{views}=require('../views.json')
 const base='dist/',vec=(...p)=>new T.Vector3(...p)
+const tiju=require('../tiju/scene.cjs')
 const ceremony=require('../ceremony/scene.cjs')
 async function read(name,combined=false){
  const b=fs.readFileSync(base+name+'.glb'),l=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+l))
@@ -26,6 +27,7 @@ async function read(name,combined=false){
   let tr=new T.Matrix4().compose(vec(...(node.translation||[0,0,0])),new T.Quaternion(...(node.rotation||[0,0,0,1])),vec(...(node.scale||[1,1,1])))
   if(node.matrix)tr.fromArray(node.matrix)
   if(name==='ceremony'&&combined)tr.premultiply(new T.Matrix4().makeRotationY(Math.PI/2).setPosition(...ceremony.placement))
+  if(name==='tiju'&&combined)tr.setPosition(...tiju.placement)
   if(name==='pavilion')tr.setPosition(14.5,0,46.096)
   return g.meshes[node.mesh].primitives.map(m=>{
    let mat=g.materials[m.material].pbrMetallicRoughness,a=m.attributes
@@ -65,6 +67,8 @@ function render(objects,view,out){
    colors=tint
   }
   let part=props.part,key=view.key
+  if(key.startsWith('tiju')&&!tiju.visible(key,part))continue
+  if(part==='lintel'&&!(view.mask&1))continue
   if(key.startsWith('ceremony')&&!ceremony.visible(key,part))continue
   if(((props.zone==='roof'||part==='roof')&&!(view.mask&4))||((props.ceiling||part==='ceiling')&&!(view.mask&2))||((props.beams||part==='beams')&&!(view.mask&1)))continue
   if(['gable','gable-left','gable-right','shrine-side','crest','paint','altar-table','incense-table'].includes(key)&&part==='mast')continue
@@ -123,14 +127,21 @@ function render(objects,view,out){
  return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*.68)).webp({quality:90}).toFile(base+out)
 }
 async function main(){
- let pavilion=await read('pavilion'),hall,local,world
+ let pavilion,hall,local,world,shrine06
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
+  if(key.startsWith('tiju')){
+   shrine06??=await read('tiju')
+   await render(shrine06,view,view.photo)
+   console.log(key)
+   continue
+  }
+  pavilion??=await read('pavilion')
   if(key.startsWith('ceremony')){
    local??=await read('ceremony')
    await render(local,view,view.photo)
   }else if(ceremony.shared(key)){
-   world??=await read('ceremony',true)
+   world??=[...await read('ceremony',true),...await read('tiju',true)]
    if(key==='court'){await render([...world,...pavilion],view,view.photo);continue}
    hall??=await read('shrine')
    if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},'exterior-'+mask+'-54.webp')

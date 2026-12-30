@@ -70,7 +70,7 @@ summary span{float:right;font-size:13px;font-weight:400;color:#5d706b;padding:2p
  #details{font-size:14px;gap:4px;padding:6px 10px}
  #details svg{width:17px}
  footer{padding:4px 7px calc(10px + env(safe-area-inset-bottom))}
- nav{width:min(100%,520px);display:grid;margin:auto;grid-template-columns:repeat(7,minmax(0,1fr));padding:5px;gap:2px}
+ nav{width:min(100%,580px);display:grid;margin:auto;grid-template-columns:repeat(8,minmax(0,1fr));padding:5px;gap:2px}
  nav button{flex-direction:column;font-size:clamp(13px,3.6vw,15px);gap:5px;padding:7px 0;min-width:0}
  nav button[role=switch] svg{display:none}
  nav button[aria-pressed] svg{width:21px;height:21px}
@@ -95,7 +95,7 @@ summary span{float:right;font-size:13px;font-weight:400;color:#5d706b;padding:2p
 }
 
 @media(min-width:811px) and (max-width:980px){nav button{padding-inline:8px;gap:5px}}
-@media(max-width:425px){nav button{font-size:clamp(11px,3.22vw,13px)}}
+@media(max-width:425px){nav button{font-size:clamp(10px,2.97vw,12.5px)}}
 @media(max-height:520px) and (max-width:890px){nav button{padding-inline:3px;gap:3px;font-size:12px}nav i{display:none}nav [aria-checked=true]{background:#d6eee7}}
 
 main.night{background:radial-gradient(ellipse at 50% 55%,#223851,#0a1426 76%)}
@@ -104,5 +104,5 @@ main.night{background:radial-gradient(ellipse at 50% 55%,#223851,#0a1426 76%)}
 #lampZoom{border-left:1px solid var(--rim);border-radius:0 14px 14px 0}
 
 @media(min-width:811px) and (max-width:1050px){nav button{padding-inline:6px;gap:4px}nav [role=switch] svg{display:none}}
-@media(max-width:380px){nav button{font-size:11px}nav i{transform:scale(.86)}}
+@media(max-width:380px){nav button{font-size:clamp(10px,2.92vw,11px)}nav i{transform:scale(.86)}}
 @media(max-height:520px) and (min-width:690px) and (max-width:970px){nav button{padding-inline:4px;font-size:12px}nav i{display:none}nav [aria-checked=true]{background:#d6eee7}}

@@ -1,3 +1,4 @@
+import * as tiju from './tiju/scene.cjs'
 import {placement,shared,visible} from './ceremony/scene.cjs'
 import {groups,views} from './views.json'
 import Photos from './Photos'
@@ -13,13 +14,15 @@ import {create} from 'zustand'
 
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
+const tijuIndex=views.findIndex(v=>v.key==='tiju')
 function buildings(index:number){
  const key=views[index].key
- const local=key.startsWith('ceremony')
+ const local=key.startsWith('ceremony')||key.startsWith('tiju')
  return {
   hall:index<first||['site','street','building'].includes(key),
   courtyard:index===0||(index>=first&&key!=='building'&&!local),
-  ceremony:local||shared(key),
+  ceremony:key.startsWith('ceremony')||shared(key),
+  earth:key.startsWith('tiju')||shared(key),
   local
  }
 }
@@ -44,7 +47,7 @@ function layerOf(data:T.Object3D['userData']):Layer|null{
 function previewKey({roof,ceiling,beams}:Options){
  return roof?7:(ceiling?2:0)+(beams?1:0)
 }
-let hallLoaded=false,courtLoaded=false,ceremonyLoaded=false
+let hallLoaded=false,courtLoaded=false,ceremonyLoaded=false,earthLoaded=false
 let ready=false,failed=false,control:any=null
 const still=el('still'),photo=el('photo') as HTMLImageElement
 const panel=el('panel'),details=el('details')
@@ -67,7 +70,8 @@ function update(){
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
  el('world').parentElement!.classList.toggle('night',night)
  el('exterior').setAttribute('aria-pressed',String(index===0||['building','site'].includes(views[index].key)))
- el('pavilion').setAttribute('aria-pressed',String(index>=first&&!key.startsWith('ceremony')&&!['building','site'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site'].includes(views[index].key)))
+ el('tiju').setAttribute('aria-pressed',String(key.startsWith('tiju')))
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1))
  if(!ready||failed){
@@ -76,6 +80,7 @@ function update(){
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
  el('hint').textContent=failed?'อุปกรณ์นี้แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
+ index===tijuIndex?'ศาลาตี่จู้เอี๊ยะ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
  index===ceremonyIndex?'อาคารอเนกประสงค์ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
  index===first?'ศาลาฟ้าดิน · เลือกมุมชมเพิ่มเติมในรายละเอียด':index>1?views[index].name:state.roof&&(!state.ceiling||!state.beams)?'ซ่อนหลังคาเพื่อดูโครงสร้างด้านใน':
  !state.roof&&state.ceiling&&!state.beams?'ซ่อนเพดานเพื่อมองเข้าไปในโถง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
@@ -85,8 +90,8 @@ function toggle(layer:Layer){
 }
 function choose(index:number){
  if(!failed&&ready){
-  const {hall,courtyard,ceremony}=buildings(index)
-  if((hall&&!hallLoaded)||(courtyard&&!courtLoaded)||(ceremony&&!ceremonyLoaded)){ready=false;still.hidden=false}
+  const {hall,courtyard,ceremony,earth}=buildings(index)
+  if((hall&&!hallLoaded)||(courtyard&&!courtLoaded)||(ceremony&&!ceremonyLoaded)||(earth&&!earthLoaded)){ready=false;still.hidden=false}
  }
  const url=location.pathname+location.search+(index?'#'+views[index].key:'')
  history.replaceState(null,'',url)
@@ -121,6 +126,7 @@ for(const id of ['timeOfDay','lampZoom']){
 }
 el('exterior').onclick=()=>choose(0)
 el('interior').onclick=()=>choose(1)
+el('tiju').onclick=()=>choose(tijuIndex)
 el('ceremony').onclick=()=>choose(ceremonyIndex)
 el('pavilion').onclick=()=>choose(first)
 details.onclick=()=>showPanel(panel.hidden)
@@ -229,34 +235,36 @@ function Hall(){
   if(e.delta<6&&e.object.visible&&e.object.userData.gate){e.stopPropagation();toggleGate(e.object.userData.gate)}
  }}/>
 }
-function Ceremony({local}:{local:boolean}){
- const {scene}=useGLTF('./ceremony.glb?v=562')
+function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
+ const {scene}=useGLTF(earth?'./tiju.glb?v=57':'./ceremony.glb?v=562')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
-  ceremonyLoaded=true
+  if(earth)earthLoaded=true
+  else ceremonyLoaded=true
   const flags:Record<string,boolean>={roof,ceiling,beams}
   scene.traverse((item:any)=>{
    if(!item.isMesh)return
    const part=item.userData.part
-   item.visible=(flags[part]??true)&&visible(views[index].key,part)
+   const layer=earth?tiju.layerFor(part):part
+   item.visible=(flags[layer]??true)&&(earth?tiju.visible:visible)(views[index].key,part)
    item.receiveShadow=true
    item.castShadow=part!=='base'
   })
   invalidate()
- },[scene,index,roof,ceiling,beams,invalidate])
- return <group position={local?[0,0,0]:placement} rotation={[0,local?0:Math.PI/2,0]}>
+ },[scene,index,roof,ceiling,beams,invalidate,earth])
+ return <group position={local?[0,0,0]:earth?tiju.placement:placement} rotation={[0,local||earth?0:Math.PI/2,0]}>
   <primitive object={scene}/>
  </group>
 }
 function Model(){
  const index=useView(s=>s.index)
- const {hall,courtyard,ceremony,local}=buildings(index)
+ const {hall,courtyard,ceremony,earth,local}=buildings(index)
  useLayoutEffect(()=>{
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
- },[courtyard,hall,ceremony])
- return <>{courtyard&&<Courtyard/>}{hall&&<Hall/>}{ceremony&&<Ceremony local={local}/>}</>
+ },[courtyard,hall,ceremony,earth])
+ return <>{courtyard&&<Courtyard/>}{hall&&<Hall/>}{ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
 }
 function Rig(){
  const {index,revision}=useView()
