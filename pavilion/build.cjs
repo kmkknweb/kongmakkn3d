@@ -377,16 +377,31 @@ function furnishings(){
  // Four suspended lanterns
  layer('beams')
  for(let s of S)for(let t of S){
+  if(t===shrine){
+   // Looking out from the shrine, +X appears on the left. Both faces read upright.
+   const x=1.50*s,z=-2.285,y=2.542
+   drum([x,2.911,z],.0035,.0035,.182,coal)
+   for(const side of S){
+    surface((u,v)=>{
+     const a=(u-.5)*PI,f=1-2*v,r=.265*(1-.978*f**6)**.28
+     return [x+side*r*sin(a),y+.29*f,z+side*r*cos(a)]
+    },side*s<0?'parents':'peace',64,48,undefined,true)
+    drum([x,y+side*.291,z],.095,.095,.012,'91382a')
+    rim([x,y+side*.29,z],.095,.005,'a83a2a')
+    rim([x,y+side*.299,z],.058,.003,'bf8252')
+   }
+   continue
+  }
   let x=s*1.702,z=t*2.285,y=2.526
   drum([x,2.821,z],.008,.008,.285,coal)
-  orb([x,y,z],[.216,.232,.216],t<0?'f4dbac':'bd2821',[],28,16)
+  orb([x,y,z],[.216,.232,.216],'bd2821',[],28,16)
   for(let j=0;j<14;j++){
    let a=j*tau/14
    path(Array.from({length:9},(_,j)=>[x+sin(a)*.217*sin(j*PI/8),y+.232*cos(j*PI/8),z+cos(a)*.217*sin(j*PI/8)]),.0026,gold,4,1)
   }
   for(let i of S)drum([x,y+i*.223,z],.094,.094,.044,gold)
   for(let i=-2;i<=2;i++)drum([x+.012*i,2.192,z],.006,.008,.211,gold,undefined,6)
-  flower(x,y,z+t*.218,.104,t===1?gold:red)
+  flower(x,y,z+t*.218,.104,gold)
  }
 }
 function mast(){

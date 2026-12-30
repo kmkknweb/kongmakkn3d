@@ -5,7 +5,7 @@ async function verify(){
  global.self=global
  global.createImageBitmap=async blob=>{
   let {width,height}=await sharp(Buffer.from(await blob.arrayBuffer())).metadata()
-  assert.equal(width,2048);assert.equal(height,2048)
+  assert.equal(width,2048);assert([1024,2048].includes(height))
   return {width,height}
  }
  const {GLTFLoader}=await import(require.resolve('three/addons/loaders/GLTFLoader.js'))
@@ -43,6 +43,21 @@ async function verify(){
   return uv
  })
  assert(!panels[0].intersectsBox(panels[1]))
+ // Both inscriptions must face the shrine, in the order seen from the hall.
+ const lamps=scene.getObjectByName('beams_lantern')
+ assert.equal(lamps.userData.part,'beams')
+ assert.equal(lamps.material.map.image.height,1024)
+ const {position,uv,normal}=lamps.geometry.attributes
+ for(let s of [-1,1]){
+  let center=false
+  for(let j=0;j<position.count;j++){
+   if(Math.abs(position.getX(j)-s*1.5)>.001||position.getZ(j)>-2.54)continue
+   assert(normal.getZ(j)<0)
+   assert(Math.abs(uv.getX(j)-(s>0?.25:.75))<.001)
+   if(Math.abs(uv.getY(j)-.5)<.001)center=true
+  }
+  assert(center)
+ }
  const bounds=new T.Box3().setFromObject(scene)
  assert.equal(bounds.min.x,-14.5);assert.equal(bounds.max.x,14.5)
  assert.equal(bounds.min.z,-16);assert.equal(bounds.max.z,8)

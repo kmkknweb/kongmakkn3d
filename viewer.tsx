@@ -127,7 +127,7 @@ function Menu(){
 createRoot(el('menu')).render(<Menu/>)
 
 function Courtyard(){
- const {scene}=useGLTF('./pavilion.glb?v=541')
+ const {scene}=useGLTF('./pavilion.glb?v=542')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{

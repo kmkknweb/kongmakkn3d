@@ -3,12 +3,12 @@ const T=require('three'),sharp=require('sharp'),fs=require('fs')
 const {PI,sin,cos,sqrt,pow}=Math, tau=PI*2
 const V=(...a)=>new T.Vector3(...a),Y=V(0,1,0),Z=V(0,0,1)
 const parts=new Map(), swatches={}
-let part, atlas={},sheet
+let part, atlas={},sheet,lanternPaper
 function layer(name){
  part=name
 }
 function add(g,paint,at=[0,0,0],rot=[0,0,0]){
- let tex=atlas[paint], key=part+(tex?'_art':'')
+ let tex=atlas[paint],lamp=paint==='parents'||paint==='peace',key=part+(lamp?'_lantern':tex?'_art':'')
  if(!parts.has(key))parts.set(key,{p:[],n:[],c:[],u:[],i:[],part})
  let {p,n,c,u,i}=parts.get(key),start=p.length/3
  g.rotateX(rot[0]||0);g.rotateY(rot[1]||0);g.rotateZ(rot[2]||0)
@@ -20,7 +20,7 @@ function add(g,paint,at=[0,0,0],rot=[0,0,0]){
   c.push(...co)
   if(tex){
    let [x,y,w,h]=tex
-   u.push(Math.round((x+.6+(w-1.2)*a.uv.getX(j))*65535/2048),Math.round((y+.6+(h-1.2)*a.uv.getY(j))*65535/2048))
+   u.push(Math.round((x+.6+(w-1.2)*a.uv.getX(j))*65535/2048),Math.round((y+.6+(h-1.2)*a.uv.getY(j))*65535/(lamp?1024:2048)))
   }
  }
  for(let j=0;j<(g.index?.count||a.position.count);j++)i.push(start+(g.index?g.index.getX(j):j))
@@ -76,11 +76,14 @@ async function art(list,extra){
   shelf.x+=w+12
  }
  sheet=await sharp(pixels,{raw:{width:2048,height:2048,channels:3}}).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toBuffer()
+ lanternPaper=await require('./lanterns.cjs')()
+ atlas.parents=[0,0,1024,1024]
+ atlas.peace=[1024,0,1024,1024]
  console.log('Paint atlas',bottom-6,sheet.length)
 }
 function save(target){
  let blocks=[],bytes=0
- let d={asset:{version:'2.0',generator:'Khomjiw M5.4.1'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
+ let d={asset:{version:'2.0',generator:'Khomjiw M5.4.2'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
  function view(b){
   let id=d.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:b.length})-1
   let padding=(4-b.length%4)%4;blocks.push(b,Buffer.alloc(padding));bytes+=b.length+padding;return id
@@ -95,6 +98,9 @@ function save(target){
   return d.accessors.push(acc)-1
  }
  d.images.push({mimeType:'image/jpeg',bufferView:view(sheet)})
+ d.images.push({mimeType:'image/jpeg',bufferView:view(lanternPaper)})
+ d.textures.push({source:1})
+ d.materials.push({doubleSided:true,pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:.92,baseColorTexture:{index:1}}})
  for(let [name,{p,n,c,u,i,part}] of parts){
   // 4-byte aligned packed vertex records per glTF specification
   let colors=new Uint8Array(c.length/3*4),nn=[]
@@ -102,7 +108,7 @@ function save(target){
   let attributes={POSITION:data(p,Float32Array,5126,'VEC3',3,false,true),NORMAL:data(nn,Float32Array,5126,'VEC3',3),COLOR_0:data(colors,Uint8Array,5121,'VEC4',4,true)}
   if(u.length)attributes.TEXCOORD_0=data(u,Uint16Array,5123,'VEC2',2,true)
   let small=p.length/3<65536
-  let mesh=d.meshes.push({name,primitives:[{attributes,indices:data(i,small?Uint16Array:Uint32Array,small?5123:5125,'SCALAR',1),material:u.length?1:0}]})-1
+  let mesh=d.meshes.push({name,primitives:[{attributes,indices:data(i,small?Uint16Array:Uint32Array,small?5123:5125,'SCALAR',1),material:name.endsWith('_lantern')?2:u.length?1:0}]})-1
   d.scenes[0].nodes.push(d.nodes.push({mesh,name,extras:{part}})-1)
   console.log(name, i.length/3)
  }
