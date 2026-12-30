@@ -28,6 +28,21 @@ async function verify(){
   let active=scene.children.filter(m=>{let f=({roof:4,beams:1,ceiling:2})[m.userData.part];return !f||mask&f})
   for(let p of ['court','mast','columns','offerings'])assert(active.some(m=>m.userData.part===p))
  }
+ // The two rake panels must not share a plate, including a mirrored plate.
+ const roof=scene.getObjectByName('roof_art').geometry.attributes
+ const panels=[-1,1].map(side=>{
+  const uv=new T.Box2()
+  for(let i=0;i<roof.position.count;i++){
+   if(Math.abs(roof.position.getX(i)-side*2.438)<.0001){
+    uv.expandByPoint(new T.Vector2().fromBufferAttribute(roof.uv,i))
+   }
+  }
+  assert(!uv.isEmpty())
+  const camera=views.find(v=>v.key===(side<0?'gable-left':'gable-right'))
+  assert(camera.cam[0]*side>0&&camera.mask&4)
+  return uv
+ })
+ assert(!panels[0].intersectsBox(panels[1]))
  const bounds=new T.Box3().setFromObject(scene)
  assert.equal(bounds.min.x,-14.5);assert.equal(bounds.max.x,14.5)
  assert.equal(bounds.min.z,-16);assert.equal(bounds.max.z,8)

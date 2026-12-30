@@ -49,7 +49,7 @@ function render(objects,view,out){
  for(let {p,colors,uv,tx,idx,d:props} of objects){
   let part=props.part,key=view.key
   if(((props.zone==='roof'||part==='roof')&&!(view.mask&4))||((props.ceiling||part==='ceiling')&&!(view.mask&2))||((props.beams||part==='beams')&&!(view.mask&1)))continue
-  if(['gable','shrine-side','crest','paint','altar-table','incense-table'].includes(key)&&part==='mast')continue
+  if(['gable','gable-left','gable-right','shrine-side','crest','paint','altar-table','incense-table'].includes(key)&&part==='mast')continue
   if(key==='paint'&&['mast','base','court','columns','offerings'].includes(part))continue
   if(key.includes('pole')&&part!=='mast'&&part!=='court')continue
   let a=new Float32Array(p.length)

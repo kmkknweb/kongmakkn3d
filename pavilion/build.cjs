@@ -139,6 +139,66 @@ function plume(x,y,z,s,k){
   flower(...pts[4],k*(n===4?.116:.106),[gold,'d44c23',gold,'ea7d2e','dc3929'][n])
  }
 }
+// The left side is beside the heaven pole when entering from the street.
+// Sample each side in its own camera space. A station gives the top and
+// bottom of a strip, from left to right as viewed from outside that gable.
+function gable(s,ridge){
+ const left=s<0
+ const key=left?'peakLeft':'peakRight'
+ const stations=left?[
+  [-1,311,637,312,642],[-.63,312,574,316,640],[-.44,330,543,322,641],
+  [-.37,335,504,339,646],[-.25,354,440,367,664],[-.16,371,392,400,706],
+  [-.08,387,340,429,759],[0,408,307,459,794],
+  [.14,475,337,533,759],[.28,550,355,613,716],[.43,624,374,683,656],
+  [.62,720,389,753,594],[.8,803,403,840,516],[1,892,424,896,427]
+ ]:[
+  [-1,94,368,94,370],[-.82,186,340,202,381],[-.56,348,274,397,396],
+  [-.27,533,191,569,412],[0,680,118,707,419],[.26,817,218,845,433],
+  [.55,970,327,996,446],[.83,1110,418,1123,458],[1,1191,464,1191,465]
+ ]
+ function coords(u,v){
+  let t=u*2-1,index=stations.findIndex(row=>row[0]>=t)
+  let a=stations[Math.max(0,index-1)],b=stations[index],q=(t-a[0])/(b[0]-a[0]||1)
+  let value=k=>a[k]+q*(b[k]-a[k])
+  let x=value(1)*(1-v)+value(3)*v,y=value(2)*(1-v)+value(4)*v
+  // In the central portrait use the actual surface height as the vertical
+  // coordinate, to keep eyes and lettering level below both roof slopes.
+  const z=1.69*t
+  const dy=(ridge(0)-.057-(ridge(z)-.057)*(1-v)-(3.738+.253*(abs(z)/2.62)**5)*v)/(ridge(0)-.057-3.738)
+  const mix=(a,b,f)=>a+(b-a)*Math.min(1,Math.max(0,f))
+  if(left){
+   let offset= t<0 ? (t>-.125?550*t:-68.75+(t+.125)*244) : t*563
+   let px=421+offset+dy*28,py=313+dy*468-t*145
+   if(t<-.22){
+    const w=Math.min(1,(-t-.22)/.115)
+    px=mix(px,x,w)
+    py=mix(py,y,w)
+    if(t<-.39){
+     const k=(-.39-t)/.06
+     px=mix(px,314+5*v+4*(1+t),k)
+     py=mix(py,578+41*v+12*(-t),k)
+    }
+   }
+   py=Math.min(py,value(4),649+Math.max(0,px-358)*1.32)
+   x=mix(px,x,(t-.106)/.247)
+   y=mix(py,y,(t-.106)/.247)
+  }else{
+   let central=Math.min(1,Math.max(0,(.58-Math.abs(t))/.39))
+   x=mix(x,685+t*754,central)
+   y=mix(y,Math.max(value(2),115+dy*307+t*50),central)
+  }
+  return left?[x/1050,y/868.7]:[x/1320,y/520]
+ }
+ // Follow the bottom of the rake moulding and stop behind the tile caps.
+ const halfWidth=1.69
+ const point=(u,v)=>{
+  const z=s*(.5-u)*2*halfWidth
+  const top=ridge(z)-.057, bottom=3.738+.253*(abs(z)/2.62)**5
+  return [s*2.438,top+(bottom-top)*v,z]
+ }
+ surface(point,key,132,24,coords,true)
+ surface((u,v)=>{let z=(.5-u)*s*5.21;return [s*2.429,3.358+(1-v)*(ridge(z)-3.36),z]},navy,64)
+}
 function roof(){
  layer('roof')
  function height(x,z){let q=abs(z)/2.63;return 3.375+.986*(1-q)**2+.165*(1-q)+(.18+.26*q)*(abs(x)/2.67)**6+.117*q**9}
@@ -176,7 +236,7 @@ function roof(){
   },red,36)
   // Painted gable above the short eaves at either end.
   let ridge=z=>height(2.42,z)-.061
-  surface((u,v)=>{let z=(.5-u)*s*5.21;return [s*2.432,3.358+(1-v)*(ridge(z)-3.36),z]},'peak',48,1,(u,v)=>[.08+.848*u,.963-(1-v)*(.754*(1-abs(2*u-1))**1.6)],true)
+  gable(s,ridge)
   surface((u,v)=>[s*(2.001+.48*u),3.31+.11*u,(v-.5)*4.98],deep)
   for(let i=0;i<2;i++){
    let t=i===0?1:-1

@@ -54,9 +54,12 @@ function path(points,r,c,N=8,steps=3){
 // Each mural is mapped by its four survey corners in a 400 by 300 reference frame.
 // Pad islands for mobile mip maps. Source photos never ship with the viewer.
 async function art(list,extra){
- let pixels=Buffer.alloc(2048*2048*3,100),x=6,y=6,line=0
+ let pixels=Buffer.alloc(2048*2048*3,100),shelves=[],bottom=6
  for(let [key,id,w,h,quad] of list.sort((a,b)=>b[3]-a[3])){
-  if(x+w+6>2048){x=6;y+=line+12;line=0}
+  // First fit keeps the other surveyed images at their original resolution.
+  let shelf=shelves.find(row=>row.x+w+6<=2048)
+  if(!shelf){shelf={x:6,y:bottom};shelves.push(shelf);bottom+=h+12}
+  const {x,y}=shelf
   if(y+h+6>2048)throw Error('atlas overflow '+key)
   atlas[key]=[x,y,w,h]
   let {data,info}=await (id==null?sharp(extra[key]):sharp(process.env.PICTURES+'/'+id+'.jpg')).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true})
@@ -70,14 +73,14 @@ async function art(list,extra){
    let dest=3*((y+j)*2048+x+i),src=3*(row*info.width+col)
    for(let v=0;v<3;v++)pixels[dest+v]=data[src+v]
   }
-  x+=w+12;line=Math.max(line,h)
+  shelf.x+=w+12
  }
  sheet=await sharp(pixels,{raw:{width:2048,height:2048,channels:3}}).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toBuffer()
- console.log('Paint atlas',y+line,sheet.length)
+ console.log('Paint atlas',bottom-6,sheet.length)
 }
 function save(target){
  let blocks=[],bytes=0
- let d={asset:{version:'2.0',generator:'Khomjiw M5.4'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
+ let d={asset:{version:'2.0',generator:'Khomjiw M5.4.1'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
  function view(b){
   let id=d.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:b.length})-1
   let padding=(4-b.length%4)%4;blocks.push(b,Buffer.alloc(padding));bytes+=b.length+padding;return id
