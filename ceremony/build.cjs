@@ -101,7 +101,8 @@ function walls(s){
    // Continue the water around the portion masked by the temporary trolley.
    surface((u,v)=>[x-.003,y-1.492+(.874-.135*u)*(1-v),mid-2.98+1.396*u],'valley',2,2,(u,v)=>[.439-.181*u,.818+.133*v])
   }
-  const id=outer?(s<0?'qilinWest':'qilinOut'):(s<0?'qilinA':'qilinB')
+  if(s<0)continue
+  const id=outer?'qilinOut':'qilinB'
   const disk=(a,b,d)=>[x+d*sign,y+b*R,mid-a*sign*R]
   const xy=(u,v)=>[(.749+.251*v)*cos(D*u),(.749+.251*v)*sin(D*u)]
   surface((u,v)=>disk(...xy(u,v),.016+.049*sin(PI*v)),id,96,5,(u,v)=>{let [a,b]=xy(u,v);return [.5+.5*a,.5-.5*b]},true)
@@ -122,7 +123,8 @@ function walls(s){
    surface((u,v)=>{let [a,b]=uv(u,v);return disk(2*a-1,1-2*b,.015+.124*sin(PI*v)*sin(a*PI))},id,4,10,uv,true)
   }
  }
- surface((u,v)=>[s*(7.237+.266*v),y+r*cos(D*u),mid+r*sin(D*u)],blue,80,1)
+ if(s<0)require('./west.cjs')(mid,y,R)
+ else surface((u,v)=>[s*(7.237+.266*v),y+r*cos(D*u),mid+r*sin(D*u)],blue,80,1)
  box([s*7.37,.21,mid],[.23,.42,6.06],cream)
  box([s*7.37,3.612,mid],[.23,.424,6.03],cream)
  for(let t of S)box([s*7.37,1.93,mid+t*3.07],[.23,3.86,.185],cream)
@@ -307,14 +309,14 @@ function roofs(){
  }
  for(let i=0;i<3;i++){
   let x=(X[i]+X[i+1])/2,w=X[i+1]-X[i],c=i===1
-  let curve=u=>5.373+(c?.144:0)+.254*(2*u-1)**8
+  let curve=u=>5.436+(c?.081:0)+.254*(2*u-1)**8
   let ridge=(u,v,z)=>[x+(u-.5)*w,5.029+(curve(u)-5.029)*(1-v),mid+z]
   for(let t of S){
-   surface((u,v)=>ridge(u,v,t*.153),['cranesL','birds','cranesR'][i],48,1,undefined,t>0)
+   surface((u,v)=>ridge(u,v,t*.153),['deer','birds','cranesR'][i],48,1,undefined,t>0)
    for(let [j,color] of [blue,green,light].entries())path(span(40,u=>[x+(u-.5)*w,curve(u)+j*.037,mid+t*.154]),.029,color,6,1)
   }
   surface((u,v)=>ridge(u,0,(v-.5)*.343),gold,48,1)
-  for(let j=0;j<12;j++){
+  if(c)for(let j=0;j<12;j++){
    let u=(j+.5)/12
    cloud(x+(u-.5)*w*.77,curve(u)+.15,mid,j%2?1:-1,w*.042,'13a2a8')
   }
@@ -341,23 +343,7 @@ function roofs(){
     }
    }
   }else{
-   const s=i===0?-1:1
-   const fish=u=>[x+s*(1.29*u-.468),5.84+.207*cos(PI*1.58*u)+.19*u**7,mid]
-   path(span(28,fish),[.142,.223,.163,.079,.046],'bb6122',14,1)
-   dragonHead(...fish(0),-s,.866)
-   for(let j=1;j<25;j++){
-    let q=j/25,[a,b,z]=fish(q),r=.073+.134*sin((q+.14)*PI)
-    for(let t of S)for(let k of [-1,0,1]){
-     let h=k*.703
-     orb([a,b+r*sin(h),z+t*r*cos(h)],[.061,.083,.039],(j+k)%3?gold:light,[0,0,s*.124],6,4)
-    }
-    if(j%2===0)path([[a,b+r*.83,z],[a+s*.094,b+r+.109,z]],[.048,.001],red,6,1)
-   }
-   for(let t of S){
-    for(let j=0;j<6;j++)cloud(x+t*(.12+.159*j),5.493+.139*sin(PI*j/5),mid+.154,t,.125,'008b88')
-    path([fish(1),[x+s*.894,6.03,mid+.06*t],[x+s*(.88+.194*t),6.219,mid+.121*t]],[.02,.098,.001],gold)
-    path([[x+.03*s,5.814,mid+.14*t],[x+s*.245,5.651,mid+.214*t],[x+s*.182,5.482,mid+.287*t]],[.076,.072,.035],gold)
-   }
+   require('./carp.cjs')(x,mid,i===0?1:-1)
   }
  }
 }
@@ -365,6 +351,6 @@ async function build(){
  await require('./paint.cjs')()
  platform();rear();for(let s of S)walls(s)
  posts();ceiling();framing();gables();roofs()
- save('dist/ceremony.glb','M5.6')
+ save('dist/ceremony.glb','M5.6.1')
 }
 build()

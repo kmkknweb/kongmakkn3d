@@ -137,4 +137,4 @@ function save(target,version="M5.4.5"){
  let file=Buffer.concat([ints(0x46546c67,2,28+js.length+bytes,js.length,0x4E4F534A),js,ints(bytes,0x004E4942),...blocks])
  fs.writeFileSync(target,file);console.log('bytes',file.length)
 }
-module.exports={layer,box,orb,drum,lathe,rim,surface,path,art,save}
+module.exports={add,layer,box,orb,drum,lathe,rim,surface,path,art,save}

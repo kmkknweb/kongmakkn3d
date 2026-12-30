@@ -28,7 +28,25 @@ async function verify(){
  })
  for(const name of ['base','store','posts','west','east','back','ceiling','beams','roof'])assert(parts.has(name))
  const ids=groups['อาคารอเนกประสงค์ · ปะรำพิธี']
- assert.equal(new Set(ids).size,14)
+ assert.equal(new Set(ids).size,18)
+ // A through opening has to be clear even when both faces are rendered.
+ for(const sign of [-1,1]){
+  const pierce=(x,y)=>{
+   const start=new T.Vector3(-7.37+sign*2,1.91+(396-y)*1.034/365,-3+(377-x)*1.034/365)
+   return new T.Raycaster(start,new T.Vector3(-sign,0,0),0,3).intersectObjects(scene.children.filter(m=>m.userData.part==='west'))
+  }
+  for(const q of [[389,231],[290,546],[552,511],[177,376]])assert(!pierce(...q).length)
+  for(const q of [[378,409],[267,246],[410,534],[384,156],[387,662]]){
+   let hits=pierce(...q)
+   assert(hits.length>=2&&hits.at(-1).distance-hits[0].distance>.014)
+  }
+  const key=sign>0?'ceremony-carp-right':'ceremony-carp-left'
+  const view=views.find(v=>v.key===key)
+  assert(view.cam[7]*sign>4.9&&view.mask&4)
+  const probe=new T.Raycaster(new T.Vector3(view.cam[7]+sign*.29,5.991,0),new T.Vector3(0,0,-1))
+  const hits=probe.intersectObjects(scene.children.filter(m=>m.userData.part==='roof'))
+  assert(hits.length>=2&&hits.at(-1).distance-hits[0].distance>.22)
+ }
  for(const id of ids){
   const v=views[id]
   assert(v.key.startsWith('ceremony')&&!shared(v.key))

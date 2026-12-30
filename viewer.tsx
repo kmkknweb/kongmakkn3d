@@ -230,7 +230,7 @@ function Hall(){
  }}/>
 }
 function Ceremony({local}:{local:boolean}){
- const {scene}=useGLTF('./ceremony.glb?v=56')
+ const {scene}=useGLTF('./ceremony.glb?v=561')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
