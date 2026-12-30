@@ -1,3 +1,5 @@
+import * as storage from './storage/scene.cjs'
+import {useStock,stockCamera,stockPhoto,stockReset,StockBar,Fittings} from './storage/Stock'
 import * as wash from './washrooms/scene.cjs'
 import * as gate09 from './gate09/scene.cjs'
 import * as passage from './passage/scene.cjs'
@@ -18,7 +20,7 @@ import {create} from 'zustand'
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
-const isSide=(key:string)=>wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
+const isSide=(key:string)=>storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
  const key=views[index].key
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
@@ -64,11 +66,17 @@ function showPanel(show:boolean){
 const poleDay=(key:string)=>key.replace(/-night$/,'')
 const lampView=views.find(v=>v.key==='pole-lamp')!
 const lampPosition:[number,number,number]=[lampView.cam[7],10.327,lampView.cam[3]]
+const stockRoot=createRoot(el('stock'))
+function goStore(key:string){choose(views.findIndex(v=>v.key===key))}
 function update(){
  const state=useView.getState()
  for(const layer of layers)el(layer).setAttribute('aria-checked',String(state[layer]))
  const {index}=state
  const key=views[index].key,night=key.endsWith('-night')
+ const {pack,selected,slot}=useStock.getState()
+ const stock=storage.active(key)
+ el('world').parentElement!.classList.toggle('stock',stock)
+ stockRoot.render(<StockBar view={key} go={goStore} fallback={failed} onError={fail}/>)
  el('poleLight').hidden=!['pole-top','pole-lamp','heaven-pole'].includes(poleDay(key))
  el('timeOfDay').setAttribute('aria-checked',String(night))
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
@@ -79,11 +87,17 @@ function update(){
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
-  const path=wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo
+  const path=stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
- el('hint').textContent=failed?'อุปกรณ์นี้แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
+ el('hint').textContent=stock&&!pack?'ห้องเก็บพัสดุ · สำหรับผู้ได้รับอนุญาต':
+ stock&&selected?selected.id+(slot?'-'+slot+' · ช่องที่ '+slot[0]+' ระดับที่ '+slot[1]:' · เลือกช่องเพื่อดูรหัส'):
+ stock&&state.roof?'ปิดหลังคาเพื่อดูชั้นวาง':
+ stock&&failed?'เลือกห้องและชั้นวางจากเมนูด้านบน':
+ key==='stores'?'แตะห้องเพื่อดูชั้นวาง · ซ้าย S1 ขวา S2':
+ stock?views[index].name+' · แตะชั้นวางเพื่อดูรหัส':
+ failed?'อุปกรณ์นี้แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
  key==='restrooms'&&!state.roof?'แตะห้องน้ำในผังเพื่อดูภายใน':
  wash.active(key)?views[index].name+' · เลือกห้องได้ในรายละเอียด':
  index===tijuIndex?'ศาลาตี่จู้เอี๊ยะ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
@@ -92,12 +106,15 @@ function update(){
  !state.roof&&state.ceiling&&!state.beams?'ซ่อนเพดานเพื่อมองเข้าไปในโถง':'ลากเพื่อหมุน · ใช้สองนิ้วเลื่อนและซูม'
 }
 function toggle(layer:Layer){
+ if(layer==='roof'&&storage.active(views[useView.getState().index].key))stockReset()
  useView.setState(s=>({[layer]:!s[layer]}))
 }
 function choose(index:number){
+ if(index<0)return
+ if(storage.active(views[useView.getState().index].key))stockReset()
  if(!failed&&ready){
   const {hall,courtyard,ceremony,earth}=buildings(index)
-  if((hall&&!wash.focus(views[index].key)&&!hallLoaded)||(courtyard&&!courtLoaded)||(ceremony&&!ceremonyLoaded)||(earth&&!earthLoaded)){ready=false;still.hidden=false}
+  if((hall&&!storage.room(views[index].key)&&!wash.focus(views[index].key)&&!hallLoaded)||(courtyard&&!courtLoaded)||(ceremony&&!ceremonyLoaded)||(earth&&!earthLoaded)){ready=false;still.hidden=false}
  }
  const url=location.pathname+location.search+(index?'#'+views[index].key:'')
  history.replaceState(null,'',url)
@@ -143,6 +160,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',()=>choose(anchor()))
 el('world').addEventListener('pointerdown',()=>{if(!panel.hidden)showPanel(false)})
 useView.subscribe(update)
+useStock.subscribe(update)
 update()
 function fail(){
  failed=true;still.hidden=false
@@ -352,26 +370,30 @@ function Model(){
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
  const roof=useView(s=>s.roof)
  const view=views[index].key
- const section=wash.focus(view)&&!roof
+ const selected=useStock(s=>s.selected)
+ const storeSection=!!storage.room(view)&&(!roof||!!selected)
+ const section=wash.focus(view)&&!roof||storeSection
  useLayoutEffect(()=>{
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth,section])
  return <>{courtyard&&<Courtyard/>}
-  {hall&&<Washrooms view={roof?'building':view}/>}
+   {hall&&(!section||storeSection)&&<Fittings view={roof&&!selected?'building':view} go={goStore}/>}
+  {hall&&!storeSection&&<Washrooms view={roof?'building':view}/>}
   {!section&&(hall||shared(view))&&<Grounds courtyard={courtyard}/>}
   {!section&&hall&&<><Hall/><PassageDoors/><GoldGate/><WestCover/></>}
   {ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
 }
 function Rig(){
  const {index,revision}=useView()
+ const stock=useStock()
  const rigView=poleDay(views[index].key)
  const {size,camera,invalidate}=useThree()
  const ref=useRef<any>(null)
  useLayoutEffect(()=>{
   control=ref.current
   if(!control)return
-  const [i,j,k,z,h,w,d,x]=views[index].cam
+  const [i,j,k,z,h,w,d,x]=stockCamera(views[index],stock)
   const zoom=Math.max(1.5,Math.min((size.width-12)/w,(size.height-12)/d))
   control.stop()
   const range=index>=first&&!isSide(rigView)?Math.max(1,30/Math.hypot(i,j,k)):1
@@ -380,7 +402,7 @@ function Rig(){
   control.update(.01)
   camera.updateProjectionMatrix()
   invalidate()
- },[rigView,revision,camera,size.width,size.height,invalidate])
+ },[rigView,revision,camera,size.width,size.height,invalidate,stock.mode,stock.selected,stock.pack])
  return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI-.001} minPolarAngle={.00001} minZoom={1.5} maxZoom={rigView==="pole-lamp"?9000:2600} dollyToCursor smoothTime={.13}/>
 }
 function Lighting(){

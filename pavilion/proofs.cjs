@@ -7,7 +7,7 @@ const isGate=key=>key.startsWith('gate09')||key.startsWith('east')
 const passage=require('../passage/scene.cjs')
 const tiju=require('../tiju/scene.cjs')
 const ceremony=require('../ceremony/scene.cjs')
-async function read(name,combined=false){
+async function read(name,combined=false,base="dist/"){
  const b=fs.readFileSync(base+name+'.glb'),l=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+l))
  const images=[]
  for(let im of g.images||[]){
@@ -55,7 +55,7 @@ async function read(name,combined=false){
   })
  })
 }
-function render(objects,view,out){
+function render(objects,view,out,base="dist/"){
  const near=(isGate(view.key)||passage.isPassage(view.key))?Math.hypot(...view.cam.slice(0,3))-.1:Infinity
  const night=view.key.endsWith('-night')
  const lamp=views.find(v=>v.key==='pole-lamp').cam
@@ -181,4 +181,5 @@ async function main(){
   console.log(key)
  }
 }
-main()
+if(require.main===module)main()
+module.exports={read,render}
