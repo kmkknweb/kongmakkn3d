@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('node:assert/strict'),T=require('three'),sharp=require('sharp')
-const {placement,turn,which,isPassage,visible}=require('./scene.cjs')
+const {placement,turn,which,isPassage}=require('./scene.cjs')
 const {views}=require('../views.json')
 const {captions}=require('./paint.cjs')
 async function check(){
@@ -33,7 +33,19 @@ async function check(){
    uv.push(h.uv)
   }
   for(let j=-2.5;j<3;j++)assert.equal(hit(j*.334,3.686)[0].object.userData.part,id+'canopy')
-  for(let m of group)assert.equal(visible(m.userData.part,false),m.userData.part===id+'door')
+  // Ray from below the white soffit, in the hall preset with the main roof off.
+  const interior=views.find(v=>v.key==='interior')
+  assert(!(interior.mask&4))
+  const fixed=group.filter(m=>m.visible&&m.userData.zone!=='roof'&&!m.userData.ceiling&&!m.userData.beams)
+  const underside=(u,d)=>new T.Raycaster(new T.Vector3(x+s*d,3.46,z-s*u),new T.Vector3(0,1,0)).intersectObjects(fixed)
+  for(const u of [-.83,0,.83]){
+   for(const d of [.01,.28,.59]){
+    const [h]=underside(u,d)
+    assert.equal(h?.object.userData.part,id+'canopy')
+    assert(Math.abs(h.point.y-3.517)<.001)
+   }
+   assert(!underside(u,.66).length)
+  }
   const box=new T.Box3().setFromObject(new T.Group().add(...group.map(m=>m.clone())))
   assert(box.max.y<3.93&&box.min.y>.549)
   assert.deepEqual(captions[id].map(t=>t.length),[4,11,11])
@@ -43,10 +55,11 @@ async function check(){
  assert.equal(shots.length,4)
  for(let v of shots){
   const [a,b,c,z,y,w,h,x]=v.cam
-  assert(a*which(v.key)>1.4&&Math.abs(a)<2.22&&z===19.5)
+  assert(a*which(v.key)>1&&a*which(v.key)<2.22&&z===19.5)
+  if(v.key.endsWith("eave"))assert(b<0) // look up under the overhang
   const meta=await sharp('dist/'+v.photo).metadata()
   assert(Math.abs(meta.width/meta.height-w/h)<.005)
  }
- console.log('Verified both passages, 6 distinct inscriptions, 12 tile ends and 4 camera views')
+ console.log('Verified both passages, 6 distinct inscriptions, 2 fixed 60 cm soffits, 12 tile ends and 4 camera views')
 }
 check()

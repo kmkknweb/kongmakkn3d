@@ -40,6 +40,9 @@ function door(id){
  for(let [y,z,w,d] of [[.696,.072,1.136,.328],[.609,.327,1.642,.181]])
   surface((u,v)=>[(u-.5)*w,y,z+(v-.5)*d],'sill',1,1,undefined,true)
 }
+// Projection from the outer wall to the fascia, estimated against the doorway.
+// Keep caps and end ornaments their original size as the tile run changes.
+const depth=.60
 function cap(x,y,z){
  drum([x,y,z],.066,.066,.045,jade,[PI/2,0,0],24)
  surface((u,v)=>[x+.064*v*cos(2*PI*u),y+.064*v*sin(2*PI*u),z+.023+.01*(1-v*v)],'seal',32,4,(u,v)=>[.5+.49*v*cos(2*PI*u),.5-.49*v*sin(2*PI*u)],true)
@@ -47,7 +50,7 @@ function cap(x,y,z){
 
 }
 function pendant(x){
- const point=(u,v)=>[x+.334*(u-.5),3.686-(.045+.025*v)*(1-(u*2-1)**2)-.078*v*(1-Math.abs(u*2-1)),.516+.011*sin(PI*u)-.008*v]
+ const point=(u,v)=>[x+.334*(u-.5),3.686-(.045+.025*v)*(1-(u*2-1)**2)-.078*v*(1-Math.abs(u*2-1)),depth+.016+.011*sin(PI*u)-.008*v]
  surface(point,'drop',24,6,(u,v)=>[.06+.88*u,.045+.25*(1-(u*2-1)**2)+v*(.045+.50*(1-Math.abs(u*2-1)))],true)
  for(let edge of [0,1]){
   const line=span(20,u=>point(u,edge))
@@ -61,49 +64,49 @@ function fin(s){
  const X=s*.665
  function top(u){return 3.878-.112*Math.sin(PI*u)**.65+.035*cos(PI*u)}
  for(let side of [-1,1]){
-  surface((u,v)=>[X+side*.057,3.524+(top(u)-3.524)*(1-v),u*.49],'fin',24,5,(u,v)=>[u,v],side>0)
+  surface((u,v)=>[X+side*.057,3.524+(top(u)-3.524)*(1-v),u*(depth-.01)],'fin',24,5,(u,v)=>[u,v],side>0)
  }
- surface((u,v)=>[X+(v-.5)*.114,top(u),u*.49],cream,24,1)
+ surface((u,v)=>[X+(v-.5)*.114,top(u),u*(depth-.01)],cream,24,1)
  for(let edge of [-1,1]){
-  for(let j=0;j<3;j++)path(span(21,u=>[X+edge*.057,top(u)-.012-.017*j,u*.49]),.009,[red,cream,blue][j],6,1)
+  for(let j=0;j<3;j++)path(span(21,u=>[X+edge*.057,top(u)-.012-.017*j,u*(depth-.01)]),.009,[red,cream,blue][j],6,1)
  }
  box([X,3.807,.022],[.116,.19,.05],blue)
  for(let [j,c] of [cream,jade,cream,red,cream,jade].entries()){
   const w=[.242,.193,.17,.156,.157,.153][j]
-  box([X,3.693+.022*j,.443],[w,.023,.074],c)
+  box([X,3.693+.022*j,depth-.057],[w,.023,.074],c)
  }
- box([X,3.845,.443],[.087,.086,.069],cream)
- for(let j of [0,1])drum([X,3.83+.038*j,.48],.015,.015,.006,blue,[PI/2,0,0],12)
- for(let t of [-1,1])path(span(18,u=>[X+t*(.075+.025*u*cos(PI*2*u)),3.696+.024*u*sin(PI*2*u),.484]),.005,red,5,1)
+ box([X,3.845,depth-.057],[.087,.086,.069],cream)
+ for(let j of [0,1])drum([X,3.83+.038*j,depth-.02],.015,.015,.006,blue,[PI/2,0,0],12)
+ for(let t of [-1,1])path(span(18,u=>[X+t*(.075+.025*u*cos(PI*2*u)),3.696+.024*u*sin(PI*2*u),depth-.016]),.005,red,5,1)
 }
 function canopy(){
  layer('canopy')
- box([0,3.591,.25],[1.792,.133,.50],red)
- box([0,3.522,.249],[1.794,.01,.501],cream)
+ box([0,3.591,depth/2],[1.792,.133,depth],red)
+ box([0,3.522,depth/2],[1.794,.01,depth+.001],cream)
  box([0,3.692,.072],[1.46,.107,.144],jade)
  for(let j=0;j<4;j++)box([0,3.743+.015*j,.091],[1.485,.015,.131],[blue,cream,gold,'662420'][j])
  for(let j=0;j<6;j++){
   const x=(j-2.5)*.334
   if(j<5){
-   surface((u,v)=>[x+.334*u,3.687+.053*(1-v)-.036*sin(u*PI),.1+.398*v],'286549',8,3,undefined,true)
+   surface((u,v)=>[x+.334*u,3.687+.053*(1-v)-.036*sin(u*PI),.1+(depth-.102)*v],'286549',8,3,undefined,true)
    pendant(x+.167)
   }
-  path([[x,3.737,.106],[x,3.701,.275],[x,3.684,.501]],.044,jade,10,3)
-  cap(x,3.686,.515)
+  path([[x,3.737,.106],[x,3.701,depth*.55],[x,3.684,depth+.001]],.044,jade,10,3)
+  cap(x,3.686,depth+.015)
  }
  for(let s of [-1,1]){
   fin(s)
   // Painted cheek under the pitched return, with a high back at the wall.
   const edge=u=>3.67+.21*(1-u)**3
   for(let a of [.885,.898])
-   surface((u,v)=>[s*a,3.52+(edge(u)-3.52)*(1-v),.502*u],'fin',22,4,undefined,s<0)
+   surface((u,v)=>[s*a,3.52+(edge(u)-3.52)*(1-v),(depth+.002)*u],'fin',22,4,undefined,s<0)
   for(let j=0;j<3;j++)
-   path(span(24,u=>[s*.899,edge(u)-.012*j,.502*u]),.006,[blue,cream,red][j],5,1)
+   path(span(24,u=>[s*.899,edge(u)-.012*j,(depth+.002)*u]),.006,[blue,cream,red][j],5,1)
  }
 }
 async function build(){
  await paint(art)
  door('L');door('R');canopy()
- save('dist/passage.glb','M5.7.2',{canopy:['L','R'].map(id=>({part:id+'canopy',scale:[1,1,1]}))})
+ save('dist/passage.glb','M5.7.4',{canopy:['L','R'].map(id=>({part:id+'canopy',scale:[1,1,1]}))})
 }
 build()

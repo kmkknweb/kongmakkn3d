@@ -33,7 +33,14 @@ function guides(){
  return svg(420,84,d+'<text x="236" y="52" font-family="Noto Sans Thai" text-anchor="middle" font-weight="bold" font-size="35" fill="#321e13">กรุณาถอดรองเท้า</text><text x="236" y="65" font-family="DejaVu Sans" text-anchor="middle" font-weight="bold" font-size="12">PLEASE TAKE OFF YOUR SHOES</text>')
 }
 async function paint(art){
- const glyphs=JSON.parse(require('fs').readFileSync(0,'utf8'))
+ // With an unchanged panel layout, reuse the original embedded photo sheet.
+ let sheet
+ if(process.env.REUSE_PASSAGE){
+  const b=require('fs').readFileSync(process.env.REUSE_PASSAGE)
+  const n=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+n))
+  const {byteOffset,byteLength}=g.bufferViews[g.images[0].bufferView]
+  sheet=b.subarray(n+28+byteOffset,n+28+byteOffset+byteLength)
+ }
  const packs=[],extra={}
  async function add(name,source,w,h,noise=0){
   let {data}=await sharp(source).resize(w,h).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true})
@@ -59,7 +66,9 @@ async function paint(art){
  sample('seal','123217',160,160,[111,11.5,144,16.1,143,29.5,110,24.3])
  sample('drop','123217',270,172,[134,25,198,32.5,198,51.1,134,43.6])
  // The bottom of 業 is below the photograph. Match the neighbouring field.
- {
+ if(sheet)packs.push(['end',null,150,124])
+ else{
+  const glyphs=JSON.parse(require('fs').readFileSync(0,'utf8'))
   const w=150,h=124,c='業'
   let d='<defs><linearGradient id="g" x1="0%" x2="28%" y1="0%" y2="100%"><stop stop-color="#a35d22"/><stop offset=".22" stop-color="#df9a45"/><stop offset=".38" stop-color="#e9b76a"/><stop offset=".52" stop-color="#9e501e"/><stop offset=".73" stop-color="#f3b94e"/><stop offset="1" stop-color="#ac5f29"/></linearGradient></defs>'+rect(0,0,w,h,'#707349')
   {
@@ -75,6 +84,6 @@ async function paint(art){
  await add('shoes',guides(),420,84)
  await add('stone',svg(320,270,rect(0,0,320,270,'#cf9858')),320,270,46)
  await add('sill',svg(320,168,rect(0,0,320,168,'#bd7b6c')),320,168,68)
- await art(packs,extra,2304,91)
+ await art(packs,extra,2304,91,sheet)
 }
 module.exports={paint,captions}

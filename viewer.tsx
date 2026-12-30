@@ -76,7 +76,7 @@ function update(){
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||passage.isPassage(key)))
  if(!ready||failed){
-  const path=index===0?'exterior-'+previewKey(state)+'-54.webp':index===1?'hall'+previewKey(state)+'-416.webp':views[index].photo
+  const path=index===0?'exterior-'+previewKey(state)+'-574.webp':index===1?'hall'+previewKey(state)+'-574.webp':views[index].photo
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
@@ -197,8 +197,8 @@ function Courtyard(){
  return <primitive object={scene} position={[14.5,0,46.096]}/>
 }
 function PassageDoors(){
- const {scene}=useGLTF('./passage.glb?v=572')
- const {index,roof}=useView()
+ const {scene}=useGLTF('./passage.glb?v=574')
+ // The small eaves belong to the wall openings, even in the roofless hall.
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
   scene.traverse((m:any)=>{
@@ -207,11 +207,10 @@ function PassageDoors(){
    const side=part[0]==='L'?-1:1
    m.position.set(...passage.placement(side))
    m.rotation.y=passage.turn(side)
-   m.visible=passage.visible(part,roof)
    m.castShadow=m.receiveShadow=true
   })
   invalidate()
- },[scene,index,roof,invalidate])
+ },[scene,invalidate])
  return <primitive object={scene}/>
 }
 function Hall(){

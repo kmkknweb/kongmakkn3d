@@ -74,7 +74,6 @@ function render(objects,view,out){
   }
   let part=props.part,key=view.key
   if(key.startsWith('tiju')&&!tiju.visible(key,part))continue
-  if(part&&!passage.visible(part,!!(view.mask&4)))continue
   if(part==='lintel'&&!(view.mask&1))continue
   if(key.startsWith('ceremony')&&!ceremony.visible(key,part))continue
   if(((props.zone==='roof'||part==='roof')&&!(view.mask&4))||((props.ceiling||part==='ceiling')&&!(view.mask&2))||((props.beams||part==='beams')&&!(view.mask&1)))continue
@@ -137,9 +136,11 @@ async function main(){
  let pavilion,hall,local,world,shrine06
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
-  if(passage.isPassage(key)){
+  if(key==='interior'||key==='plan'||passage.isPassage(key)){
    hall??=[...await read('shrine'),...await read('passage')]
-   await render(hall,view,view.photo)
+   if(key==='interior'){
+    for(const mask of [7,3,2,1,0])await render(hall,{...view,mask},'hall'+mask+'-574.webp')
+   }else await render(hall,view,view.photo)
    console.log(key)
    continue
   }
@@ -157,7 +158,7 @@ async function main(){
    world??=[...await read('ceremony',true),...await read('tiju',true)]
    if(key==='court'){await render([...world,...pavilion],view,view.photo);continue}
    hall??=[...await read('shrine'),...await read('passage')]
-   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},'exterior-'+mask+'-54.webp')
+   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},'exterior-'+mask+'-574.webp')
    else await render([...hall,...pavilion,...world],view,view.photo)
   }else await render(pavilion,view,view.photo)
   console.log(key)
