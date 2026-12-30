@@ -86,7 +86,7 @@ async function art(list,extra,dimension=2048){
  atlas.peace=[1024,0,1024,1024]
  console.log('Paint atlas',bottom-6,sheet.length)
 }
-function save(target,version="M5.4.5"){
+function save(target,version="M5.4.5",instances={}){
  let blocks=[],bytes=0
  let d={asset:{version:'2.0',generator:'Khomjiw '+version},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
  function view(b){
@@ -122,7 +122,12 @@ function save(target,version="M5.4.5"){
   if(u.length)attributes.TEXCOORD_0=data(u,Uint16Array,5123,'VEC2',2,true)
   let small=p.length/3<65536
   let mesh=d.meshes.push({name,primitives:[{attributes,indices:data(i,small?Uint16Array:Uint32Array,small?5123:5125,'SCALAR',1),material:lampMaterials[name]??(name==='roof_corner'?3:name.endsWith('_lantern')?2:u.length?1:0)}]})-1
-  if(name==='roof_corner'){
+  if(instances[part]){
+   for(const {part:wall,scale} of instances[part]){
+    const node={mesh,name:wall+'_'+name,scale,extras:{part:wall,detail:part}}
+    d.scenes[0].nodes.push(d.nodes.push(node)-1)
+   }
+  }else if(name==='roof_corner'){
    // Share the geometry and its material, including on mobile.
    for(const s of [-1,1])for(const t of [-1,1]){
     const id='corner-'+(t>0?'gate':'hall')+'-'+(s>0?'right':'left')

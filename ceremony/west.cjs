@@ -1,5 +1,5 @@
 const {carving}=require('./carving.cjs')
-const {surface,rim,path,orb}=require('../pavilion/studio.cjs')
+const {layer,surface,rim,path,orb}=require('../pavilion/studio.cjs')
 const {sin,cos,PI,exp}=Math
 
 // IMG20261230123822. Control points refer to the 765 x 789 survey plate.
@@ -57,6 +57,7 @@ Q135 411 121 400 Q130 372 121 356 Q133 336 121 320
 Q133 308 126 280 Q149 313 135 338 Q139 378 180 363
 Q203 343 180 317 Q151 318 157 296 Q150 282 137 274 Q154 261 149 230`.replace(/\bL\b/g,'')
 module.exports=function west(mid,y,R){
+ layer('qilin')
  const scale=R/365
  const point=(a,b,h)=>[-7.37+h,y+(396-b)*scale,mid+(377-a)*scale]
  const plate={width:765,height:789,paint:'jadeLion',project:point}
@@ -80,6 +81,11 @@ module.exports=function west(mid,y,R){
  const horn=[[235,236,.076],[241,206,.059],[272,193,.034],[275,163,.023],[274,149,.018],[286,131,.014],[289,116,.007]]
  path(horn.map(row=>point(...row)),[.028,.021,.017,.015,.013,.012,.003],'b32529',9,4)
  for(const t of [-1,1])path(horn.map(([a,b,h],i)=>point(a-3,b,h+t*(.021-i*.0026))),[.006,.005,.004,.003,.003,.002,.001],'ff8c6f',6,3)
+ surface((u,v)=>point(377+296*cos(u*PI*2),396+296*sin(u*PI*2),.315*(v-.5)),'075a82',120,1)
+ // Pearl, nested into the scalloped clouds.
+ surface((u,v)=>point(384+38*cos(2*PI*u)*sin(PI*v),157-36*cos(PI*v),.098*sin(2*PI*u)*sin(PI*v)),'jadeLion',48,18,
+  (u,v)=>[(384+38*cos(2*PI*u)*sin(PI*v))/765,(157-36*cos(PI*v))/789],true)
+ layer('west')
  // Continue the painted mountain and river across the two oblique surveys.
  // Boundaries run along the peaks and river bank, clear of the aperture.
  const boundaries=[
@@ -104,8 +110,4 @@ module.exports=function west(mid,y,R){
    return [(180+111*a)/319,(177.5-(b>0?115.8:116.45)*b)/359]
   },true)
  }
- surface((u,v)=>point(377+296*cos(u*PI*2),396+296*sin(u*PI*2),.315*(v-.5)),'075a82',120,1)
- // Pearl, nested into the scalloped clouds.
- surface((u,v)=>point(384+38*cos(2*PI*u)*sin(PI*v),157-36*cos(PI*v),.098*sin(2*PI*u)*sin(PI*v)),'jadeLion',48,18,
-  (u,v)=>[(384+38*cos(2*PI*u)*sin(PI*v))/765,(157-36*cos(PI*v))/789],true)
 }

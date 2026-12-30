@@ -28,18 +28,34 @@ async function verify(){
  })
  for(const name of ['base','store','posts','west','east','back','ceiling','beams','roof'])assert(parts.has(name))
  const ids=groups['อาคารอเนกประสงค์ · ปะรำพิธี']
- assert.equal(new Set(ids).size,18)
+ assert.equal(new Set(ids).size,20)
+ scene.updateMatrixWorld(true)
+ const castings=scene.children.filter(m=>m.userData.detail==='qilin')
+ assert.equal(castings.length,4)
+ for(const left of castings.filter(m=>m.userData.part==='west')){
+  const right=castings.find(m=>m.userData.part==='east'&&m.geometry===left.geometry)
+  assert(right&&right.material===left.material)
+  assert.equal(left.scale.x,1)
+  assert.equal(right.scale.x,-1)
+ }
  // A through opening has to be clear even when both faces are rendered.
- for(const sign of [-1,1]){
+ for(const [wall,side] of [['west',-1],['east',1]])for(const sign of [-1,1]){
+  const inside=sign===-side
+  const key='ceremony-qilin'+(side>0?'-right':'')+(inside?'':'-side')
+  const shot=views.find(v=>v.key===key)
+  assert(ids.includes(views.indexOf(shot))&&shot.cam[7]===7.37*side&&Math.sign(shot.cam[0])===sign)
+  assert.deepEqual([...parts].filter(p=>visible(key,p)),[wall])
   const pierce=(x,y)=>{
-   const start=new T.Vector3(-7.37+sign*2,1.91+(396-y)*1.034/365,-3+(377-x)*1.034/365)
-   return new T.Raycaster(start,new T.Vector3(-sign,0,0),0,3).intersectObjects(scene.children.filter(m=>m.userData.part==='west'))
+   const start=new T.Vector3(side*7.37+sign*2,1.91+(396-y)*1.034/365,-3+(377-x)*1.034/365)
+   return new T.Raycaster(start,new T.Vector3(-sign,0,0),0,3).intersectObjects(scene.children.filter(m=>m.userData.part===wall))
   }
   for(const q of [[389,231],[290,546],[552,511],[177,376]])assert(!pierce(...q).length)
   for(const q of [[378,409],[267,246],[410,534],[384,156],[387,662]]){
-   let hits=pierce(...q)
+   const hits=pierce(...q)
    assert(hits.length>=2&&hits.at(-1).distance-hits[0].distance>.014)
   }
+ }
+ for(const sign of [-1,1]){
   const key=sign>0?'ceremony-carp-right':'ceremony-carp-left'
   const view=views.find(v=>v.key===key)
   assert(view.cam[7]*sign>4.9&&view.mask&4)

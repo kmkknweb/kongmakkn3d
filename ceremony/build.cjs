@@ -70,7 +70,14 @@ function walls(s){
   const map=(u,v)=>[x,y+v,mid-sign*u]
   const plate=outer?cream:s<0?'leftView':'valley'
   const project=(a,b)=>{
-   if(s===1)return [.536+a/6.09,.531-b/3.14]
+   if(s===1){
+    // Register the foreshortened photo to the circular reveal. Ease back
+    // into the landscape at the outer edge so no second rim shows through.
+    const radius=Math.hypot(a,b),edge=Math.max(abs(a)/2.98,abs(b)/1.49)
+    const k=Math.max(0,Math.min(1,(radius-R)/(radius/edge-R)))
+    return [(.521+(.211*a+.006*b)*R/radius)*(1-k)+(.5+.167*a/edge)*k,
+            (.531+(-.327*b+.014*a)*R/radius)*(1-k)+(.5-.331*b/edge)*k]
+   }
    return [1+a/2.985,.50-b/2.98]
   }
   // Four sectors from the rim to each corner of the mural.
@@ -101,30 +108,8 @@ function walls(s){
    // Continue the water around the portion masked by the temporary trolley.
    surface((u,v)=>[x-.003,y-1.492+(.874-.135*u)*(1-v),mid-2.98+1.396*u],'valley',2,2,(u,v)=>[.439-.181*u,.818+.133*v])
   }
-  if(s<0)continue
-  const id=outer?'qilinOut':'qilinB'
-  const disk=(a,b,d)=>[x+d*sign,y+b*R,mid-a*sign*R]
-  const xy=(u,v)=>[(.749+.251*v)*cos(D*u),(.749+.251*v)*sin(D*u)]
-  surface((u,v)=>disk(...xy(u,v),.016+.049*sin(PI*v)),id,96,5,(u,v)=>{let [a,b]=xy(u,v);return [.5+.5*a,.5-.5*b]},true)
-  for(let [rad,c] of [[R,'bb772b'],[R*.873,'a63819'],[R*.751,blue]])rim([x+sign*.024,y,mid],rad,.02,c,[0,PI/2,0],72)
-  // Silhouette strips leave daylight around the animal and under its feet.
-  for(let i=-3;i<=3;i++){
-   let a=i*.189,b=-.627+.31*a*a
-   const pt=disk(a,b,.012)
-   orb(pt,[.066,.129,.142],i%2?'146eaf':'1388b3')
-   path(span(15,t=>disk(a+.108*(1-t)*cos(8*t),b+.091*(1-t)*sin(8*t),.081)),.012,'60caec',5,1)
-  }
-  const shape=[[.092,.35,.663],[.161,.297,.578],[.259,.205,.568],[.32,.18,.69],[.416,.23,.622],[.50,.318,.675],[.6,.293,.712],[.68,.241,.618],[.778,.283,.708],[.891,.398,.609]]
-  for(let j=1;j<shape.length;j++){
-   const uv=(u,v)=>{
-    let [a,b,c]=shape[j-1].map((n,k)=>n*(1-u)+shape[j][k]*u)
-    return [a,b+(c-b)*v]
-   }
-   surface((u,v)=>{let [a,b]=uv(u,v);return disk(2*a-1,1-2*b,.015+.124*sin(PI*v)*sin(a*PI))},id,4,10,uv,true)
-  }
  }
  if(s<0)require('./west.cjs')(mid,y,R)
- else surface((u,v)=>[s*(7.237+.266*v),y+r*cos(D*u),mid+r*sin(D*u)],blue,80,1)
  box([s*7.37,.21,mid],[.23,.42,6.06],cream)
  box([s*7.37,3.612,mid],[.23,.424,6.03],cream)
  for(let t of S)box([s*7.37,1.93,mid+t*3.07],[.23,3.86,.185],cream)
@@ -351,6 +336,9 @@ async function build(){
  await require('./paint.cjs')()
  platform();rear();for(let s of S)walls(s)
  posts();ceiling();framing();gables();roofs()
- save('dist/ceremony.glb','M5.6.1')
+ // Reflect across the middle of the hall, sharing both sculpt and paint.
+ save('dist/ceremony.glb','M5.6.2',{
+  qilin:[{part:'west',scale:[1,1,1]},{part:'east',scale:[-1,1,1]}]
+ })
 }
 build()

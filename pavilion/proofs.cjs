@@ -25,7 +25,7 @@ async function read(name,combined=false){
   if(node.mesh==null)return []
   let tr=new T.Matrix4().compose(vec(...(node.translation||[0,0,0])),new T.Quaternion(...(node.rotation||[0,0,0,1])),vec(...(node.scale||[1,1,1])))
   if(node.matrix)tr.fromArray(node.matrix)
-  if(name==='ceremony'&&combined)tr.makeRotationY(Math.PI/2).setPosition(...ceremony.placement)
+  if(name==='ceremony'&&combined)tr.premultiply(new T.Matrix4().makeRotationY(Math.PI/2).setPosition(...ceremony.placement))
   if(name==='pavilion')tr.setPosition(14.5,0,46.096)
   return g.meshes[node.mesh].primitives.map(m=>{
    let mat=g.materials[m.material].pbrMetallicRoughness,a=m.attributes

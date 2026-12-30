@@ -12,11 +12,9 @@ module.exports=async function paint(){
  ['shore',7,260,80,[331,194,364,195,364,200,332,201]],
  ['leftView',40,490,712,[142,49,345,29,321,299,117,285]],
  ['waterfall',43,442,712,[95,0,249,1,249,222,92,272]],
- ['valley',9,710,484,[115,158,254,132,261,237,115,226]],
+ ['valley',null,1100,693,[115,158,254,132,261,237,115,226]],
  ['peaks',41,640,510,[53.76,67.14,396.77,67.14,396.77,284.27,53.76,284.27]],
  ['jadeLion',null,1450,1496,[120.573,103.491,378.776,103.491,378.776,253.271,120.573,253.271]],
- ['qilinB',9,320,320,[150,166,201,166,201,216,150,216]],
- ['qilinOut',14,512,512,[96,114,299,114,299,227,96,227]],
  ['carp',null,1250,650,[135.7422,52.6367,262.3047,52.6367,262.3047,118.457,135.7422,118.457]],
  ['rakeA',10,1070,358,[29,64,379,64,379,141,29,141]],
  ['rakeB',64,1056,366,[20,55,400,55,400,156,20,156]],
@@ -50,5 +48,5 @@ module.exports=async function paint(){
  ['sky2',26,622,880,[224,70,364,71,363,224,225,224]],
 
  ]
- await art(plates.map(([key,i,...rest])=>[key,i==null?null:'courtref1_'+i,...rest]),{jadeLion:process.env.PICTURES+'/ceremonyOriginal41.jpg',carp:process.env.PICTURES+'/ceremonyOriginal5.jpg'},4096)
+ await art(plates.map(([key,i,...rest])=>[key,i==null?null:'courtref1_'+i,...rest]),{valley:process.env.PICTURES+'/ceremonyOriginal9.jpg',jadeLion:process.env.PICTURES+'/ceremonyOriginal41.jpg',carp:process.env.PICTURES+'/ceremonyOriginal5.jpg'},4096)
 }
