@@ -1,3 +1,4 @@
+import * as gate09 from './gate09/scene.cjs'
 import * as passage from './passage/scene.cjs'
 import * as tiju from './tiju/scene.cjs'
 import {placement,shared,visible} from './ceremony/scene.cjs'
@@ -16,12 +17,13 @@ import {create} from 'zustand'
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
+const isSide=(key:string)=>passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
  const key=views[index].key
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
  return {
-  hall:passage.isPassage(key)||index<first||['site','street','building'].includes(key)||key.startsWith('west-'),
-  courtyard:index===0||(index>=first&&key!=='building'&&!local&&!passage.isPassage(key)),
+  hall:isSide(key)||index<first||['site','street','building'].includes(key)||key.startsWith('west-'),
+  courtyard:index===0||(index>=first&&key!=='building'&&!local&&!isSide(key)),
   ceremony:key.startsWith('ceremony')||shared(key),
   earth:key.startsWith('tiju')||shared(key),
   local
@@ -71,10 +73,10 @@ function update(){
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
  el('world').parentElement!.classList.toggle('night',night)
  el('exterior').setAttribute('aria-pressed',String(index===0||['building','site','west-cover','west-eave'].includes(views[index].key)))
- el('pavilion').setAttribute('aria-pressed',String(index>=first&&!passage.isPassage(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','west-cover','west-eave'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','west-cover','west-eave'].includes(views[index].key)))
  el('tiju').setAttribute('aria-pressed',String(key.startsWith('tiju')))
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
- el('interior').setAttribute('aria-pressed',String(index===1||passage.isPassage(key)))
+ el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
   const path=index===0&&!state.roof?'exterior-'+previewKey(state)+'-574.webp':index===1?'hall'+previewKey(state)+'-574.webp':views[index].photo
   if(photo.getAttribute('src')!==path)photo.src=path
@@ -213,6 +215,20 @@ function PassageDoors(){
  },[scene,invalidate])
  return <primitive object={scene}/>
 }
+function GoldGate(){
+ const {scene}=useGLTF('./gate09.glb?v=576')
+ const key=useView(s=>views[s.index].key)
+ const invalidate=useThree(s=>s.invalidate)
+ useLayoutEffect(()=>{
+  scene.traverse((m:any)=>{
+   if(!m.isMesh)return
+   m.castShadow=m.receiveShadow=true
+   m.visible=gate09.visible(key,m.userData.part)
+  })
+  invalidate()
+ },[scene,key,invalidate])
+ return <primitive object={scene}/>
+}
 function WestCover(){
  const {scene}=useGLTF('./west.glb?v=575')
  const roof=useView(s=>s.roof)
@@ -233,6 +249,16 @@ function Hall(){
    if(!m.isMesh)return
    m.castShadow=m.receiveShadow=true
    const d=m.userData
+   if(d.zone==='roof'){
+    const p=m.geometry.attributes.position.array.slice()
+    if(gate09.fitReturn(p)){
+     m.geometry=m.geometry.clone()
+     m.geometry.setAttribute('position',new T.BufferAttribute(p,3))
+     m.geometry.computeVertexNormals()
+     m.geometry.computeBoundingBox()
+     m.geometry.computeBoundingSphere()
+    }
+   }
    if(d.closeOffset)d.openZ=m.position.z
    if(d.ritual||d.relief||d.finish||d.tileRuns||d.ornament)return
    const isRoof=d.zone==='roof'
@@ -290,7 +316,7 @@ function Model(){
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth])
- return <>{courtyard&&<Courtyard/>}{hall&&<><Hall/><PassageDoors/><WestCover/></>}{ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
+ return <>{courtyard&&<Courtyard/>}{hall&&<><Hall/><PassageDoors/><GoldGate/><WestCover/></>}{ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
 }
 function Rig(){
  const {index,revision}=useView()
@@ -303,7 +329,7 @@ function Rig(){
   const [i,j,k,z,h,w,d,x]=views[index].cam
   const zoom=Math.max(1.5,Math.min((size.width-12)/w,(size.height-12)/d))
   control.stop()
-  const range=index>=first&&!passage.isPassage(rigView)?Math.max(1,30/Math.hypot(i,j,k)):1
+  const range=index>=first&&!isSide(rigView)?Math.max(1,30/Math.hypot(i,j,k)):1
   control.setLookAt(x+i*range,h+j*range,z+k*range,x,h,z,false)
   control.zoomTo(zoom,false)
   control.update(.01)

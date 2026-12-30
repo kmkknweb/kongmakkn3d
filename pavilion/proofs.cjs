@@ -1,6 +1,8 @@
 // Orthographic stills for devices without WebGL.
 const sharp=require('sharp'),T=require('three'),fs=require('fs'),{views}=require('../views.json')
 const base='dist/',vec=(...p)=>new T.Vector3(...p)
+const gate09=require('../gate09/scene.cjs')
+const isGate=key=>key.startsWith('gate09')
 const passage=require('../passage/scene.cjs')
 const tiju=require('../tiju/scene.cjs')
 const ceremony=require('../ceremony/scene.cjs')
@@ -46,12 +48,13 @@ async function read(name,combined=false){
     let light=.53+.1*v.y+.54*Math.max(0,-.25*v.x+.702*v.y+.67*v.z)+.12*Math.max(0,.82*v.x+.47*v.y-.5*v.z)
     for(let k=0;k<3;k++)colors[j+k]=Math.pow(light*rgb[k]*(col?col[j/3*(col.length*3/p.length)+k]:1),.4545)
    }
+   if(name==='shrine'&&node.extras?.zone==='roof')gate09.fitReturn(p)
    return {p,colors,uv,tx,idx,d:node.extras||{}}
   })
  })
 }
 function render(objects,view,out){
- const near=passage.isPassage(view.key)?Math.hypot(...view.cam.slice(0,3))-.1:Infinity
+ const near=(isGate(view.key)||passage.isPassage(view.key))?Math.hypot(...view.cam.slice(0,3))-.1:Infinity
  const night=view.key.endsWith('-night')
  const lamp=views.find(v=>v.key==='pole-lamp').cam
  const center=vec(lamp[7],10.327,lamp[3])
@@ -73,6 +76,7 @@ function render(objects,view,out){
    colors=tint
   }
   let part=props.part,key=view.key
+  if(!gate09.visible(key,part))continue
   if(key.startsWith('tiju')&&!tiju.visible(key,part))continue
   if(part==='lintel'&&!(view.mask&1))continue
   if(key.startsWith('ceremony')&&!ceremony.visible(key,part))continue
@@ -136,8 +140,8 @@ async function main(){
  let pavilion,hall,local,world,shrine06
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
-  if(key==='interior'||key==='building'||key==='plan'||passage.isPassage(key)){
-   hall??=[...await read('shrine'),...await read('passage'),...await read('west')]
+  if(isGate(key)||key==='interior'||key==='building'||key==='plan'||passage.isPassage(key)){
+   hall??=[...await read('shrine'),...await read('passage'),...await read('west'),...await read('gate09')]
    if(key==='interior'){
     for(const mask of [7,3,2,1,0])await render(hall,{...view,mask},'hall'+mask+'-574.webp')
    }else await render(hall,view,view.photo)
@@ -157,7 +161,7 @@ async function main(){
   }else if(ceremony.shared(key)){
    world??=[...await read('ceremony',true),...await read('tiju',true)]
    if(key==='court'){await render([...world,...pavilion],view,view.photo);continue}
-   hall??=[...await read('shrine'),...await read('passage'),...await read('west')]
+   hall??=[...await read('shrine'),...await read('passage'),...await read('west'),...await read('gate09')]
    if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},mask===7?view.photo:'exterior-'+mask+'-574.webp')
    else await render([...hall,...pavilion,...world],view,view.photo)
   }else await render(pavilion,view,view.photo)
