@@ -63,8 +63,33 @@ async function main(){
   return new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(dx,0,dz),0,far).intersectObject(root,true).filter(h=>filter(h.object))
  }
  const open=m=>{for(const a of all)pose(a,m)}
+ for(const [id,distance] of [['m14',1.245],['m16',1.245],['access',1.243],['service',.94]]){
+  const sliders=all.filter(m=>m.userData.motion.id.startsWith(id+'.'))
+  const pair=id.startsWith('m')
+  assert.equal(sliders.length,pair?2:1)
+  for(const m of sliders){
+   pose(m,0)
+   const origin=m.position.clone(),angle=m.rotation.y
+   pose(m,1)
+   const travel=m.position.clone().sub(origin)
+   assert(Math.abs(travel.length()-distance)<1e-6)
+   if(pair)assert.equal(Math.sign(travel.x),m.userData.motion.id.endsWith('.0')?-1:1)
+   for(const t of [.25,.5,.75,1]){
+    pose(m,t)
+    assert.equal(m.rotation.y,angle)
+    assert(m.position.distanceTo(origin.clone().addScaledVector(travel,t))<1e-6)
+   }
+  }
+ }
  for(const val of [0,1]){
   open(val)
+  // Public entrances must stay clear even with every cubicle door closed.
+  for(const y of [.64,1.38,2.46])for(const t of [-.44,0,.44]){
+   for(const area of [room,wc]){
+    assert.equal(ray(area,23.8+t,y,3.7,0,-1,1.22).length,0,'men entrance')
+    assert.equal(ray(area,24.1,y,7.1+t,1,0,1.08).length,0,'women entrance')
+   }
+  }
   for(const x of [3.8,8.8,9.8,13.22,14.1,17.85,18.85])assert.equal(!!ray(room,x,1.5,9,0,-1,2).length,!val)
   for(const [x,z] of [[5,19.4],[5,20.67],[24,17.2],[24,18.6],[24,27.4],[23,4.12]])assert.equal(!!ray(room,x+1,1.53,z,-1,0,2).length,!val)
   assert.equal(!!ray(wc,23.71,1.4,7.08,-1,0,1.3).length,!val)

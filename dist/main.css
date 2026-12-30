@@ -138,3 +138,5 @@ main.stock #world,main.stock #still,.stockCells{top:55px}
 @media(max-height:520px){.doorQuick{position:absolute;bottom:66px;right:5px;z-index:3}}
 
 @media(max-width:370px){.doorQuick{gap:3px}.doorQuick button{font-size:13px;padding-inline:5px}}
+
+.doorNote{font-size:14px;color:#46635c;margin:4px 0 8px}

@@ -77,6 +77,7 @@ export function GateBar(){
   </div>
   {catalog.map(([name,rows]:any)=><section key={name}>
    <b>{name}</b>
+   {name==='ห้องน้ำ'&&<p className="doorNote">ทางเข้าห้องน้ำชายและหญิงเปิดโล่ง ปุ่มชายและหญิงใช้กับประตูคูหาด้านใน</p>}
    {rows.map((row:any)=>{
     const ids:string[]=keys(row)
     return <div key={row[0]} className="doorLine">
@@ -90,16 +91,18 @@ export function GateBar(){
   </section>)}
  </div>
 }
-const quick:Record<string,string>={store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-annex':'annex','door-17':'room17','door-service':'service',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
+const quick:Record<string,string>={store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-annex':'annex','door-17':'room17','door-service':'service','door-access':'access',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
 export function DoorShortcuts({view,go}:{view:string,go:(key:string)=>void}){
  const flags=useDoors(s=>s.flags)
  const row=entries.find((e:any)=>e[0]===quick[view])
  if(!row)return null
  const ids:string[]=keys(row)
+ const split=row[0]==='m14'||row[0]==='m16'
+ const sliding=split||row[0]==='service'||row[0]==='access'
  return <div className="doorQuick">
   {(view==='door-s1'||view==='door-s2')&&<button onClick={()=>go('store'+view.slice(-1))}>เข้าห้อง</button>}
   {ids.map((id,i)=><button key={id} aria-pressed={flags[id]} onClick={()=>setDoors([id])}>
-   {flags[id]?'ปิด':'เปิด'}{ids.length===2?(i?'บานขวา':'บานซ้าย'):'ประตู'}
+   {sliding?'เลื่อน':''}{flags[id]?'ปิด':'เปิด'}{ids.length===2?(i?'บานขวา':'บานซ้าย'):'ประตู'}
   </button>)}
   {ids.length===2&&<button onClick={()=>setDoors(ids)}>{ids.every(k=>flags[k])?'ปิดคู่':'เปิดคู่'}</button>}
  </div>

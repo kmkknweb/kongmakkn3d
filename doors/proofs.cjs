@@ -1,5 +1,5 @@
 const T=require('three')
-const {glazed,pose}=require('./model.cjs')
+const {glazed,pose,oldUtilityPanel}=require('./model.cjs')
 function bake(filter,open=false){
  const root=glazed(),items=[]
  root.traverse(g=>{if(g.userData.motion)pose(g,+open)})
@@ -28,9 +28,18 @@ if(require.main===module){
  const {views}=require('../views.json')
  async function run(){
   const hall=(await read('shrine')).filter(o=>!o.d.closeOffset&&!o.d.zone&&!o.d.finish&&!o.d.oldWall)
-  const fixtures=(await read('washrooms')).filter(o=>o.d.detail==='building'||o.d.detail==='lintels')
+  const fixtures=(await read('washrooms')).filter(o=>o.d.detail==='building'||o.d.detail==='lintels'||o.d.part==='wc-accessible')
+  // Remove the superseded utility leaf just as in the interactive scene.
+  for(const obj of fixtures.filter(x=>x.d.detail==='building')){
+   const {p,idx}=obj,keep=[]
+   for(let i=0;i<idx.length;i+=3){
+    const mid=k=>(p[3*idx[i]+k]+p[3*idx[i+1]+k]+p[3*idx[i+2]+k])/3
+    if(!oldUtilityPanel(mid(0),mid(1)-.557,mid(2)))keep.push(idx[i],idx[i+1],idx[i+2])
+   }
+   obj.idx=keep
+  }
   const panels=bake()
-  for(const view of views.filter(v=>v.key.startsWith('door-'))){
+  for(const view of views.filter(v=>v.key.startsWith('door-')&&(!process.argv[2]||process.argv.includes(v.key)))){
    await render([...hall,...fixtures,...panels],view,view.photo)
    console.log(view.key)
   }

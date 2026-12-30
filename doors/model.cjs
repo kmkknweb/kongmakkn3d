@@ -5,11 +5,11 @@ const half=Math.PI/2
 const catalog=[
  ['ห้องด้านหลัง',[
   ['s1','พัสดุ S1',1],['s2','พัสดุ S2',2],['meal','ห้องอาหาร',2],
-  ['small','เก็บของเล็ก',2],['service','ห้องแม่บ้าน',1],['annex','เก็บของหลังสุด',2]]],
- ['ห้องด้านข้าง', [['m14','ประชุม 14',2],['m16','ประชุม 16',2],['room17','ห้อง 17',1]]],
+  ['small','เก็บของเล็ก',2],['service','ห้องแม่บ้าน · เลื่อน',1],['annex','เก็บของหลังสุด',2]]],
+ ['ห้องด้านข้าง', [['m14','ประชุม 14 · เลื่อนคู่',2],['m16','ประชุม 16 · เลื่อนคู่',2],['room17','ห้อง 17',1]]],
  ['หน้าศาลและประตูเหล็ก',[['g11','หน้าซ้าย',2],['g13','หน้ากลาง',2],['g12','หน้าขวา',2],['gold','เหล็กทอง 09',2,true],['jade','เหล็กเขียว 10',2]]],
- ['ห้องน้ำ',[['access','ห้องน้ำผู้พิการ',1,true],
-  ...['M','W'].flatMap((key,i)=>Array.from({length:6+i},(_,j)=>[key+j,(i?'หญิง':'ชาย')+' · '+(j?'ห้อง '+j:'อาบน้ำ'),1,true]))]]
+ ['ห้องน้ำ',[['access','ห้องน้ำพิเศษ · เลื่อน',1,true],
+  ...['M','W'].flatMap((key,i)=>Array.from({length:6+i},(_,j)=>[key+j,(i?'หญิง':'ชาย')+' · '+(j?'คูหา '+j:'อาบน้ำ'),1,true]))]]
 ]
 const entries=catalog.flatMap(s=>s[1])
 const keys=entry=>Array.from({length:entry[2]},(_,i)=>entry[0]+'.'+i)
@@ -55,7 +55,7 @@ function kit(palette){
  }
  return {add,box,rod,group}
 }
-function leaf(palette,width,dir,slide){
+function leaf(palette,width,dir,track){
  const {box,rod,add,group}=kit(palette)
  const u=dir*width/2,h=2.055,w=width-.135
  for(const x of [dir*.032,dir*(width-.032)])box('bronze',x,h/2,0,.064,h,.043)
@@ -76,7 +76,7 @@ function leaf(palette,width,dir,slide){
  const free=dir*(width-.156),lock=dir*(width-.033)
  for(const s of [-1,1]){
   // The wall-facing pull on a sliding panel stays flush in its pocket.
-  const reach=slide&&s>0 ? .026 : .087
+  const reach=s*track<0 ? .026 : .087
   rod('grip',free,1.045,s*reach,.021,.41)
   for(const sign of [-1,1]){
    const y=1.045+sign*.234
@@ -87,13 +87,14 @@ function leaf(palette,width,dir,slide){
   rod('chrome',lock,.706,s*.023,.015,.006,half)
   box('dark',lock,.706,s*.027,.003,.012,.0015)
  }
- if(!slide)for(const y of [.23,1.027,1.825])rod('chrome',0,y,0,.014,.107)
+ if(!track)for(const y of [.23,1.027,1.825])rod('chrome',0,y,0,.014,.107)
  return group()
 }
 function glazed(){
  const palette=materials(),root=new T.Group()
  // origin is centre of opening, hinge swings towards local -Z.
- function door(name,x,z,yaw,width,pair=false,slide=0){
+ function door(name,x,z,yaw,width,pair=false,slide=0,outside=false){
+  const track=slide?(outside ? .149 : -.149):0
   const frame=kit(palette)
   const group=new T.Group()
   group.name=name
@@ -102,14 +103,20 @@ function glazed(){
   const jamb=slide ? .013 : .037,span=width-2*jamb
   for(const sign of [-1,1])frame.box('bronze',sign*(width/2-jamb/2),1.039,0,jamb,2.078,.082)
   frame.box('bronze',0,2.07,0,width,.028,.082)
-  if(slide)frame.box('seal',0,2.064,-.149,2*width,.028,.058)
+  if(slide){
+   // The utility door parks to one side only. Paired meeting doors part at centre.
+   const railWidth=width+slide*(pair?2:1),railX=pair?0:-slide/2
+   frame.box('seal',railX,2.064,track,railWidth,.028,.058)
+   frame.box('bronze',railX,2.093,track,railWidth,.041,.074)
+   for(const side of [-1,1])frame.box('chrome',railX+side*(railWidth/2-.009),2.08,track,.018,.067,.078)
+  }
   group.add(frame.group())
   const L=span/(pair?2:1)-.021
   for(let i=0;i<(pair?2:1);i++){
-   const dir=pair?(i===0?1:-1):-1
-   const part=leaf(palette,L,dir,slide)
+   const dir=pair?(i===0?1:-1):(slide?1:-1)
+   const part=leaf(palette,L,dir,track)
    const id=name+'.'+i
-   swing(part,id,-dir*(span/2-.016),slide?-.149:0,0,slide?0:dir*half,-dir*slide)
+   swing(part,id,-dir*(span/2-.016),track,0,slide?0:dir*half,-dir*slide)
    pose(part,+defaults[id]);group.add(part)
   }
  }
@@ -117,7 +124,8 @@ function glazed(){
  door('s2',9.403,8,0,2.11,true)
  door('meal',13.7315,8,0,2.109,true)
  door('small',18.3665,8,0,2.109,true)
- door('service',23.068,4.125,half,.93)
+ // Mount on the corridor face, clear of the accessible slider behind the partition.
+ door('service',23.068,4.125,half,.93,false,.94,true)
  door('annex',29,-2.5145,half,3.611,true)
  door('m14',5,20,half,2.5,true,1.245)
  door('m16',24,18,-half,2.5,true,1.245)
@@ -149,12 +157,15 @@ function separate(mesh,predicate){
 function trimEast(m){
  separate(m,(x,y,z)=>x>27.99&&x<28.052&&z>8.608&&z<9.906&&y<2.66)
 }
+function oldUtilityPanel(x,y,z){
+ return x>23.025&&x<23.15&&y<2.1&&z>3.655&&z<4.595
+}
 function washMotion(scene){
  const count={}
  for(const m of [...scene.children]){
   const {part,detail}=m.userData
   if(detail==='building'){
-   separate(m,(x,y,z)=>x>23.025&&x<23.15&&y<2.1&&z>3.655&&z<4.595)
+   separate(m,oldUtilityPanel)
   }
   if(detail==='accessories'){
    const geom=separate(m,(x,y,z)=>x>22.865&&z>5.19&&y<2.085)
@@ -187,4 +198,4 @@ function goldMotion(scene){
  }
  return scene
 }
-module.exports={catalog,entries,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}
+module.exports={oldUtilityPanel,catalog,entries,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}
