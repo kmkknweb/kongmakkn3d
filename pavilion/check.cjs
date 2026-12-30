@@ -72,6 +72,20 @@ async function verify(){
   assert(view.cam[2]*t>0)
   assert(bb.min.y<3.57&&bb.max.y>4.42)
  }
+ // Check the exported muzzle direction using the two bronze nostrils.
+ const mast=scene.getObjectByName('mast').geometry.attributes
+ const nose=new T.Box3()
+ const bronze=new T.Color('#bb5422').toArray().map(v=>Math.round(v*255))
+ for(let i=0;i<mast.position.count;i++){
+  if(mast.position.getY(i)>10.9&&bronze.every((v,k)=>mast.color.array[4*i+k]===v))
+   nose.expandByPoint(new T.Vector3().fromBufferAttribute(mast.position,i))
+ }
+ assert(!nose.isEmpty())
+ const doors=views.find(v=>v.key==='doors').cam
+ const aim=new T.Vector2(doors[7]-10.72,doors[3]-47.076).normalize()
+ const tip=nose.getCenter(new T.Vector3())
+ const facing=new T.Vector2(tip.x+3.78,tip.z-.98).normalize()
+ assert(facing.y<0&&facing.dot(aim)>.99999,'Mast dragon must face the main doors')
  const bounds=new T.Box3().setFromObject(scene)
  assert.equal(bounds.min.x,-14.5);assert.equal(bounds.max.x,14.5)
  assert.equal(bounds.min.z,-16);assert.equal(bounds.max.z,8)

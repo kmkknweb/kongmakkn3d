@@ -455,11 +455,20 @@ function mast(){
    }
   }
  }
- let point=u=>[X+.351*sin(tau*(7.81*u+.23)),2.37+8.44*u,D+.351*cos(tau*(7.81*u+.23))]
+ // Azimuth to the hall's main entrance in the site frame. Ease the last
+ // turn into the new neck direction without moving the shaft or lower coils.
+ const door=require('../views.json').views.find(v=>v.key==='doors').cam
+ const yaw=Math.atan2(46.096+D-door[3],door[7]-(14.5+X))
+ const turn=yaw-.42
+ function winding(u){
+  const q=Math.max(0,(u-.91)/.09)
+  return tau*(7.81*u+.23)+turn*q*q*(3-2*q)
+ }
+ const point=u=>[X+.351*sin(winding(u)),2.37+8.44*u,D+.351*cos(winding(u))]
  let knots=Array.from({length:158},(_,i)=>point(i/157))
  path(knots,[.044,.162,.148,.155,.156,.154,.156],gold,11,2)
  for(let i=4;i<287;i++){
-  let u=i/287,[x,y,z]=point(u),a=tau*(7.81*u+.23),r=.14*Math.min(1,.3+u*5)
+  let u=i/287,[x,y,z]=point(u),a=winding(u),r=.14*Math.min(1,.3+u*5)
   path([[x,y+r*.7,z],[x+.065*cos(a),y+r+.074,z-.065*sin(a)]],[.049,.002],i%2?'bb3133':pine,5,1)
   for(let s of [-1,0,1]){
    orb([x+r*sin(a)*(1-.17*abs(s)),y+s*.086,z+r*cos(a)*(1-.17*abs(s))],[.072,.055,.032],(i+s)%3?'e6a735':'ffcd5f',[0,a,0],6,4)
@@ -474,11 +483,12 @@ function mast(){
   path([[x,y,z],[x+.29*s,y-.16,z+.085],[x+.365*s,y-.382,z+.105]],[.081,.077,.056],gold)
   for(let i=-1;i<=1;i++)path([[x+.365*s,y-.371,z+.107],[x+(.35+i*.122)*s,y-.435,z+.154],[x+(.317+i*.125)*s,y-.558,z+.14]],[.041,.026,.001],butter)
  }
- let p=point(1)
- path([p,[X+.204,H+.025,D+.16],[X+.402,H-.11,D-.259],[X+.511,H-.154,D-.253]],[.15,.191,.213],gold)
- dragonHead(X+.54,H-.14,D-.263,1,1.794,.42)
- rim([X+.999,H-.488,D-.484],.153,.029,'90623b',[0,0,0])
- orb([X+.999,H-.685,D-.494],[.118,.121,.118],coal)
+ // Local coordinates are forward along the muzzle and across its width.
+ const head=(forward,up,right=0)=>[X+forward*cos(yaw)+right*sin(yaw),H+up,D-forward*sin(yaw)+right*cos(yaw)]
+ path([point(1),head(.125,.025,.336),head(.446,-.11,.098),head(.568,-.154)],[.15,.191,.213],gold)
+ dragonHead(...head(.601,-.14),1,1.794,yaw)
+ rim(head(1.11,-.488),.153,.029,'90623b',[0,yaw,0])
+ orb(head(1.11,-.685),[.118,.121,.118],coal)
  drum([X,H,D],.27,.27,.091,gold)
  orb([X,H+.078,D],[.244,.258,.244],gold)
 }

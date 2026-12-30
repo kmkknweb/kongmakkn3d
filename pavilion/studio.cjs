@@ -86,7 +86,7 @@ async function art(list,extra){
 }
 function save(target){
  let blocks=[],bytes=0
- let d={asset:{version:'2.0',generator:'Khomjiw M5.4.3'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
+ let d={asset:{version:'2.0',generator:'Khomjiw M5.4.4'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
  function view(b){
   let id=d.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:b.length})-1
   let padding=(4-b.length%4)%4;blocks.push(b,Buffer.alloc(padding));bytes+=b.length+padding;return id

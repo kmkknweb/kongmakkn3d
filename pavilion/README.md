@@ -1,6 +1,6 @@
-# ศาลาฟ้าดิน M5.4.3
+# ศาลาฟ้าดิน M5.4.4
 
-The standalone GLB uses metres, +Y up, +X right when facing the hall from the entrance and +Z towards the street. Its origin is at the centre of the four column axes on courtyard grade. The viewer places this at (14.5, 0, 46.096), about 16 m from the front edge of the steps. The deck extends farther towards the street. The separate pole is left when entering the site.
+The standalone GLB uses metres, +Y up, +X right when facing the hall from the entrance and +Z towards the street. Its origin is at the centre of the four column axes on courtyard grade. The viewer places this at (14.5, 0, 46.096), about 16 m from the front edge of the steps. The deck extends farther towards the street. The separate pole is left when entering the site. Its dragon faces the centre of the main doors in plan.
 
 ## Survey assumptions
 
