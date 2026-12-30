@@ -8,6 +8,7 @@ async function main(){
   const id=room(view.key)
   const objects=list.filter(m=>visible(m.d,id,'')&&(!m.d.detail.startsWith('shell')||id))
   if(!id)objects.push(...(await read('shrine')).filter(m=>!m.d.zone))
+  objects.push(...require('../doors/proofs.cjs').bake(id?[id.toLowerCase()]:['s1','s2']))
   for(const mode of id?['plan','angle']:['plan']){
    const cam=camera(view.key,mode,null,view.cam)
    await render(objects,{...view,cam},view.key+'-'+mode+'.webp',out)

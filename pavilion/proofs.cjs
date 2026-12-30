@@ -51,12 +51,12 @@ async function read(name,combined=false,base="dist/"){
     for(let k=0;k<3;k++)colors[j+k]=Math.pow(light*rgb[k]*(col?col[j/3*(col.length*3/p.length)+k]:1),.4545)
    }
    if(name==='shrine'&&node.extras?.zone==='roof')gate09.fitReturn(p)
-   return {p,colors,uv,tx,idx,d:name==='washrooms'?{...node.extras,washroom:true}:node.extras||{}}
+   return {p,colors,uv,tx,idx,d:name==='shrine'&&i>=55&&i<=60?{oldWall:true}:name==='washrooms'?{...node.extras,washroom:true}:node.extras||{}}
   })
  })
 }
 function render(objects,view,out,base="dist/"){
- const near=(isGate(view.key)||passage.isPassage(view.key))?Math.hypot(...view.cam.slice(0,3))-.1:Infinity
+ const near=(view.key.startsWith('door-')||isGate(view.key)||passage.isPassage(view.key))?Math.hypot(...view.cam.slice(0,3))-.1:Infinity
  const night=view.key.endsWith('-night')
  const lamp=views.find(v=>v.key==='pole-lamp').cam
  const center=vec(lamp[7],10.327,lamp[3])
@@ -67,7 +67,7 @@ function render(objects,view,out,base="dist/"){
  const delta=center.clone().sub(vec(x,h,z))
  const cp=[W/2+delta.dot(ex)*scale,H/2-delta.dot(ey)*scale]
  for(let {p,colors,uv,tx,idx,d:props} of objects){
-  const glass=props.lamp==='lampGlass',bulb=props.lamp==='lampBulb'
+  const glass=props.lamp==='lampGlass'||props.opacity<1,bulb=props.lamp==='lampBulb'
   if(night){
    const tint=new Float32Array(colors)
    for(let n=0;n<p.length;n+=3){
@@ -110,8 +110,8 @@ function render(objects,view,out,base="dist/"){
     let o=Y*W+X,z0=f*a[A+2]+g*a[B+2]+t*a[C+2]
     if(z0>near||z0<depth[o])continue
     if(glass){
-     const alpha=bitmap[o*4+3]/255,next=alpha*.88+.12
-     for(let q=0;q<3;q++)bitmap[o*4+q]=Math.min(255,(bitmap[o*4+q]*alpha*.88+255*.12*colors[A+q])/next)
+     const opacity=props.opacity??.12,alpha=bitmap[o*4+3]/255,next=alpha*(1-opacity)+opacity
+     for(let q=0;q<3;q++)bitmap[o*4+q]=Math.min(255,(bitmap[o*4+q]*alpha*(1-opacity)+255*opacity*colors[A+q])/next)
      bitmap[o*4+3]=Math.round(next*255)
      continue
     }

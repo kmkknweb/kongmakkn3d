@@ -1,6 +1,7 @@
 const room=key=>key==='store1'?'S1':key==='store2'?'S2':''
 const active=key=>key==='stores'||!!room(key)
 function visible({part,detail},id,selected){
+ if(detail.startsWith('door-'))return false
  if(selected)return part===selected&&!detail.startsWith('plan-')
  if(!id)return !detail.startsWith('shell-')
  return part.startsWith(id)

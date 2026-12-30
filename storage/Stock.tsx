@@ -42,7 +42,7 @@ function Unlock({fallback,onError}:{fallback:boolean,onError:()=>void}){
   const pass=e.currentTarget.elements.namedItem('access') as HTMLInputElement
   setBusy(true);setNotice('')
   try{
-   const response=await fetch('./stock-579.bin')
+   const response=await fetch('./stock-580.bin')
    if(!response.ok)throw Error()
    const {data,racks}=await openPack(pass.value,await response.arrayBuffer())
    if(!pass.isConnected)return
@@ -80,6 +80,7 @@ export function StockBar({view,go,fallback,onError}:{view:string,go:(s:string)=>
    {selected?<button onClick={()=>pick(null)}>‹ กลับผัง</button>:
     <select aria-label="เลือกห้อง" value={view} onChange={e=>go(e.target.value)}>
      <option value="stores">ผังรวม</option><option value="store1">S1</option><option value="store2">S2</option>
+     {!fallback&&id&&<option value={'door-'+id.toLowerCase()}>ดูประตู</option>}
     </select>}
    {id&&<select aria-label="เลือกชั้นวาง" value={selected?.id||''} onChange={e=>pick(pack.racks.find(r=>r.id===e.target.value)||null)}>
     <option value="">ทุกชั้น</option>

@@ -126,3 +126,15 @@ main.stock #world,main.stock #still,.stockCells{top:55px}
 .stockCells button{background:#fff;border:1px solid var(--rim);border-bottom:4px solid #d7701e}
 .stockCells [aria-pressed=true]{background:#ffda70}
 @media(max-width:375px){.stockBar button,.stockBar select{padding-inline:4px}.stockBar{gap:2px}}
+
+.allDoors section{border-top:1px solid var(--rim);padding-top:8px}
+.doorLine,.doorQuick{display:flex;align-items:center;gap:5px}
+.doorLine{margin:5px 0;font-size:14px}
+.doorLine span{flex:1}
+.doorLine button,.doorQuick button{padding:5px 9px;min-height:40px;font-size:14px;background:#edf3ef;color:var(--jade);border-radius:10px}
+.doorLine button[aria-pressed=true],.doorQuick button[aria-pressed=true]{background:var(--jade);color:white}
+.doorQuick{background:#fffefa;border:1px solid var(--rim);padding:4px;border-radius:15px;width:max-content;margin:0 auto 4px}
+@media(max-width:385px){.doorLine button{font-size:13px;padding-inline:5px}}
+@media(max-height:520px){.doorQuick{position:absolute;bottom:66px;right:5px;z-index:3}}
+
+@media(max-width:370px){.doorQuick{gap:3px}.doorQuick button{font-size:13px;padding-inline:5px}}

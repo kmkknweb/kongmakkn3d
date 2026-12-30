@@ -3,7 +3,7 @@ const {box,drum,layer,save,surface,art}=require('../pavilion/studio.cjs')
 const {stones}=require('../pavilion/paint.cjs')
 const {rooms,racks}=require('./layout.cjs')
 const out=process.env.STORE_BUILD
-if(!out||!out.startsWith('/tmp/'))throw Error('Set STORE_BUILD to a private temporary directory')
+if(!out||!/^\/(tmp|dev\/shm)\//.test(out))throw Error('Set STORE_BUILD to a private temporary directory')
 const q=Math.PI/2,base=.561,blue='114573',dark='0a2d49',orange='ed6c1b',edge='b54914',steel='b8c7c7'
 const pieces={}
 function place(shape,id,x,z,angle=0){
@@ -97,17 +97,7 @@ function room(id,{left,right,door:[a,d],center}){
  wall((left+a)/2,7.958,a-left,.076,.39)
  wall((right+d)/2,7.958,right-d,.076,.39)
  place('shell-'+id,id,0,0)
- layer('door-'+id)
- const double=id==='S2',L=(d-a)/(double?2:1)-.035
- for(const side of double?[-1,1]:[1]){
-  const x=side===1?d-.023:a+.023
-  b(x,1.04,7.912-L/2,.045,2.065,L,'936641')
-  for(let s of [-1,1]){
-   b(x+s*.024,1.065,7.912-L/2,.007,1.8,L-.154,'af8159')
-   b(x+s*.055,1,8.095-L,.037,.025,.143,steel)
-  }
- }
- place('door-'+id,id,0,0)
+
 }
 function pallet(){
  layer('pallet')

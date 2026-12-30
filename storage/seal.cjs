@@ -20,6 +20,6 @@ async function seal(){
  const packed=Buffer.concat([salt,iv,new Uint8Array(enc)])
  const test=await openPack(pass,packed)
  for(const [name,b] of Object.entries(files))require('node:assert')(b.equals(Buffer.from(test.data[name])))
- fs.writeFileSync('dist/stock-579.bin',packed)
+ fs.writeFileSync('dist/stock-580.bin',packed)
 }
 seal()

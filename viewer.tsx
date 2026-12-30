@@ -7,7 +7,8 @@ import * as tiju from './tiju/scene.cjs'
 import {placement,shared,visible} from './ceremony/scene.cjs'
 import {groups,views} from './views.json'
 import Photos from './Photos'
-import {GateBar,useGateMotion,toggleGate} from './Gates'
+import {GateBar,DoorShortcuts,RoomDoors,useGateMotion,hitDoor} from './Gates'
+import {swing,trimEast,washMotion,goldMotion} from './doors/model.cjs'
 import {useState} from 'react'
 
 import React,{Suspense,useLayoutEffect,useMemo,useRef} from 'react'
@@ -20,7 +21,7 @@ import {create} from 'zustand'
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
-const isSide=(key:string)=>storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
+const isSide=(key:string)=>key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
  const key=views[index].key
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
@@ -43,7 +44,7 @@ function preset(index:number){
 function anchor(){
  return Math.max(0,views.findIndex(view=>view.key===location.hash.slice(1)))
 }
-const useView=create(()=>({...preset(anchor()),revision:0,closed:false}))
+const useView=create(()=>({...preset(anchor()),revision:0}))
 function layerOf(data:T.Object3D['userData']):Layer|null{
  if(data.zone==='roof')return 'roof'
  if(data.ceiling)return 'ceiling'
@@ -67,6 +68,7 @@ const poleDay=(key:string)=>key.replace(/-night$/,'')
 const lampView=views.find(v=>v.key==='pole-lamp')!
 const lampPosition:[number,number,number]=[lampView.cam[7],10.327,lampView.cam[3]]
 const stockRoot=createRoot(el('stock'))
+const quickRoot=createRoot(el('quickDoors'))
 function goStore(key:string){choose(views.findIndex(v=>v.key===key))}
 function update(){
  const state=useView.getState()
@@ -76,6 +78,7 @@ function update(){
  const {pack,selected,slot}=useStock.getState()
  const stock=storage.active(key)
  el('world').parentElement!.classList.toggle('stock',stock)
+ quickRoot.render(!failed&&ready&&!selected&&(!stock||!!pack)?<DoorShortcuts view={key} go={goStore}/>:null)
  stockRoot.render(<StockBar view={key} go={goStore} fallback={failed} onError={fail}/>)
  el('poleLight').hidden=!['pole-top','pole-lamp','heaven-pole'].includes(poleDay(key))
  el('timeOfDay').setAttribute('aria-checked',String(night))
@@ -98,6 +101,7 @@ function update(){
  key==='stores'?'แตะห้องเพื่อดูชั้นวาง · ซ้าย S1 ขวา S2':
  stock?views[index].name+' · แตะชั้นวางเพื่อดูรหัส':
  failed?'อุปกรณ์นี้แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
+ key.startsWith('door-')?views[index].name+' · แตะบานประตูเพื่อเปิดหรือปิด':
  key==='restrooms'&&!state.roof?'แตะห้องน้ำในผังเพื่อดูภายใน':
  wash.active(key)?views[index].name+' · เลือกห้องได้ในรายละเอียด':
  index===tijuIndex?'ศาลาตี่จู้เอี๊ยะ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
@@ -168,7 +172,7 @@ function fail(){
  update()
 }
 function Menu(){
- const {index,closed}=useView()
+ const {index}=useView()
  const [query,setQuery]=useState('')
  const term=query.trim().toLocaleLowerCase('th')
  const matches=Object.entries(groups).map(([name,ids])=>({
@@ -177,14 +181,15 @@ function Menu(){
  return <>
   <input type="search" aria-label="ค้นหามุมมอง" placeholder="ค้นหามุมมอง" value={query} onChange={e=>setQuery(e.target.value)}/>
   <div className="scroll" key={term}>
-   {!matches.length&&<p>ไม่พบมุมมอง ลองใช้คำอื่น</p>}
+   {(!term||'เปิดและปิดประตู'.includes(term))&&<details><summary>เปิดและปิดประตู</summary>
+    {failed?<p>การเปิดปิดประตูต้องใช้มุมมอง 3 มิติ</p>:<GateBar/>}
+   </details>}
+   {!matches.length&&!'เปิดและปิดประตู'.includes(term)&&<p>ไม่พบมุมมอง ลองใช้คำอื่น</p>}
    {matches.map(({name,ids})=><details key={name} open={!!term||ids.includes(index)}>
     <summary>{name}<span>{ids.length}</span></summary>
     <div className="items">{ids.map(i=><button type="button" key={i} aria-pressed={index===i} onClick={()=>{setQuery('');choose(i)}}>{views[i].name}</button>)}</div>
    </details>)}
-   {!term&&<><details><summary>เปิดและปิดประตู</summary>
-    <GateBar/><button className="slide" onClick={()=>useView.setState({closed:!closed})}>{closed?'เปิด':'ปิด'}ประตูห้องประชุม</button>
-   </details>
+   {!term&&<>
    <details><summary>ภาพอ้างอิงองค์เทพ</summary><Photos visible={true}/><a href="backs-416.webp" target="_blank" rel="noopener">ดูแบบจำลองด้านหลังทั้งห้าองค์ ↗</a></details></>}
   </div>
  </>
@@ -237,7 +242,9 @@ function PassageDoors(){
  return <primitive object={scene}/>
 }
 function GoldGate(){
- const {scene}=useGLTF('./gate09.glb?v=576')
+ const {scene:raw}=useGLTF('./gate09.glb?v=576')
+ const scene=useMemo(()=>goldMotion(raw.clone(true)),[raw])
+ useGateMotion(scene)
  const key=useView(s=>views[s.index].key)
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
@@ -248,7 +255,7 @@ function GoldGate(){
   })
   invalidate()
  },[scene,key,invalidate])
- return <primitive object={scene}/>
+ return <primitive object={scene} onClick={hitDoor}/>
 }
 function Grounds({courtyard}:{courtyard:boolean}){
  const {scene}=useGLTF('./grounds.glb?v=577')
@@ -270,7 +277,9 @@ function WestCover(){
  return <primitive object={scene} visible={roof}/>
 }
 function Washrooms({view}:{view:string}){
- const {scene}=useGLTF('./washrooms.glb?v=578')
+ const {scene:raw}=useGLTF('./washrooms.glb?v=578')
+ const scene=useMemo(()=>washMotion(raw.clone(true)),[raw])
+ useGateMotion(scene)
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
   scene.traverse((m:any)=>{
@@ -280,23 +289,26 @@ function Washrooms({view}:{view:string}){
   })
   invalidate()
  },[scene,view,invalidate])
- return <primitive object={scene} onClick={view==='restrooms'?e=>{
+ return <primitive object={scene} onClick={e=>{
+  if(hitDoor(e)||view!=='restrooms')return
   if(e.delta>=6||!e.object.visible)return
   const room=e.object.userData.part
   if(!wash.focus(room))return
   e.stopPropagation()
   choose(views.findIndex(v=>v.key===room))
- }:undefined}/>
+ }}/>
 }
 function Hall(){
  const {scene,parser}=useGLTF('./shrine.glb?v=577')
- const {roof,ceiling,beams,index,closed}=useView()
+ const {roof,ceiling,beams,index}=useView()
  const invalidate=useThree(s=>s.invalidate)
  const model=useMemo(()=>{
   const copy=scene.clone(true)
   // Find the original passage walls before adding outline children.
   scene.children.forEach((child,i)=>{
-   if(wash.replaced(parser.associations.get(child)?.nodes))copy.children[i].userData.oldPassage=true
+   const n=parser.associations.get(child)?.nodes
+   if(wash.replaced(n))copy.children[i].userData.oldPassage=true
+   if(n===354)trimEast(copy.children[i])
   })
   const edges=new T.LineBasicMaterial({color:0x385350,opacity:.26,transparent:true})
   const roofEdges=new T.LineBasicMaterial({color:0x405054,opacity:.15,transparent:true})
@@ -314,7 +326,11 @@ function Hall(){
      m.geometry.computeBoundingSphere()
     }
    }
-   if(d.closeOffset)d.openZ=m.position.z
+   if(d.gate){
+    const [x,z]=d.pivot
+    m.geometry=m.geometry.clone().translate(-x,0,-z)
+    swing(m,'g'+d.gate+'.'+(d.swing===1?0:1),x,z,0,d.swing*Math.PI/2)
+   }
    if(d.ritual||d.relief||d.finish||d.tileRuns||d.ornament)return
    const isRoof=d.zone==='roof'
    m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges))
@@ -327,7 +343,7 @@ function Hall(){
   const flags={roof,ceiling,beams}
   model.traverse(item=>{
    const data=item.userData
-   if(data.oldPassage){item.visible=false;return}
+   if(data.oldPassage||data.closeOffset){item.visible=false;return}
    const layer=layerOf(data)
    if(layer)item.visible=flags[layer]
    else if((item as T.Mesh).isMesh)item.visible=true
@@ -335,12 +351,12 @@ function Hall(){
    if(index===18&&(data.lintel||data.trim))item.visible=false
    if(index>=37&&index<=39&&data.foreTable)item.visible=false
    if((index===35||index===36)&&!layer&&(item as T.Mesh).isMesh)item.visible=data.paintedPost===index+5
-   if(data.closeOffset)item.position.z=data.openZ+(closed?data.closeOffset:0)
+
   })
   invalidate()
- },[model,roof,ceiling,beams,index,closed,invalidate])
+ },[model,roof,ceiling,beams,index,invalidate])
  return <primitive object={model} onClick={e=>{
-  if(e.delta<6&&e.object.visible&&e.object.userData.gate){e.stopPropagation();toggleGate(e.object.userData.gate)}
+  hitDoor(e)
  }}/>
 }
 function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
@@ -379,6 +395,7 @@ function Model(){
  },[courtyard,hall,ceremony,earth,section])
  return <>{courtyard&&<Courtyard/>}
    {hall&&(!section||storeSection)&&<Fittings view={roof&&!selected?'building':view} go={goStore}/>}
+  {hall&&(!section||storeSection&&!selected)&&<RoomDoors only={storeSection?storage.room(view).toLowerCase():''}/>}
   {hall&&!storeSection&&<Washrooms view={roof?'building':view}/>}
   {!section&&(hall||shared(view))&&<Grounds courtyard={courtyard}/>}
   {!section&&hall&&<><Hall/><PassageDoors/><GoldGate/><WestCover/></>}
