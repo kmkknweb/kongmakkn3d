@@ -56,7 +56,7 @@ function path(points,r,c,N=8,steps=3){
 }
 // Each mural is mapped by its four survey corners in a 400 by 300 reference frame.
 // Pad islands for mobile mip maps. Source photos never ship with the viewer.
-async function art(list,extra,dimension=2048,quality=94){
+async function art(list,extra,dimension=2048,quality=94,cachedSheet=null){
  size=dimension
  let pixels=Buffer.alloc(size*size*3,100),shelves=[],bottom=6
  for(let [key,id,w,h,quad] of list.sort((a,b)=>b[3]-a[3])){
@@ -66,6 +66,8 @@ async function art(list,extra,dimension=2048,quality=94){
   const {x,y}=shelf
   if(y+h+6>size)throw Error('atlas overflow '+key)
   atlas[key]=[x,y,w,h]
+  shelf.x+=w+12
+  if(cachedSheet)continue
   let {data,info}=await (id==null?sharp(extra[key]):sharp(process.env.PICTURES+'/'+id+'.jpg')).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true})
   let [ax,ay,bx,by,cx,cy,dx,dy]=quad||[0,0,400,0,400,300,0,300]
   let a=bx-cx,b=dx-cx,l=ax-bx+cx-dx,d=by-cy,e=dy-cy,m=ay-by+cy-dy
@@ -77,9 +79,8 @@ async function art(list,extra,dimension=2048,quality=94){
    let dest=3*((y+j)*size+x+i),src=3*(row*info.width+col)
    for(let v=0;v<3;v++)pixels[dest+v]=data[src+v]
   }
-  shelf.x+=w+12
  }
- sheet=await sharp(pixels,{raw:{width:size,height:size,channels:3}}).jpeg({quality,chromaSubsampling:'4:4:4'}).toBuffer()
+ sheet=cachedSheet||await sharp(pixels,{raw:{width:size,height:size,channels:3}}).jpeg({quality,chromaSubsampling:'4:4:4'}).toBuffer()
  if(size!==2048)return
  lanternPaper=await require('./lanterns.cjs')()
  atlas.parents=[0,0,1024,1024]

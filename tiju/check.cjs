@@ -27,7 +27,7 @@ async function verify(){
   triangles+=m.geometry.index.count/3
  })
  const ids=groups['ศาลาตี่จู้เอี๊ยะ · 06']
- assert.equal(new Set(ids).size,10)
+ assert.equal(new Set(ids).size,12)
  for(const name of ['base','left','right','back','altar','offerings','posts','beams','roof','ceiling','lintel'])assert(parts.has(name))
  for(const i of ids){
   const v=views[i],{width,height}=await sharp('dist/'+v.photo).metadata()

@@ -255,7 +255,7 @@ function Hall(){
  }}/>
 }
 function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
- const {scene}=useGLTF(earth?'./tiju.glb?v=57':'./ceremony.glb?v=562')
+ const {scene}=useGLTF(earth?'./tiju.glb?v=573':'./ceremony.glb?v=562')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{

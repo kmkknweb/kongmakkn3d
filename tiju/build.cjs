@@ -39,7 +39,15 @@ async function survey(){
  ['tablet',20,325,131,[156,61,239,61,238,78,157,78]],
  ['crestBack',16,1220,284,[79,146,379,142,385,200,76,203]]
  ]
- await art(list.map(([name,index,...rest])=>[name,'courtref0_'+index,...rest]),{},4096)
+ // For geometry-only revisions reuse the same survey JPEG at original quality.
+ let cached=null
+ if(process.env.REUSE_TIJU){
+  const b=require('fs').readFileSync(process.env.REUSE_TIJU)
+  const n=b.readUInt32LE(12),d=JSON.parse(b.toString('utf8',20,20+n))
+  const {byteOffset,byteLength}=d.bufferViews[d.images[0].bufferView]
+  cached=b.subarray(n+28+byteOffset,n+28+byteOffset+byteLength)
+ }
+ await art(list.map(([name,index,...rest])=>[name,'courtref0_'+index,...rest]),{},4096,94,cached)
 }
 function walls(){
  layer('base')
@@ -74,6 +82,28 @@ function walls(){
  // Cut around the gold couplet at the bottom right of the photograph.
  surface((u,v)=>[-1.09+2.18*u,2.243-.415*v,-1.176],'crestBack',40,1,
   (u,v)=>[u,v*(1-.148*Math.min(1,Math.max(0,(u-.805)*32)))],true)
+}
+function returns(){
+ // Protect the unphotographed faces with a plain red finish. Return the
+ // existing stepped edging at the corners without copying painted figures.
+ layer('back')
+ for(let s of S){
+  box([s*1.22,1.199,-1.306],[.128,2.28,.029],red)
+  box([s*1.138,1.21,-1.307],[.021,2.13,.012],pine)
+  box([s*1.121,1.21,-1.308],[.009,2.114,.013],gold)
+  box([0,1.21+s*1.059,-1.307],[2.28,.021,.012],pine)
+  box([0,1.21+s*1.043,-1.308],[2.24,.009,.013],gold)
+ }
+ box([0,.096,-1.318],[2.565,.076,.018],'8e3e32')
+ layer('left')
+ for(let s of S)for(let [w,c,d] of [[.024,pine,0],[.011,gold,.019]]){
+  box([-1.282,1.21,-.679+s*(.547-d)],[.008,2.144-2*d,w],c)
+  box([-1.282,1.21+s*(1.065-d),-.679],[.008,w,1.1-2*d],c)
+ }
+ box([-1.283,.096,-.68],[.014,.076,1.215],'8e3e32')
+ layer('right')
+ for(let z of [-1.291,-.04])box([1.285,1.206,z],[.014,2.29,.016],blue)
+ for(let y of [.066,2.336])box([1.285,y,-.666],[.015,.014,1.265],pine)
 }
 function columns(){
  layer('posts')
@@ -124,6 +154,10 @@ function beams(){
  box([0,2.356,-1.19],[2.325,.173,.154],red)
  face(0,2.356,-1.111,2.3,.172,'lintel')
  layer('beams')
+ for(let x of [-.66,.66]){
+  rim([x,2.902,0],.019,.004,'9a3823',[0,0,0],16)
+  box([x,2.913,0],[.027,.024,.022],ruby)
+ }
  drum([0,2.975,0],.071,.071,2.396,red,[0,0,PI/2])
  lamps()
  layer('ceiling')
@@ -137,6 +171,13 @@ function roof(){
   const P=(x,t,d=0)=>[x,pitch(t)+d,s*1.487*t]
   for(let d of [0,-.058])surface((u,v)=>P(3.09*(u-.5),v,d),d?ivory:'bd7743',1,20,undefined,d? s<0:s>0)
   box([0,2.444,1.485*s],[3.1,.144,.041],red)
+  // Close both hip returns and the soffit edge.
+  for(let end of S){
+   surface((u,v)=>P(end*1.546,u,-.064*v),ivory,20,1,undefined,s===end)
+   const cheek=(u,v)=>[end*(1.309+.226*u),2.425+.12*v,s*1.469]
+   surface(cheek,'scroll',6,2)
+   for(let j=0;j<3;j++)box([end*1.419,2.506+j*.024,s*1.475],[.263,.024,.061],[blue,gold,ivory][j])
+  }
   // Twelve tile rolls with pointed relief aprons between them.
   for(let i=0;i<12;i++){
    let x=(i-5.5)*.275
@@ -170,10 +211,18 @@ function roof(){
     path(seq(20,q=>rail(q,dx,dy)),r,c,9,1)
    }
    surface((u,v)=>rail(u,.09,.048-.086*v),'scroll',20,2)
+   // Solid end cheeks behind the colour bands. The old steps were floating.
    for(let [j,c] of [blue,ivory,jade,ivory,red,pine].entries()){
     let z=1.33-.105*j
-    box([s*1.392,pitch(z/1.502)+.1+j*.027,t*z],[.182,.078,.145],c)
+    const h=pitch(z/1.502)+.1+j*.027
+    box([s*1.392,h-.041-j*.012,t*z],[.18,.1+.024*j,.144],blue)
+    box([s*1.392,h,t*z],[.188,.078,.145],c)
+    const outside=t*(z+.073)
+    for(let e of S)box([s*1.392,h+e*.024,outside],[.159,.007,.004],j%2?pine:ivory)
+    for(let e of S)box([s*1.392+.078*e,h,outside],[.007,.054,.004],j%2?pine:ivory)
    }
+   surface((u,v)=>[s*(1.03+.36*u),3.053+.147*u*u+.118*(1-v),t*(.085+.662*u)],'scroll',16,3)
+   for(let j=0;j<3;j++)path(seq(15,u=>[s*(1.03+.36*u),3.086+.143*u*u+j*.019,t*(.085+.662*u)]),.009,[blue,ivory,pine][j],6,1)
    box([s*1.392,3.022,t*.769],[.125,.26,.092],ivory)
    for(let j=0;j<3;j++)orb([s*1.392,3.02+j*.047,t*.821],[.021,.021,.01],gold)
   }
@@ -235,6 +284,12 @@ function detail(contour,x,y,z,scale=.00178,depth=.027,step=3){
  carving({loops:[pts],width:720,height:960,paint:'carved',lip:.003,depth:()=>depth,bevel:16,uvInset:2,step,
   project:(u,v,d)=>[x+(u-cx)*scale,y+(cy-v)*scale,z+d]})
 }
+// Atlas region 'carved' is the full 720 × 960 altar survey (07:23:49).
+// Only the surfaces belonging to each piece are sampled here.
+function cut(x,y,z,w,h,l,t,r,b){
+ surface((u,v)=>[x+(u-.5)*w,y+(.5-v)*h,z],'carved',1,1,
+  (u,v)=>[(l+u*(r-l))/720,(t+v*(b-t))/960],true)
+}
 function altar(){
  layer('altar')
  const stone='dfccb1'
@@ -269,11 +324,27 @@ function altar(){
   box([s*.346,.465,-.445],[.244,.047,.084],gold)
   detail(s<0?'115 625 119 598 142 590 161 556 179 560 205 549 203 567 185 584 212 607 242 612 259 629 256 640 170 640 161 620':'468 638 485 603 504 612 530 579 507 558 534 557 552 562 575 554 587 581 609 594 608 624 585 616 550 637',s*.341,.551,-.442,.00156,.019)
   detail(s<0?'215 289 241 264 275 270 289 290 278 314 297 341 288 391 299 421 289 453 300 495 284 538 260 565 213 575 212 548 233 520 226 491 241 450 224 410 235 380 216 334 234 311':'426 290 454 265 478 273 499 298 481 315 500 343 482 383 494 430 482 450 495 491 483 511 503 548 494 563 436 567 426 533 424 489 438 451 423 403 439 383 419 352 439 313',s*.196,.772,-.579,.00191,.04)
+  // Two small guardian figures on plinths and the pair of stone cups.
+  box([s*.116,.462,-.717],[.053,.036,.096],'c69944')
+  detail(s<0?'296 505 304 491 315 502 314 521 319 531 314 559 292 564 287 541 294 525':'402 514 413 499 423 506 430 520 424 535 428 558 400 563 397 543 402 531',s*.116,.532,-.705,.00184,.016,2)
+  lathe([s*.367,.443,-.523],[[0,0],[0,.04],[.013,.048],[.062,.036],[.102,.048],[.117,.058],[.13,.055],[.13,.042],[.114,.038],[.09,.022],[.09,0]],'ebdec8',22)
+  // Gilded ends of the three tiered roofs.
+  for(let j=0;j<3;j++){
+   const top=1.093+j*.102,edge=s*(.517-j*.111),q=-.642-j*.041
+   detail(s<0?'41 251 49 241 57 256 66 238 72 253 85 250 84 274 75 285 53 285':'627 247 639 253 646 237 657 247 673 236 666 269 651 281 632 281',edge,top+.018,q,.00139,.013,3)
+   for(let d of [-1,1])path([[edge,top,q],[edge+s*.035,top+.019,q+d*.016],[edge+s*.045,top+.053,q+d*.024]],[.009,.013,.001],gold,6,2)
+   path([[edge,top,q],[edge-s*.04,top+.013,q-.157],[edge-s*.095,top+.08,q-.237]],.008,light)
+  }
   const a=s*.46
   path([[a,1.044,-.618],[a,.931,-.618]],.003,gold)
   drum([a,.944,-.618],.032,.032,.079,ruby,[],6)
   for(let j=0;j<6;j++)drum([a+.031*sin(j*T/6),.944,-.618+.031*cos(j*T/6)],.003,.003,.08,gold,[],5)
   for(let j of S)drum([a,.944+j*.041,-.618],.04,.04,.011,gold,[],6)
+  cut(a,.943,-.584,.035,.06,...(s<0?[94,326,114,360]:[604,327,625,363]))
+  for(let t of S){
+   orb([a+t*.031,.892,-.611],[.005,.009,.005],gold)
+   path([[a+t*.031,.916,-.611],[a+t*.031,.886,-.611]],.002,light)
+  }
   orb([a,.879,-.618],[.01,.012,.01],pine)
   drum([a,.838,-.618],.004,.011,.067,red)
  }
@@ -286,9 +357,14 @@ function altar(){
    box([x,y-.002,(z-1.11)/2],[.058,.027,z+1.11],'c9b49d')
    path([[x,y+.053,-1.112],[x,y+.018,z-.134],[x,y+.014,z]],.025,'e8d6bf',10,2)
    orb([x,y+.01,z],[.025,.025,.009],ivory)
-   if(i<n)orb([x+.0285,y-.011,z-.008],[.024,.021,.01],gold)
+   if(i<n){
+    const a=x+.0285
+    surface((u,v)=>[a+(u-.5)*.051*(1-.74*v),y-.005-.031*v,z+.003+.004*sin(PI*u)],'deb054',4,2,undefined,true)
+    for(let k=-1;k<=1;k++)path([[a+k*.015,y-.009,z+.008],[a+k*.004,y-.032,z+.007]],.0017,light,4,1)
+   }
   }
  }
+ box([0,1.194,-.626],[.267,.104,.102],'a17b3e')
  face(0,1.194,-.574,.251,.093,'tablet')
  detail('253 272 286 264 301 268 318 258 343 262 384 262 420 257 457 271 464 299 434 343 274 342 270 310',0,1.003,-.545,.00174,.019)
  detail('158 102 182 81 198 50 216 44 259 52 237 32 279 45 299 30 319 44 354 30 390 43 413 28 450 46 476 32 462 56 502 45 527 59 533 86 553 100 524 134 505 145 206 145 176 131',0,1.412,-.819,.00186,.035,2)
@@ -315,6 +391,9 @@ function offerings(){
  lathe([0,.215,z],[[0,0],[0,.077],[.019,.084],[.051,.109],[.092,.127],[.123,.126],[.126,.113],[.093,.1],[.093,0]],'c68b34')
  for(let [y,r] of [[.324,.126],[.233,.084]])rim([0,y,z],r,.006,gold)
  drum([0,.327,z],.117,.115,.008,'b7aba2')
+ // Keep the ash bed and the red sticks visible inside the brass rim.
+ surface((u,v)=>[.127*sin(2.38*(u-.5)),.307-.062*v,z+.127*cos(2.38*(u-.5))-.014*v**2],
+  'carved',24,4,(u,v)=>[(309+123*u)/720,(767+33*v)/960],true)
  for(let j=0;j<25;j++){
   let x=.076*sin(j*9),q=z+.062*cos(5*j)
   path([[x,.33,q],[x*1.1,.356+.082*(j%6)/5,q+.009]],.0022,j%3?red:'6a4e38',5,1)
@@ -326,12 +405,19 @@ function offerings(){
    path([[s*(.072+.081*k),.479+.088*k,z],[s*(.091+.085*k),.51+.086*k,z],[s*(.11+.105*k),.577+.034*k,z]],.0012,pine,4,2)
   }
   for(let [i,c] of ['195c52','998340','184073'].entries())orb([s*.154,.582,z+i*.006],[.032-i*.008,.052-i*.013,.009],c,[0,0,-s*.52])
-  surface((u,v)=>[s*(.033+.064*(u-.5)*(1-v)+.058*(1-v)),.483-.112*v,z+.023+.008*sin(9*u)],light,12,1)
+  // Brocade tapers from the pair of peacock feathers into the ash.
+  const flag=(u,v)=>[s*(.036+.073*(u-.5)*v+.048*(1-v)),.486-.109*v,z+.019+.006*sin(7*u)]
+  surface(flag,'carved',12,5,(u,v)=>[(s<0?304+38*v-(u-.5)*42*v:419-29*v+(u-.5)*43*v)/720,(621+68*v)/960],s>0)
+  for(let u of [0,1])path(seq(8,v=>flag(u,v)),.002,light,5,1)
+  for(let j=0;j<6;j++){
+   let [x,y,q]=flag((j+.5)/6,1)
+   path([[x,y,q],[x+.003*sin(j),y-.022,q]],.0014,j%2?red:gold,4,1)
+  }
  }
 }
 async function build(){
  await survey()
- walls();columns();beams();roof();altar();offerings()
- save('dist/tiju.glb','M5.7')
+ walls();returns();columns();beams();roof();altar();offerings()
+ save('dist/tiju.glb','M5.7.3')
 }
 build()
