@@ -2,7 +2,7 @@
 const sharp=require('sharp'),T=require('three'),fs=require('fs'),{views}=require('../views.json')
 const base='dist/',vec=(...p)=>new T.Vector3(...p)
 const gate09=require('../gate09/scene.cjs')
-const isGate=key=>key.startsWith('gate09')
+const isGate=key=>key.startsWith('gate09')||key.startsWith('east')
 const passage=require('../passage/scene.cjs')
 const tiju=require('../tiju/scene.cjs')
 const ceremony=require('../ceremony/scene.cjs')
@@ -76,6 +76,7 @@ function render(objects,view,out){
    colors=tint
   }
   let part=props.part,key=view.key
+  if(part==='court-extension'&&!ceremony.shared(key))continue
   if(!gate09.visible(key,part))continue
   if(key.startsWith('tiju')&&!tiju.visible(key,part))continue
   if(part==='lintel'&&!(view.mask&1))continue
@@ -140,10 +141,10 @@ async function main(){
  let pavilion,hall,local,world,shrine06
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
-  if(isGate(key)||key==='interior'||key==='building'||key==='plan'||passage.isPassage(key)){
-   hall??=[...await read('shrine'),...await read('passage'),...await read('west'),...await read('gate09')]
+  if(isGate(key)||key==='interior'||key==='building'||key==='top'||key==='plan'||passage.isPassage(key)){
+   hall??=[...await read('shrine'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
    if(key==='interior'){
-    for(const mask of [7,3,2,1,0])await render(hall,{...view,mask},'hall'+mask+'-574.webp')
+    for(const mask of [7,3,2,1,0])await render(hall,{...view,mask},'hall'+mask+'-577.webp')
    }else await render(hall,view,view.photo)
    console.log(key)
    continue
@@ -160,9 +161,9 @@ async function main(){
    await render(local,view,view.photo)
   }else if(ceremony.shared(key)){
    world??=[...await read('ceremony',true),...await read('tiju',true)]
-   if(key==='court'){await render([...world,...pavilion],view,view.photo);continue}
-   hall??=[...await read('shrine'),...await read('passage'),...await read('west'),...await read('gate09')]
-   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},mask===7?view.photo:'exterior-'+mask+'-574.webp')
+   if(key==='court'){await render([...world,...pavilion,...await read('grounds')],view,view.photo);continue}
+   hall??=[...await read('shrine'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
+   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},mask===7?view.photo:'exterior-'+mask+'-577.webp')
    else await render([...hall,...pavilion,...world],view,view.photo)
   }else await render(pavilion,view,view.photo)
   console.log(key)

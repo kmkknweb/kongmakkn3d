@@ -119,7 +119,7 @@ async function verify(){
    if(views.findIndex(v=>v.key===key)>=108)assert(cam[5]*z<w&&cam[6]*z<h)
   }
  }
- for(let n of [0,1,2,3,7])assert(fs.existsSync('dist/exterior-'+n+'-54.webp'))
+ for(let n of [0,1,2,3,7])for(let prefix of ['exterior-','hall'])assert(fs.existsSync('dist/'+prefix+n+'-577.webp'))
  console.log({layers,total,bounds,views:views.length})
 }
 verify()

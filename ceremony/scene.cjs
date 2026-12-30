@@ -1,5 +1,5 @@
 const placement=[-.7,0,39.72]
-const shared=key=>['exterior','street','site','court','west-cover','west-eave'].includes(key)
+const shared=key=>['exterior','street','site','court','west-cover','west-eave','rear-yard'].includes(key)
 function visible(key,part){
  if(key==='ceremony-ceiling')return !['base','store','back','posts','east','west'].includes(part)
  if(key==='ceremony-inside')return !['posts','store'].includes(part)

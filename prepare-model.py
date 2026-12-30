@@ -124,6 +124,8 @@ for ref in d['accessors']+d['images']:
  ref['bufferView']=mapping[ref['bufferView']]
 d['bufferViews']=views
 d['buffers'][0]['byteLength']=len(binary)
+from grounds import match_finishes
+match_finishes(d)
 a=json.dumps(d,separators=(',',':')).encode()
 a+=b' '*(-len(a)%4)
 out=struct.pack('<4sIII4s',b'glTF',2,28+len(a)+len(binary),len(a),b'JSON')+a+struct.pack('<I4s',len(binary),b'BIN\0')+binary
