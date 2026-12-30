@@ -244,9 +244,8 @@ function roof(){
   }
   for(let t of S){
    for(let offset of [0,.077,.113]){
-    path(Array.from({length:15},(_,j)=>[s*2.46,ridge(j*2.6/14)+offset+.17*(j/14)**8,t*j*2.6/14]),offset===0?.063:.029,offset===0?jade:offset<.09?gold:red,7,2)
+    path(Array.from({length:15},(_,j)=>[s*2.46,ridge(j*2.43/14)+offset+.086*(j/14)**8,t*j*2.43/14]),offset===0?.063:.029,offset===0?jade:offset<.09?gold:red,7,2)
    }
-   plume(s*2.18,3.73,t*2.58,s,.87)
   }
   for(let n=0;n<2;n++)surface((u,v)=>{
    let z=(.5-(u+n)*.5)*5.23*s
@@ -254,7 +253,9 @@ function roof(){
   },'scroll',20,1,undefined,true)
   for(let n=0;n<24;n++){
    let z=(n-11.5)*.22, y=3.614+.253*(abs(z)/2.62)**5
-   path([[s*2.37,y+.086,z],[s*2.52,y+.014,z],[s*2.667,y+.044,z]],.063,'da853d',8,2)
+   // Tuck the last barrel below the terminal leaf on both ends.
+   const end=n===0||n===23
+   path([[s*(end?2.512:2.37),y+(end?-.045:.086),z],[s*(end?2.59:2.52),y+.014,z],[s*2.667,y+.044,z]],.063,'da853d',8,2)
    drum([s*2.671,y+.044,z],.083,.083,.052,'efaa5c',[0,0,half],14)
   }
   // Close the void between the ridge cap and the two tile beds.
@@ -483,7 +484,7 @@ function mast(){
 }
 async function build(){
  await require('./paint.cjs')()
- court();posts();beams();underside();roof();crown();furnishings();mast()
+ court();posts();beams();underside();roof();require("./corners.cjs")();crown();furnishings();mast()
  save('dist/pavilion.glb')
 }
 build()

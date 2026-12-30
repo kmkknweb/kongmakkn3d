@@ -127,7 +127,7 @@ function Menu(){
 createRoot(el('menu')).render(<Menu/>)
 
 function Courtyard(){
- const {scene}=useGLTF('./pavilion.glb?v=542')
+ const {scene}=useGLTF('./pavilion.glb?v=543')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
@@ -140,6 +140,7 @@ function Courtyard(){
    o.castShadow=part!=='court'&&part!=='base'
    o.visible=part==='roof'?roof:part==='ceiling'?ceiling:part==='beams'?beams:true
    if(['gable','gable-left','gable-right','shrine-side','crest','paint','altar-table','incense-table'].includes(view)&&part==='mast')o.visible=false
+   if(view.startsWith('corner-')&&part==='mast')o.visible=false
    if(view==='paint'&&['mast','columns','offerings','base','court'].includes(part))o.visible=false
    if(view.startsWith('pole-')&&part!=='mast'&&part!=='court')o.visible=false
    if(view==='heaven-pole'&&part!=='mast'&&part!=='court')o.visible=false

@@ -58,6 +58,20 @@ async function verify(){
   }
   assert(center)
  }
+ const corners=scene.children.filter(m=>m.userData.corner)
+ assert.equal(corners.length,4)
+ assert.equal(new Set(corners.map(m=>m.geometry)).size,1)
+ for(const s of [-1,1])for(const t of [-1,1]){
+  const m=corners.find(o=>o.scale.x===s&&o.scale.z===t)
+  assert(m&&m.userData.part==='roof')
+  const view=views.find(v=>v.key===m.userData.corner)
+  assert(view&&view.mask&4)
+  const bb=new T.Box3().setFromObject(m),mid=bb.getCenter(new T.Vector3())
+  assert(mid.x*s>2&&mid.z*t>2)
+  assert(Math.abs(view.cam[7]-14.5-mid.x)<.1&&Math.abs(view.cam[3]-46.096-mid.z)<.1)
+  assert(view.cam[2]*t>0)
+  assert(bb.min.y<3.57&&bb.max.y>4.42)
+ }
  const bounds=new T.Box3().setFromObject(scene)
  assert.equal(bounds.min.x,-14.5);assert.equal(bounds.max.x,14.5)
  assert.equal(bounds.min.z,-16);assert.equal(bounds.max.z,8)

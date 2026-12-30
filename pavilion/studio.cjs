@@ -17,7 +17,8 @@ function add(g,paint,at=[0,0,0],rot=[0,0,0]){
  for(let j=0;j<a.position.count;j++){
   p.push(a.position.getX(j)+at[0],a.position.getY(j)+at[1],a.position.getZ(j)+at[2])
   for(let k=0;k<3;k++)n.push(Math.round(a.normal.array[3*j+k]*127))
-  c.push(...co)
+  if(a.glaze){const k=a.glaze.getX(j);c.push(...co.map(channel=>Math.round(channel*k)))}
+  else c.push(...co)
   if(tex){
    let [x,y,w,h]=tex
    u.push(Math.round((x+.6+(w-1.2)*a.uv.getX(j))*65535/2048),Math.round((y+.6+(h-1.2)*a.uv.getY(j))*65535/(lamp?1024:2048)))
@@ -30,16 +31,18 @@ function orb(p,d,c,r,N=12,M=8){add(new T.SphereGeometry(1,N,M).scale(...d),c,p,r
 function drum(p,rt,rb,h,c,r,N=32){add(new T.CylinderGeometry(rt,rb,h,N),c,p,r)}
 function lathe(p,profile,c,N=40){add(new T.LatheGeometry(profile.map(([y,r])=>new T.Vector2(r,y)),N),c,p)}
 function rim(p,R,r,c,rot=[PI/2,0,0],N=36){add(new T.TorusGeometry(R,r,6,N),c,p,rot)}
-function surface(fn,c,U=1,W=1,uv=(u,v)=>[u,v],reverse=false){
- let points=[],coords=[],indices=[]
+function surface(fn,c,U=1,W=1,uv=(u,v)=>[u,v],reverse=false,shade){
+ let points=[],coords=[],indices=[],tones=[]
  for(let j=0;j<=W;j++)for(let k=0;k<=U;k++){
   let u=k/U,v=j/W,a=points.length/3,b=a+U+1
+  if(shade)tones.push(shade(u,v))
   points.push(...fn(u,v));coords.push(...uv(u,v))
   if(j<W&&k<U)indices.push(...(reverse?[a,b,a+1,b,b+1,a+1]:[a,a+1,b,b,a+1,b+1]))
  }
  let g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
  g.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
+ if(shade)g.setAttribute("glaze",new T.Float32BufferAttribute(tones,1))
  g.setIndex(indices);add(g,c)
 }
 function path(points,r,c,N=8,steps=3){
@@ -83,7 +86,7 @@ async function art(list,extra){
 }
 function save(target){
  let blocks=[],bytes=0
- let d={asset:{version:'2.0',generator:'Khomjiw M5.4.2'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
+ let d={asset:{version:'2.0',generator:'Khomjiw M5.4.3'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],buffers:[],bufferViews:[],accessors:[],images:[],textures:[{source:0}],materials:[0,1].map(i=>({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.04,roughnessFactor:.73,...(i?{baseColorTexture:{index:0}}:{})}}))}
  function view(b){
   let id=d.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:b.length})-1
   let padding=(4-b.length%4)%4;blocks.push(b,Buffer.alloc(padding));bytes+=b.length+padding;return id
@@ -101,6 +104,7 @@ function save(target){
  d.images.push({mimeType:'image/jpeg',bufferView:view(lanternPaper)})
  d.textures.push({source:1})
  d.materials.push({doubleSided:true,pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:.92,baseColorTexture:{index:1}}})
+ d.materials.push({doubleSided:true,pbrMetallicRoughness:{metallicFactor:.03,roughnessFactor:.31}})
  for(let [name,{p,n,c,u,i,part}] of parts){
   // 4-byte aligned packed vertex records per glTF specification
   let colors=new Uint8Array(c.length/3*4),nn=[]
@@ -108,8 +112,14 @@ function save(target){
   let attributes={POSITION:data(p,Float32Array,5126,'VEC3',3,false,true),NORMAL:data(nn,Float32Array,5126,'VEC3',3),COLOR_0:data(colors,Uint8Array,5121,'VEC4',4,true)}
   if(u.length)attributes.TEXCOORD_0=data(u,Uint16Array,5123,'VEC2',2,true)
   let small=p.length/3<65536
-  let mesh=d.meshes.push({name,primitives:[{attributes,indices:data(i,small?Uint16Array:Uint32Array,small?5123:5125,'SCALAR',1),material:name.endsWith('_lantern')?2:u.length?1:0}]})-1
-  d.scenes[0].nodes.push(d.nodes.push({mesh,name,extras:{part}})-1)
+  let mesh=d.meshes.push({name,primitives:[{attributes,indices:data(i,small?Uint16Array:Uint32Array,small?5123:5125,'SCALAR',1),material:name==='roof_corner'?3:name.endsWith('_lantern')?2:u.length?1:0}]})-1
+  if(name==='roof_corner'){
+   // Share the geometry and its material, including on mobile.
+   for(const s of [-1,1])for(const t of [-1,1]){
+    const id='corner-'+(t>0?'gate':'hall')+'-'+(s>0?'right':'left')
+    d.scenes[0].nodes.push(d.nodes.push({mesh,name:id,scale:[s,1,t],extras:{part:'roof',corner:id}})-1)
+   }
+  }else d.scenes[0].nodes.push(d.nodes.push({mesh,name,extras:{part}})-1)
   console.log(name, i.length/3)
  }
  d.buffers=[{byteLength:bytes}]
