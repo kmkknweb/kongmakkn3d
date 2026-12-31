@@ -1,16 +1,16 @@
 // Metres in A-05, +Z towards the street. The two portals share a baseline,
 // with a separate track along the oblique north edge of the open shed.
 const T=require('three')
-const {swing,pose}=require('../doors/model.cjs')
+const {swing,pose,defaults}=require('../doors/model.cjs')
 const {left,right,boundary}=require('./frontage.cjs')
 const {outline}=require('./east.cjs')
 const {fence,rear}=require('../west/roof.cjs')
 const {sin,cos,PI,hypot}=Math
-const art='fence-art-603.webp'
+const art='fence-art-604.webp'
 const slope=Math.atan2(right[1]-left[1],right[0]-left[0])
 const scale=1/cos(slope)
 const gates=[
- {x:14.5,w:6,side:1.65,pier:.57,id:'shrineGate',small:'shrineWicket'},
+ {x:14.5,w:6,side:1.94,pier:.60,id:'shrineGate',small:'shrineWicket'},
  {x:33.1,w:4.89,side:1.28,pier:.52,id:'khruGate',small:'khruWicket',thai:true}
 ]
 const [a,b,c]=outline
@@ -32,7 +32,7 @@ function batch(){
   if(!colors.has(color))colors.set(color,new T.Color(color).toArray())
   for(let i=0;i<verts.length;i++){
    p.push(...verts[i]);c.push(...colors.get(color))
-   uv.push(...(tex?tex[i]:[.245,.926]))
+   uv.push(...(tex?tex[i]:[.39,.615]))
    if(i>=2)idx.push(start,start+i-1,start+i)
   }
  }
@@ -44,10 +44,10 @@ function batch(){
   poly(color,[b,f,g,c]);poly(color,[d0,c,g,h0]);poly(color,[e,f,b,a])
  }
  function panel(x,y,z,w,h,key,flip=false){
-  const [u,v,W,H]=key<0?[0,384,760,470]:key>7?[0,(key-8)*192,1536,184]:[768+key%2*384,384+Math.floor(key/2)*158,380,154]
+  const [u,v,W,H]=Array.isArray(key)?key:key<0?[0,384,760,470]:key>7?[0,(key-8)*192,1536,184]:[768+key%2*384,384+Math.floor(key/2)*158,380,154]
   let l=(u+2)/1536,r=(u+W-2)/1536
   if(flip)[l,r]=[r,l]
-  const t=(v+2)/1024,b=(v+H-2)/1024
+  const t=(v+2)/1536,b=(v+H-2)/1536
   for(const s of [-1,1]){
    const X=x+s*w/2,L=x-s*w/2,Y=y+h/2,B=y-h/2
    poly(0xffffff,[[L,B,s*z],[X,B,s*z],[X,Y,s*z],[L,Y,s*z]],[[l,b],[r,b],[r,t],[l,t]])
@@ -67,6 +67,17 @@ function batch(){
  function leaf(x,y,z,w,h,color){
   poly(color,[[x-w,y,z],[x,y-h,z],[x+w,y,z],[x,y+h,z]])
  }
+ // Indexed rings for curved ceramic figures. Share the normals at seams.
+ function surface(n,m,point,color){
+  const start=p.length/3
+  if(!colors.has(color))colors.set(color,new T.Color(color).toArray())
+  for(let j=0;j<=m;j++)for(let i=0;i<n;i++){
+   p.push(...point(j,i*2*PI/n));c.push(...colors.get(color));uv.push(.39,.615)
+   if(j===m)continue
+   const a=start+j*n+i,b=start+j*n+(i+1)%n
+   idx.push(a,b,a+n,a+n,b,b+n)
+  }
+ }
  function finish(parent,name,metal=false){
   const g=new T.BufferGeometry()
   for(const [key,data,n] of [['position',p,3],['color',c,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(data,n))
@@ -76,7 +87,7 @@ function batch(){
   parent.add(m)
   return m
  }
- return {poly,box,panel,band,ring,disk,leaf,finish}
+ return {poly,box,panel,band,ring,disk,leaf,surface,finish}
 }
 // Twin serpentine dragons, each tied to its own leaf at the centre seam.
 function dragon(B,s,origin,y,k,z,paint){
@@ -142,6 +153,17 @@ function lattice(B,x,y,w,h,frame=true){
 function opening(parent,id,i,hinge,dir,w,h,twin){
  const g=new T.Group(),B=batch(),x=dir*w/2
  lattice(B,x,.074+h/2,w-.032,h)
+ if(id.startsWith('shrine')){
+  for(const sign of [-1,1]){
+   const y=.074+h/2+sign*.173
+   B.box(x,y,0,w-.12,.024,.046,gold)
+   for(let i=1;i<=Math.floor((w-.11)/.135);i++){
+    const u=x-w/2+.055+(i-.5)*.135
+    B.ring(u,y,.002,.064,.016,gold,10)
+    B.leaf(u,y+sign*.065,.005,.036,.063,lemon)
+   }
+  }
+ }
  for(const side of [-1,1]){
   const u=dir*(w-.172)
   B.box(u,1.05,side*.092,.036,.32,.037,lemon)
@@ -155,6 +177,17 @@ function opening(parent,id,i,hinge,dir,w,h,twin){
    B.disk(dir*(w-.012),h+.57,0,.112,red)
    B.box(dir*(w-.063),h+.231,0,.043,.328,.04,gold)
   }
+ }else if(id==='shrineWicket'){
+  // Gilded, pierced fan and flower finial follow the hinged frame.
+  for(let j=-5;j<=5;j++){
+   const u=x+j*.15,y=h+.15+.46*Math.exp(-j*j*.15)
+   B.band(u,h+.08,u,y,0,.027,gold)
+   B.ring(u,y,0,.084,.024,gold,12)
+   B.leaf(u,y,0,.03,.048,lemon)
+   for(let v=h+.184;v<y-.058;v+=.116)B.ring(u,v,.003,.064,.017,gold,10)
+  }
+  for(let i=0;i<8;i++)B.disk(x+.076*Math.cos(i*PI/4),h+.75+.076*Math.sin(i*PI/4),0,.04,gold,7)
+  B.disk(x,h+.75,.01,.052,lemon)
  }else{
   for(let j=-4;j<=4;j++)B.leaf(x+j*w*.09,h+.064,0,.072,.246-.025*Math.abs(j),gold)
  }
@@ -163,7 +196,7 @@ function opening(parent,id,i,hinge,dir,w,h,twin){
  const hit=new T.Mesh(new T.PlaneGeometry(w-.02,h),new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}))
  hit.name='pick';hit.position.set(x,h/2+.074,0);g.add(hit)
  parent.add(swing(g,id+'.'+i,hinge,0,0,dir*PI/2))
- pose(g,0)
+ pose(g,defaults[id+'.'+i])
 }
 function seal(B,x,y,z){
  const r=.435
@@ -189,83 +222,6 @@ function fenceBays(B,a,b){
   lattice(B,m,1.574,w-.215,1.18)
   for(const s of [-1,1])seal(B,m,1.575,s*.065)
  }
-}
-// Curved porcelain ridges and alternating glazed half-rounds.
-function canopy(B,x,h,w,d,rise,high){
- const {box,poly,band,leaf,disk}=B
- const curve=u=>Math.pow(Math.abs(2*u-1),5)*(high?.58:.24)
- const P=(u,v,s)=>[x+(u-.5)*(w-v*.52),h+curve(u)+rise*(.68*v+.32*v*v),s*d*.5*(1-v)]
- const n=Math.round(w/.14)
- for(const s of [1,-1]){
-  for(let i=0;i<n;i++){
-   const u=i/n,t=(i+1)/n
-   for(let j=0;j<5;j++){
-    const v=j/5,l=(j+1)/5
-    poly((j+i)%3===1?green:0x11604e,[P(u,v,s),P(t,v,s),P(t,l,s),P(u,l,s)])
-    const A=P(u,v,s),D=P(u,(j+1)/5,s)
-    const rib=(a,dx)=>[a[0]+dx,a[1]+.042,a[2]]
-    for(const f of [-1,1])poly(f===1?jade:0x389b70,[A,rib(A,f*.035),rib(D,f*.035),D])
-   }
-   const a=P(u,0,s),b=P(t,0,s)
-   poly(red,[a,b,[b[0],b[1]-.17,b[2]],[a[0],a[1]-.17,a[2]]])
-   disk(a[0],a[1],a[2]+s*.012,.057,jade,8)
-   disk(a[0],a[1],a[2]+s*.019,.026,gold,6)
-   const c=P(u,1,s),e=P(t,1,s)
-   band(c[0],c[1]+.066,e[0],e[1]+.066,0,.155,blue)
-   band(c[0],c[1]+.115,e[0],e[1]+.115,.01,.055,lemon)
-  }
-  const l=x+s*(w/2-.26)
-  for(const v of [-1,1]){
-   for(let j=0;j<5;j++){
-    const a=P(s>0?1:0,j/5,v),b=P(s>0?1:0,(j+1)/5,v)
-    poly(red,[a,b,[b[0],h-.05,b[2]],[a[0],h-.05,a[2]]])
-    poly(gold,[a,b,[b[0],b[1]+.074,b[2]],[a[0],a[1]+.074,a[2]]])
-   }
-  }
-  const base=h+rise+curve(1)
-  band(l-s*.42,base-.02,l+s*.12,base+.23,0,.1,jade)
-  leaf(l+s*.106,base+.247,0,.082,.20,red)
-  if(high)dragon(B,s,x,base-.29,1.19,.045,0xe3a13b)
- }
- if(high){
-  const y=h+rise+.91
-  disk(x,y,0,.238,gold);disk(x,y,.01,.185,red)
-  for(let i=0;i<7;i++)leaf(x+.32*cos(i*PI/6),y+.32*sin(i*PI/6),0,.066,.132,red)
- }
- box(x,h-.163,0,w-.56,.185,d-.175,ox)
- box(x,h-.27,0,w-.75,.071,d-.286,jade)
- box(x,h-.314,0,w-.85,.036,d-.36,gold)
-}
-function chinese(B,g){
- const {box,panel,band,leaf}=B
- box(0,5.02,0,7,.99,.515,peach)
- box(0,5.085,0,6.56,.87,.554,ox)
- panel(0,5.09,.28,6.42,.765,8)
- box(0,4.365,0,6.54,.48,.44,ochre)
- panel(0,4.373,.228,5.989,.393,6)
- for(const s of [-1,1]){
-  const x=s*3.285
-  box(x,5.28,0,.795,.276,.846,ox)
-  box(x,5.088,0,.694,.123,.71,jade)
-  for(const f of [-1,1]){
-   band(s*2.35,4.19,s*3.07,3.604,f*.078,.18,ox)
-   for(let j=0;j<5;j++)leaf(s*(2.45+j*.119),4.128-j*.087,f*.108,.066,.125,gold)
-   for(let i=0;i<9;i++)leaf(x,1.794+i*.235,f*.326,.085,.096,red)
-  }
-  box(x,2.784,0,.406,2.342,.632,cream)
-  panel(x,.845,.321,.44,1.438,7)
-  const u=s*(3+g.pier+g.side/2)
-  box(u,3.17,0,2.12,.67,.473,peach)
-  panel(u,3.115,.244,1.63,.397,s<0?1:3)
-  canopy(B,u,3.76,2.875,1.55,.71,false)
-  const m=s*(3+g.pier*2+g.side+1.373)
-  box(m,1.554,0,2.8,3.108,.358,peach)
-  box(m,1.426,0,2.561,2.452,.395,green)
-  box(m,1.426,0,2.436,2.343,.423,ivory)
-  panel(m,1.426,.221,2.32,2.178,-1,s>0)
-  canopy(B,m,3.174,3.13,1.11,.449,false)
- }
- canopy(B,0,5.824,8.368,2.725,1.356,true)
 }
 function thaiGable(B,x,y,w,h,d){
  const {box,poly,band,leaf,disk}=B
@@ -319,15 +275,15 @@ function portal(root,g){
  group.position.set(g.x,0,boundary(g.x));group.rotation.y=-slope;group.name=id;root.add(group)
  for(const s of [-1,1]){
   const x=w/2+pier/2,X=x+side+pier
-  for(const [u,h] of [[x,t?5.12:5.52],[X,3.47]]){
-   B.box(s*u,h/2,0,pier,h,t?.762:.602,t?ivory:peach)
-   for(const [v,d,l,c] of [[.121,.241,.15,t?cream:0x945453],[.267,.07,.19,t?gold:peach],[h-.33,.145,.126,gold],[h-.094,.154,.204,ox]])
+  if(t)for(const [u,h] of [[x,5.12],[X,3.47]]){
+   B.box(s*u,h/2,0,pier,h,.762,ivory)
+   for(const [v,d,l,c] of [[.121,.241,.15,cream],[.267,.07,.19,gold],[h-.33,.145,.126,gold],[h-.094,.154,.204,ox]])
     B.box(s*u,v,0,pier+l,d,.793+l,c)
   }
   opening(group,id,s===-1?0:1,s*(w/2-.04),-s,w/2-.04,t?2.358:2.726,!t)
-  opening(group,small,s===-1?0:1,s*(X-pier/2-.044),-s,side-.086,2.28,false)
+  opening(group,small,s===-1?0:1,s*(X-pier/2-.044),-s,side-.086,t?2.28:1.97,false)
  }
- if(t)thai(B,g);else chinese(B,g)
+ if(t)thai(B,g);else require('./paifang.cjs')(B,g)
  B.finish(group,'masonry')
 }
 function build(){

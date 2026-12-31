@@ -40,3 +40,29 @@ for(const [i,view] of views.entries()){
  }
 }
 console.log('Checked rotation, tilt, panning and reset for',views.length,'presets')
+
+// Verify the actual eye-level projection as well as the extent of the
+// orthographic fallback. The outer murals can extend beyond these bounds.
+const street=views.find(v=>v.key==='fence-main').cam
+const radius=Math.hypot(...street.slice(0,3))
+const gate=require('./grounds/gates.cjs').build().getObjectByName('shrineGate')
+for(const aspect of [390/820,1,16/9]){
+ const fov=360/Math.PI*Math.atan(Math.max(street[5]/aspect,street[6])/(2*radius))
+ const lens=new T.PerspectiveCamera(fov,aspect,.06,240)
+ const controls=new CameraControls(lens)
+ controls.maxDistance=radius
+ placeOrbit(controls,street,false)
+ controls.update(.016)
+ lens.updateMatrixWorld()
+ assert(Math.abs(lens.position.y-1.6)<eps)
+ for(const x of [-6.14,0,6.14])for(const y of [0,7,9.89]){
+  const p=gate.localToWorld(new T.Vector3(x,y,0)).project(lens)
+  assert(Math.max(Math.abs(p.x),Math.abs(p.y))<1,'gate framing '+aspect)
+ }
+ controls.rotate(1,2,false)
+ controls.truck(0,-100,false)
+ controls.dolly(-50,false)
+ controls.update(.016)
+ assert(lens.position.y>=1.6-eps)
+}
+console.log('Street-level gate framing, zoom limit and eye height OK')

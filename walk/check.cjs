@@ -85,6 +85,8 @@ async function run(){
  const {pose}=require('../doors/model.cjs')
  for(const [place,name,limit] of [['outside','shrineGate',65.11],['khruout','khruGate',68.76],['rearout','rearGate',-5.65]]){
   const door=perimeter.getObjectByName(name)
+  door.traverse(m=>{if(m.userData.motion)pose(m,0)})
+  perimeter.updateMatrixWorld(true)
   show(place,2);await wait();tick()
   window.emit('keydown',{code:'KeyW'});tick(300)
   const z=cam.position.z

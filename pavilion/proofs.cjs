@@ -1,4 +1,4 @@
-// Orthographic stills for devices without WebGL.
+// Render fallback stills for devices without WebGL.
 const sharp=require('sharp'),T=require('three'),fs=require('fs'),{views}=require('../views.json')
 const base='dist/',vec=(...p)=>new T.Vector3(...p)
 const court=require('./court.cjs')
@@ -66,6 +66,8 @@ function render(objects,view,out,base="dist/"){
  const lamp=views.find(v=>v.key==='pole-lamp').cam
  const center=vec(lamp[7],10.327,lamp[3])
  let [i,j,k,z,h,w,d,x]=view.cam
+ const perspective=view.key==='fence-main'
+ const radius=Math.hypot(i,j,k)
  let W=Math.round(2150*w/Math.max(w,d)),H=Math.round(2150*d/Math.max(w,d)),scale=W/w
  let ez=vec(i,j,k).normalize(),ex=vec().crossVectors(vec(0,1,0),ez).normalize(),ey=vec().crossVectors(ez,ex)
  let bitmap=Buffer.alloc(W*H*4),depth=new Float32Array(W*H).fill(-999)
@@ -100,11 +102,16 @@ function render(objects,view,out,base="dist/"){
   let a=new Float32Array(p.length)
   for(let n=0;n<p.length;n+=3){
    let u=p[n]-x,v=p[n+1]-h,t=p[n+2]-z
-   a[n]=(u*ex.x+t*ex.z)*scale+W/2;a[n+1]=H/2-(u*ey.x+v*ey.y+t*ey.z)*scale;a[n+2]=u*ez.x+v*ez.y+t*ez.z
+   const depthAlongView=u*ez.x+v*ez.y+t*ez.z
+   const ratio=perspective?radius/(radius-depthAlongView):1
+   a[n]=(u*ex.x+t*ex.z)*scale*ratio+W/2
+   a[n+1]=H/2-(u*ey.x+v*ey.y+t*ey.z)*scale*ratio
+   a[n+2]=perspective?ratio:depthAlongView
   }
   let tex=tx?.data,tw=tx?.info.width,th=tx?.info.height
   for(let n=0;n<idx.length;n+=3){
    let A=idx[n]*3,B=idx[n+1]*3,C=idx[n+2]*3
+   if(perspective&&Math.min(a[A+2],a[B+2],a[C+2])<=0)continue
    let ax=a[A],ay=a[A+1],bx=a[B],by=a[B+1],cx=a[C],cy=a[C+1]
    let x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),x1=Math.min(W-1,Math.max(ax,bx,cx))
    if(x0>x1)continue
@@ -117,6 +124,7 @@ function render(objects,view,out,base="dist/"){
     if(g<-.00001||t<-.00001)continue
     let o=Y*W+X,z0=f*a[A+2]+g*a[B+2]+t*a[C+2]
     if(z0>near||z0<depth[o])continue
+    if(perspective){f*=a[A+2]/z0;g*=a[B+2]/z0;t*=a[C+2]/z0}
     if(glass){
      const opacity=props.opacity??.12,alpha=bitmap[o*4+3]/255,next=alpha*(1-opacity)+opacity
      for(let q=0;q<3;q++)bitmap[o*4+q]=Math.min(255,(bitmap[o*4+q]*alpha*(1-opacity)+255*opacity*colors[A+q])/next)
@@ -209,7 +217,7 @@ async function main(){
    if(require('../grounds/east.cjs').active(key))items.push(...await require('../grounds/east-proofs.cjs').objects())
    if(require('../grounds/gates.cjs').active(key))items.push(...(fencing??=await require('../grounds/gate-proofs.cjs').objects()))
    if(key==='exterior'&&!focusedGate){
-    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-603.webp')
+    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-604.webp')
    }else await render(items,view,view.photo)
    console.log(key)
    continue
