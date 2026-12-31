@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ</title>
 <meta name="description" content="หมุนชมอาคารศาลเจ้าปึงเถ่ากงม่าขอนแก่น ศาลาฟ้าดิน ศาลาตี่จู้เอี๊ยะ และอาคารอเนกประสงค์ เลือกแสดงหลังคา เพดาน หรือคานโถงแยกกัน">
-<meta name="version" content="M6.0.8">
+<meta name="version" content="M6.0.9">
 <meta property="og:locale" content="th_TH"><meta property="og:type" content="website">
 <meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ">
 <meta property="og:url" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/">
@@ -27,6 +27,64 @@ header{border-bottom:1px solid #a7874d55}
 #menu .scroll>.quality{order:100}
 #menu .scroll>details[data-building="common"]{order:90}
 @media(max-width:425px){nav button{font-size:clamp(11px,3vw,13px)}}
+</style>
+<style>
+/* Presentation refresh: existing controls and viewer behavior remain intact. */
+body:not(.afterDark){background:#f4f0e8}
+header{background:#fffdf8;box-shadow:0 2px 12px #49351c12;border-bottom:2px solid #b89a60;padding-block:12px;z-index:6}
+header h1{color:#791e2b;letter-spacing:-.025em}
+header img{object-fit:contain}
+#details{background:#791e2b;color:white;border-color:#791e2b;border-radius:10px}
+#details[aria-expanded=true]{background:#54131e}
+main{background:radial-gradient(ellipse at 50% 45%,#fffefa 0%,#eee9df 100%)}
+footer{background:#fffdf8;border-top:1px solid #d9cbb4;padding-top:8px;box-shadow:0 -3px 18px #49351c0a}
+nav{border-radius:13px;box-shadow:none;background:#f7f3eb;border-color:#e2d8c8;padding:5px;gap:4px}
+nav button{border-radius:9px;color:#5c493c;gap:6px}
+nav button[aria-pressed=true]{background:#791e2b;color:white}
+nav button[role=switch]{background:#fffdf8;border:1px solid #e5dccc}
+nav button[role=switch][aria-checked=true]{color:#791e2b}
+nav #roof{margin-left:5px}
+#tools{background:#fffdf8;border-radius:12px;box-shadow:none;border-color:#ded1bc;padding:3px;gap:2px}
+#tools button{border-radius:8px}
+#tools #walk{background:#791e2b}
+#tools #sitePlan[aria-pressed=true]{background:#f2e2bf;color:#6a341d}
+#hint{color:#796b5a;font-size:12px}
+#panel{background:#fffdf8;border-color:#d5c19c;box-shadow:0 12px 40px #36251c26;padding:14px}
+.panel-head{border-bottom:1px solid #e6dac5;padding-bottom:9px;margin-bottom:10px}
+.panel-head h2{color:#791e2b}
+#buildingPicker{background:#f8f3e9;border-color:#c9b48e;min-height:44px}
+#menu input{border-color:#d8cbb7}
+#menu summary{color:#594331;padding:11px 5px}
+#menu .items button{background:#f5efe4;border:1px solid #e9dfcf}
+#menu .items button[aria-pressed=true]{background:#791e2b;color:white}
+#daylight{border-radius:12px;border-color:#d9c9ac}
+.afterDark header,.afterDark footer{background:#101c30;border-color:#40516b}
+.afterDark header h1{color:#fff3d9}
+.afterDark #details{background:#273952;color:#fff3d9;border-color:#52617a}
+.afterDark nav button[role=switch]{background:#22334b;border-color:#40516b;color:#dbe5f4}
+.afterDark nav button[role=switch][aria-checked=true]{color:#ffda94}
+.afterDark #hint{color:#c3cedc}
+.afterDark #tools #walk{background:#ffda94;color:#35240b}
+@media(max-width:810px){
+header{padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+footer{padding:5px 6px calc(7px + env(safe-area-inset-bottom))}
+nav{gap:2px;padding:3px}
+nav button{gap:4px;padding:5px 0;min-height:49px}
+nav #roof{margin-left:2px}
+#tools{margin-bottom:4px}
+#hint{margin-bottom:5px}
+#panel{padding:10px}
+}
+@media(max-width:380px){nav button{font-size:10px}nav i{width:30px}nav [aria-checked=true] i:before{left:13px}}
+@media(max-height:520px){
+header{padding:4px 12px}
+footer{padding:3px 6px max(4px,env(safe-area-inset-bottom))}
+nav button{min-height:36px;padding:3px 4px}
+#tools{margin-bottom:0}
+#panel{padding:6px 10px}
+.panel-head{padding-bottom:3px;margin-bottom:4px}
+#buildingPicker{min-height:34px;padding:4px 8px}
+}
 </style>
 </head>
 <body>
