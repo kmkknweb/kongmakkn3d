@@ -1,0 +1,68 @@
+const {gunzipSync}=require('three/addons/libs/fflate.module.js')
+const {data,w,h,x0,z0,scale}=require('./terrain.json')
+const places={
+ entry:['ทางเข้าลาน',14.5,60,0,.105],
+ west:['ศาลาแปดเหลี่ยม 1',2.2,54.9,-90,.16],
+ kiln:['เตาเผา',7.4,58,-103,.23],
+ east:['ศาลาแปดเหลี่ยม 2',17,59,90,.16],
+ pavilion:['ศาลาฟ้าดิน',14.5,55.2,0,.15],
+ ceremony:['อาคารอเนกประสงค์',6,39.7,-90,.12],
+ tiju:['ศาลาตี่จู้เอี๊ยะ',-4.52,31,0,.11],
+ front:['หน้าศาลเจ้า',14.5,38,0,.16],
+ hall:['ในโถงศาลเจ้า',14.5,23,0,.04],
+ passage:['ทางเดินด้านข้าง',6.15,24.8,0,0],
+ dining:['ห้องอาหาร',13.895,7.45,0,-.21],
+ sink:['ซิงก์และตู้แช่',13.58,2.12,0,-.31],
+ stores:['หน้าห้องพัสดุ',6.5,9.27,-90,0],
+ s1:['ห้องพัสดุ 1',1.4,7.2,0,-.08],
+ s2:['ห้องพัสดุ 2',9.35,7.3,-46,-.11],
+ wc:['ทางเข้าห้องน้ำ',23.84,9.2,0,0]
+}
+function nearby(key){
+ if(key.startsWith('oct-'))return key.split('-')[1]
+ if(key.startsWith('kiln'))return 'kiln'
+ if(key.startsWith('ceremony')||key.startsWith('tiju'))return key.split('-')[0]
+ if(key==='dining-sink')return 'sink'
+ if(key==='dining'||key==='door-dining')return 'dining'
+ if(key==='store1'||key==='store2')return 's'+key.slice(-1)
+ if(key==='stores'||key.startsWith('door-'))return 'stores'
+ if(key==='restrooms'||key.startsWith('wc-'))return 'wc'
+ if(key.startsWith('passage-'))return 'passage'
+ if(['exterior','site','entrance','street','floor-plan'].includes(key))return 'entry'
+ if(['front','dragon','doors','floor-steps','building'].includes(key)||key.startsWith('lion'))return 'front'
+ if(['pavilion','court'].includes(key)||/^(pole-|heaven-|censers|gable|corner-)/.test(key))return 'pavilion'
+ return 'hall'
+}
+let cells
+function height(x,z){
+ cells??=gunzipSync(Uint8Array.from(atob(data),c=>c.charCodeAt(0)))
+ const u=Math.floor((x-x0)*scale),v=Math.floor((z-z0)*scale)
+ const n=u<0||u>=w||v<0||v>=h?0:cells[u+v*w]
+ return !n||n===255?NaN:(n-1)*.01
+}
+function start(name){
+ const [,x,z,angle,pitch]=places[name]
+ return {x,z,yaw:angle*Math.PI/180,pitch,eye:1.6+height(x,z)}
+}
+const rim=Array.from({length:12},(_,i)=>[.18*Math.cos(i*Math.PI/6),.18*Math.sin(i*Math.PI/6)])
+function clear(x,z,from){
+ const y=height(x,z)
+ if(!Number.isFinite(y)||Math.abs(y-from)>.29)return false
+ for(const [u,v] of rim)if(!Number.isFinite(height(x+u,z+v)))return false
+ return true
+}
+function advance(p,strafe,forward,dt,blocked=()=>false){
+ const s=Math.sin(p.yaw),c=Math.cos(p.yaw)
+ const travel=dt*2.05/Math.max(1,Math.hypot(strafe,forward))
+ const count=Math.max(1,Math.ceil(travel/.04)),step=travel/count
+ const dx=(c*strafe+s*forward)*step,dz=(s*strafe-c*forward)*step
+ for(let i=0;i<count;i++){
+  if(dx&&clear(p.x+dx,p.z,height(p.x,p.z))&&!blocked(p.x+dx,p.z))p.x+=dx
+  if(dz&&clear(p.x,p.z+dz,height(p.x,p.z))&&!blocked(p.x,p.z+dz))p.z+=dz
+ }
+ const target=1.6+height(p.x,p.z)
+ p.eye+=(target-p.eye)*(1-Math.exp(-dt*15))
+ if(Math.abs(p.eye-target)<.001)p.eye=target
+ return p.eye!==target
+}
+module.exports={places,nearby,start,height,clear,advance}

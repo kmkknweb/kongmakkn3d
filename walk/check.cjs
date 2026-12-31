@@ -1,0 +1,70 @@
+const assert=require('node:assert/strict'),fs=require('fs'),React=require('react'),T=require('three')
+const {createRoot,extend}=require('@react-three/fiber')
+const {start,advance,clear,places}=require('./path.cjs')
+for(const key in places){
+ const p=start(key)
+ assert(clear(p.x,p.z,p.eye-1.6),key)
+}
+function go(k,sec){
+ const p=start(k)
+ for(let j=0;j<sec*60;j++)advance(p,0,1,1/60)
+ return p
+}
+assert(go('entry',7).z>51.4)
+assert(go('front',6).eye>2.14)
+assert(go('west',4).eye>2.2)
+assert(go('dining',3).z<1.5)
+const food=require('./dining.cjs')
+assert.equal(food.cooler[0]-food.sink[1],1)
+assert.equal(food.build().userData.obstacles.length,8)
+const obj=class extends EventTarget{
+ setPointerCapture(){}
+ clientWidth=390;clientHeight=600;style={};hidden=true
+ getBoundingClientRect(){return {left:0,top:0,width:120,height:120}}
+ emit(type,opts){this.dispatchEvent(Object.assign(new Event(type),opts))}
+}
+const dom=new obj(),pad=new obj(),panel=new obj(),stick=new obj()
+const source=require('esbuild').transformSync(fs.readFileSync('walk/Walk.tsx','utf8'),{loader:'tsx',format:'cjs',jsx:'automatic'}).code
+const mod={exports:{}}
+new Function('require','module','exports',source)(require,mod,mod.exports)
+global.window=new obj()
+global.document=Object.assign(new obj(),{getElementById:id=>({pad,panel,stick})[id]})
+global.requestAnimationFrame=()=>0
+global.cancelAnimationFrame=()=>{}
+extend(T)
+const wait=()=>new Promise(done=>setTimeout(done,65))
+async function run(){
+ const root=createRoot(dom)
+ const gl={domElement:dom,render(){},setSize(){},setPixelRatio(){}}
+ const old=new T.OrthographicCamera()
+ await root.configure({gl,frameloop:'never',dpr:1,camera:old,size:{width:390,height:600,top:0,left:0}})
+ const show=(spot,revision=1)=>root.render(spot?React.createElement(mod.exports.Walk,{spot,revision}):null)
+ const store=show('entry')
+ await wait()
+ let time=0
+ const tick=(n=1)=>{for(let i=0;i<n;i++)store.getState().advance(time+=1/60)}
+ tick()
+ const cam=store.getState().camera
+ assert(cam.isPerspectiveCamera)
+ assert.equal(cam.position.z,60)
+ assert.equal(cam.position.y,1.6)
+ window.emit('keydown',{code:'KeyW'});tick(60)
+ assert(cam.position.z<58)
+ window.emit('keyup',{code:'KeyW'})
+ const z=cam.position.z
+ pad.emit('pointerdown',{pointerId:1,button:0,clientX:60,clientY:10})
+ dom.emit('pointerdown',{pointerId:2,button:0,clientX:120,clientY:150})
+ dom.emit('pointermove',{pointerId:2,clientX:170,clientY:200})
+ tick(30)
+ assert(cam.position.z<z&&cam.position.x>14.5&&cam.rotation.y<0&&cam.rotation.x<0)
+ pad.emit('pointercancel',{pointerId:1});dom.emit('pointerup',{pointerId:2})
+ const stop=cam.position.clone()
+ tick(30);assert(stop.equals(cam.position))
+ show('dining',2);await wait();tick()
+ assert.equal(cam.position.z,7.45)
+ assert(Math.abs(cam.position.y-2.15)<1e-6)
+ show(null);await wait();assert.equal(store.getState().camera,old)
+ console.log('Walk OK: '+Object.keys(places).length+' starts, terrain, keyboard, two pointers, stop, dining, restore orthographic')
+ root.unmount()
+}
+run().catch(e=>{console.error(e);process.exitCode=1})

@@ -143,3 +143,31 @@ main.stock #world,main.stock #still,.stockCells{top:55px}
 .bulkDoors button:last-child{grid-column:1/-1}
 @media(max-width:460px){.doorQuick .hinges button,.doorLine .hinges button{font-size:13px;padding-inline:6px}.hinges select{font-size:13px}.doorQuick{gap:3px}}
 #retry,.quality{min-height:40px;border-radius:12px;font-size:14px;color:var(--jade);background:#e3f0eb;margin:4px auto 8px;padding:6px 12px}
+
+/* Eye-level navigation */
+#tools #walk,#leaveWalk{width:auto;padding-inline:13px;gap:5px;color:white;background:var(--jade);font-size:15px;border-radius:12px}
+#tools #walk{margin-left:3px}
+#tools #walk:hover,#leaveWalk:hover{background:#06483f}
+.walking #tools,.walking nav{display:none}
+.walking main{background:linear-gradient(#a4d2ed,#eff5ef 54%,#d6d2c7)}
+.walking footer{display:block;padding:8px 8px calc(6px + env(safe-area-inset-bottom))}
+.walking #hint{margin:5px auto 0}
+#walkBar{display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;margin:auto}
+#walkBar select,#walkBar button{font:700 15px/1.4 Shrine,sans-serif;min-height:44px;border-radius:12px;padding:7px 12px}
+#walkBar select,#restartWalk{background:#fffefa;color:var(--jade);border:1px solid #abc9bc;min-width:0}
+#walkBar select{max-width:55vw;text-overflow:ellipsis}
+#restartWalk svg{width:20px;height:20px}
+#pad{position:absolute;bottom:clamp(15px,5vh,42px);left:max(18px,4vw,env(safe-area-inset-left));width:clamp(112px,21vmin,146px);aspect-ratio:1;display:grid;place-items:center;z-index:3;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#093a36a6;border:2px solid #ffffffe3;box-shadow:0 2px 16px #173b3150;cursor:move}
+#pad svg{position:absolute;inset:0;width:100%;stroke:white;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;fill:none;pointer-events:none}
+#stick{width:38%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:#fffefa;box-shadow:0 2px 9px #07292766}
+@media(max-width:435px){
+ #tools button{width:40px}#tools #walk{padding-inline:9px;font-size:14px}
+ #walkBar{gap:4px}#walkBar select,#walkBar button{font-size:13px;padding-inline:7px}
+ .walking #hint{font-size:11px}
+}
+@media(max-height:520px){
+ body:not(.walking) footer{flex-wrap:wrap;gap:2px}
+ .walking #hint{display:none}.walking footer{padding-block:3px}
+ #pad{width:100px;bottom:12px}
+ #walkBar select,#walkBar button{min-height:36px;font-size:13px}
+}
