@@ -180,7 +180,7 @@ async function main(){
  let pavilion,hall,local,world,shrine06,marble
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
-  if(view?.photo.endsWith('-593.webp')){
+  if(key==='entrance'||view?.photo.endsWith('-593.webp')){
    await render(await require('../entrance/proofs.cjs').objects(key),view,view.photo)
    continue
   }
@@ -205,7 +205,7 @@ async function main(){
    }
    if(require('../grounds/east.cjs').active(key))items.push(...await require('../grounds/east-proofs.cjs').objects())
    if(key==='exterior'){
-    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-601.webp')
+    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-602.webp')
    }else await render(items,view,view.photo)
    console.log(key)
    continue

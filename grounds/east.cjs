@@ -4,7 +4,8 @@ const T=require('three')
 const {mergeGeometries}=require('three/addons/utils/BufferGeometryUtils.js')
 const title='ศาลเจ้าปู่ครูเย็น'
 const centre=[44.25,23.8],warehouse=[55.15,3.05]
-const outline=[[29,-4.9143],[39.35,-7.45],[66.85,-11.5],[73.75,-15.35],[74.3,-10.35],[77.45,5.25],[51.4,46],[42.7,70.65],[37.45,69],[36.55,72.3],[33.4,71],[32.95,66.15],[29,65.15],[29,62.82]]
+const {right,join}=require('./frontage.cjs')
+const outline=[[29,-4.9143],[39.35,-7.45],[66.85,-11.5],[73.75,-15.35],[74.3,-10.35],[77.45,5.25],[51.4,46],right,join]
 const sign='khru-yen-sign-599.webp'
 const active=key=>['site','exterior','east-plan','khru-yen','east-store','rear-yard','street','door-annex'].includes(key)
 function build(){
@@ -34,7 +35,7 @@ function build(){
  for(let i=0;i<outline.length-1;i++){
   const [x,z]=outline[i],[a,b]=outline[i+1]
   face([[x,0,z],[a,0,b],[a,-.12,b],[x,-.12,z]],edge)
-  beam([x,.005,z],[a,.005,b],.075,edge)
+  if(i<outline.length-2)beam([x,.005,z],[a,.005,b],.075,edge)
  }
  const [u,v]=warehouse
  root.add(require('./khru.cjs').shrine(centre))

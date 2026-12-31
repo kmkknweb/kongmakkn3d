@@ -3,13 +3,14 @@
 const T=require('three'),atlas=require('./atlas.json')
 const {PI,sin,cos,tan,abs,pow,sqrt}=Math,turn=PI/4,half=turn/2,K=tan(half),tau=PI*2
 const centres={west:[-5.85,55.1],east:[25.02,59.05],kiln:[.87,59.49],apron:[0,0]}
-// The mouth looks towards the gate along the street fence, measured in X,Z.
-const fenceCorner=[-11.025,60.1],fenceEnd=[7,62.16]
-const kilnYaw=Math.atan2(fenceEnd[0]-fenceCorner[0],fenceEnd[1]-fenceCorner[1])
+const frontage=require('../grounds/frontage.cjs')
+// Retain the measured orientation of the kiln independent of the paving.
+const kilnYaw=Math.atan2(18.025,2.06)
 const texture='entrance-art-593.webp'
 const shared=k=>['exterior','east-plan','khru-yen','east-store','site','street','court','entrance'].includes(k)
 const focus=k=>k==='entrance'||k.startsWith('oct-')||k.startsWith('kiln')
 function visible(key,part,layers){
+ if(part==='east-walk')return key!=='entrance'&&key!=='court'
  if(key.endsWith('-sky')&&part!=='beams'&&part!=='ceiling')return false
  return layers[part]??true
 }
@@ -325,14 +326,16 @@ function build(id,fine){
  function forecourt(){
   layer('ground')
   // Match the paved edge, then follow the skew boundary by the street.
-  const pts=[[-10.424,54.096],[29,54.096],[29,62.82],[22.8,62.82],[17.5,61.5],[11.5,61.5],fenceEnd,fenceCorner]
+  const pts=[[require('../west/roof.cjs').fence(54.096),54.096],[29,54.096],frontage.join,frontage.left]
   const shape=new T.Shape(pts.map(p=>new T.Vector2(...p)))
   const floor=new T.ShapeGeometry(shape)
   const a=floor.attributes.position
   for(let j=0;j<floor.index.count;j+=3){
    const p=[0,1,2].map(i=>floor.index.getX(j+i))
-   grid(1,1,(u,v)=>{const k=p[v?2:u?1:0];return [a.getX(k),-.003,a.getY(k)]},0xd0c5ae,null,true)
+   grid(1,1,(u,v)=>{const k=p[v?2:u?1:0];return [a.getX(k),0,a.getY(k)]},0xe1d5bd,null,true)
   }
+  frontage.pave(grid,layer)
+  layer('ground')
   box(.9,.004,59.47,4.21,.014,4.305,0xd3917d)
   for(const x of [-3.65,-2.86])for(const z of [52.76,57.55])box(x,.009,z,.762,.02,.79,0xccbaa2)
  }
@@ -344,7 +347,7 @@ function build(id,fine){
   for(const [key,arr,n] of [['position',b.p,3],['color',b.c,3],['uv',b.uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(arr,n))
   g.setIndex(b.idx);g.computeVertexNormals();g.computeBoundingBox()
   const obj=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.76}))
-  obj.name=id+'-'+part;obj.userData.part=part;obj.receiveShadow=true;obj.castShadow=part!=='ground'
+  obj.name=id+'-'+part;obj.userData.part=part;obj.receiveShadow=true;obj.castShadow=part!=='ground'&&part!=='east-walk'
   group.add(obj)
  }
  group.updateMatrixWorld(true)

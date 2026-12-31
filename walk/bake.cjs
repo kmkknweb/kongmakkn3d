@@ -5,7 +5,7 @@ const {objects}=require('../entrance/proofs.cjs')
 const {location}=require('../pavilion/censers.cjs')
 const {serviceEdge,oldUtilityPanel}=require('../doors/model.cjs')
 const fs=require('node:fs'),zlib=require('node:zlib')
-const scale=20,w=1820,h=1820,x0=-12,z0=-17
+const scale=20,w=1820,h=2000,x0=-12,z0=-17
 const cells=Buffer.alloc(w*h)
 function bake({p,idx,d={}}){
  if(d.oldWall||d.gate||d.closeOffset||d.part==='goldLeaf'||d.part==='court')return
@@ -51,7 +51,7 @@ function bake({p,idx,d={}}){
  for(const name of ['grounds','shrine','passage','gate09','washrooms','pavilion','ceremony','tiju','storage']){
   for(const item of await read(name,true))bake(item)
  }
- for(const item of await objects('entrance'))bake(item)
+ for(const item of await objects('exterior'))bake(item)
  for(const m of require('../grounds/east.cjs').build().children){
   if(['base','khru'].includes(m.userData.part))bake({p:m.geometry.attributes.position.array,idx:m.geometry.index.array,d:{east:true}})
  }
