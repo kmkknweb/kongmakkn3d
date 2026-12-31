@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ</title>
 <meta name="description" content="หมุนชมอาคารศาลเจ้าปึงเถ่ากงม่าขอนแก่น ศาลาฟ้าดิน ศาลาตี่จู้เอี๊ยะ และอาคารอเนกประสงค์ เลือกแสดงหลังคา เพดาน หรือคานโถงแยกกัน">
-<meta name="version" content="M5.9.9">
+<meta name="version" content="M6.0.0">
 <meta property="og:locale" content="th_TH"><meta property="og:type" content="website">
 <meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ">
 <meta property="og:url" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/">
@@ -13,8 +13,8 @@
 <meta property="og:image:width" content="1490"><meta property="og:image:height" content="452">
 <meta name="theme-color" content="#f8f7f2">
 <link rel="icon" href="icon.svg?v=416a">
-<link rel="stylesheet" href="main.css?v=595">
-<script defer src="viewer.js?v=599"></script>
+<link rel="stylesheet" href="main.css?v=600">
+<script defer src="viewer.js?v=600"></script>
 </head>
 <body>
 <header><img src="icon.svg?v=416a" alt=""><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1>
@@ -23,7 +23,7 @@
 </header>
 <main aria-label="แบบจำลองศาลเจ้า 3 มิติ">
 <div id="world" aria-label="ลากเพื่อหมุน ใช้สองนิ้วเพื่อเลื่อนและซูม"></div>
-<div id="still"><img id="photo" src="exterior-7-599.webp" alt="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น"></div>
+<div id="still"><img id="photo" src="exterior-7-578.webp?v=597" alt="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น"></div>
 <div id="poleLight" hidden><button type="button" id="timeOfDay" role="switch" aria-checked="false" aria-label="กลางคืน"><i></i>กลางคืน</button><button type="button" id="lampZoom">ดูตะเกียง</button></div>
 <div id="pad" hidden role="group" aria-label="แป้นเดิน กดค้างหรือลากไปในทิศที่ต้องการ">
 <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M44 14 50 8 56 14M86 44 92 50 86 56M56 86 50 92 44 86M14 56 8 50 14 44"/></svg><span id="stick"></span></div>
@@ -47,6 +47,8 @@
 <button id="minus" aria-label="ซูมออก" title="ซูมออก"><svg viewBox="0 0 24 24"><path d="M4.5 12h15"/></svg></button>
 <button id="plus" aria-label="ซูมเข้า" title="ซูมเข้า"><svg viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg></button>
 <button id="reset" aria-label="คืนมุมมอง" title="คืนมุมมอง"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+<button id="sitePlan" type="button" aria-pressed="false" aria-controls="world" title="ดูผังรวมจากด้านบน">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 14h9V3m0 6h9M8 14v7m7-6h3v3h-3z"/></svg>ผังรวม</button>
 <button id="walk" type="button" aria-controls="world" title="เดินชมในระดับสายตา">
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="3.5" r="2"/><path d="m5 12 1-3 6-2 3 4 4 1m-7-5-2 7 5 3 1 5M10 14l-2 5-4 2"/></svg>เดินชม</button>
 </div>

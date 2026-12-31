@@ -1,3 +1,5 @@
+import {Detail} from './Detail'
+import {maps,tag,density} from './detail.cjs'
 import * as east from './grounds/east.cjs'
 import {placeOrbit} from './orbit.cjs'
 import * as cabinets from './walk/cabinets.cjs'
@@ -29,6 +31,7 @@ import {CameraControls} from '@react-three/drei'
 import * as T from 'three'
 import {create} from 'zustand'
 
+const siteIndex=views.findIndex(v=>v.key==='site')
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
@@ -118,13 +121,14 @@ function update(){
  el('timeOfDay').setAttribute('aria-checked',String(night))
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
  el('world').parentElement!.classList.toggle('night',night)
- el('exterior').setAttribute('aria-pressed',String(index===0||['building','site','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
+ el('sitePlan').setAttribute('aria-pressed',String(index===siteIndex))
+ el('exterior').setAttribute('aria-pressed',String(index===0||['building','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
  el('pavilion').setAttribute('aria-pressed',String(index>=first&&!entrance.focus(key)&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
  el('tiju').setAttribute('aria-pressed',String(key.startsWith('tiju')))
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
-  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-599.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
+  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
   const path=(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
@@ -206,6 +210,7 @@ for(const id of ['timeOfDay','lampZoom']){
   }
  }
 }
+el('sitePlan').onclick=()=>choose(siteIndex)
 el('exterior').onclick=()=>choose(0)
 el('interior').onclick=()=>choose(1)
 el('tiju').onclick=()=>choose(tijuIndex)
@@ -239,7 +244,7 @@ function Menu(){
  return <>
   <input type="search" aria-label="ค้นหามุมมอง" placeholder="ค้นหามุมมอง" value={query} onChange={e=>setQuery(e.target.value)}/>
   <div className="scroll" key={term}>
-   {!term&&<button className="quality" onClick={changeQuality}>{hd?'กลับไปใช้รุ่นโหลดเร็ว':'เปิดรุ่นความละเอียดสูง (ใช้ข้อมูลมาก)'}</button>}
+   {!term&&<button className="quality" onClick={changeQuality}>{hd?'กลับไปใช้ความคมชัดอัตโนมัติ':'เปิดความละเอียดสูงทั้งโมเดล (ใช้ข้อมูลมาก)'}</button>}
    {(!term||'เปิดและปิดประตู'.includes(term))&&<details><summary>เปิดและปิดประตู</summary>
     {failed?<p>การเปิดปิดประตูต้องใช้มุมมอง 3 มิติ</p>:<GateBar/>}
    </details>}
@@ -260,11 +265,12 @@ function CourtSurface({stairs}:{stairs:boolean}){
  const texture=useLoader(T.TextureLoader,hd||detailed?court.tex:'court-lite-592.webp')
  const geometry=useMemo(()=>court.build(stairs),[stairs])
  useLayoutEffect(()=>{
+  if(!hd&&!detailed)tag(texture,maps.court[0])
   texture.flipY=false
   texture.colorSpace=T.SRGBColorSpace
   texture.anisotropy=4
   texture.needsUpdate=true
- },[texture])
+ },[texture,detailed])
  return <mesh geometry={geometry} receiveShadow>
   <meshStandardMaterial map={texture} roughness={.88}/>
  </mesh>
@@ -434,17 +440,6 @@ function Hall(){
   hitDoor(e)
  }}/>
 }
-// Keep the first site visit small. Replace the common atlas in place once
-// the user visits the hall. All painted meshes share the same GLTF material.
-let hallPaint:Promise<T.Texture>|undefined
-function loadHallPaint(){
- return hallPaint??=new T.TextureLoader().loadAsync('ceremony-art-590.webp').then(map=>{
-  map.flipY=false
-  map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=8
-  return map
- }).catch(err=>{hallPaint=undefined;throw err})
-}
 function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
  const {scene:source}=useBuilding(earth?'tiju':'ceremony')
  const scene=useMemo(()=>earth?source:ceremonyDoors(source),[source,earth])
@@ -452,12 +447,6 @@ function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
-  if(!earth&&local&&!hd){
-   loadHallPaint().then(map=>{
-    scene.traverse((m:any)=>{if(m.material?.map)m.material.map=map})
-    invalidate()
-   }).catch(()=>{/* Leave the embedded map visible on slow connections. */})
-  }
   if(earth)earthLoaded=true
   else ceremonyLoaded=true
   const flags:Record<string,boolean>={roof,ceiling,beams}
@@ -551,6 +540,7 @@ function EastYard({view}:{view:string}){
 }
 function Model(){
  const index=useView(s=>s.index)
+ const walking=useView(s=>!!s.spot)
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
  const roof=useView(s=>s.roof)
  const view=views[index].key
@@ -563,7 +553,7 @@ function Model(){
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth,section,index])
  return <>{courtyard&&<Courtyard/>}
-  {east.active(view)&&<EastYard view={view}/>}
+  {east.active(view)&&(view!=='exterior'||walking)&&<EastYard view={view}/>}
   {court.drawn(view)&&(courtyard||court.overview(view)||censers.detail(view)||censers.show(view,'lions'))&&<CourtSurface stairs={hall}/>}
   <IncenseModels view={view}/>
   {(view==='small-store'||hall&&!section)&&<Cabinets section={view==='small-store'}/>}
@@ -576,6 +566,10 @@ function Model(){
   {!section&&(hall||shared(view))&&<Grounds courtyard={courtyard}/>}
   {!section&&hall&&<><Hall/><PassageDoors/><GoldGate/><WestCover/></>}
   {ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
+}
+function AdaptiveDetail(){
+ const view=useView(s=>s.spot?'walk':views[s.index].key)
+ return <Detail view={view}/>
 }
 function CameraMode(){
  const {spot,revision}=useView()
@@ -659,9 +653,9 @@ if(!document.createElement('canvas').getContext('webgl2'))fail()
 else {
  warmup()
  useView.subscribe(warmup)
- createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,hd?1.6:1.25]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
+ createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,density(innerWidth,innerHeight,hd)]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
  <Lighting/>
- <Suspense fallback={null}><Model/><CameraMode/></Suspense>
+ <Suspense fallback={null}><Model/><CameraMode/>{!hd&&<AdaptiveDetail/>}</Suspense>
  <mesh rotation={[-Math.PI/2,0,0]} receiveShadow position={[15,-.02,13]}><planeGeometry args={[360,360]}/><shadowMaterial opacity={.18} transparent/></mesh>
 </Canvas></Catch>)
 }

@@ -171,3 +171,19 @@ main.stock #world,main.stock #still,.stockCells{top:55px}
  #pad{width:100px;bottom:12px}
  #walkBar select,#walkBar button{min-height:36px;font-size:13px}
 }
+
+#tools #sitePlan{width:auto;padding-inline:10px;gap:5px;font-size:15px}
+#tools #sitePlan[aria-pressed=true]{background:#d5eee3;color:#06483f}
+@media(max-width:435px){
+ #tools #sitePlan{padding-inline:8px;font-size:14px}
+ #tools #sitePlan svg{display:none}
+}
+@media(max-width:365px){
+ #tools button{width:35px}
+ #tools #walk svg{display:none}
+ #tools #walk,#tools #sitePlan{padding-inline:7px}
+}
+@media(max-width:310px){
+ #tools button{width:30px}
+ #tools #walk,#tools #sitePlan{padding-inline:4px}
+}

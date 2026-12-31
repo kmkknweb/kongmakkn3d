@@ -1,3 +1,4 @@
+import {register} from './detail.cjs'
 import {Loader} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
@@ -19,7 +20,10 @@ class BuildingLoader extends Loader {
    if(!r.ok)throw Error('Model '+r.status+' '+url)
    const buffer=await r.arrayBuffer()
    const bytes=url.includes('.glb?')?buffer:gunzipSync(new Uint8Array(buffer)).buffer
-   return new GLTFLoader().parseAsync(bytes,'./')
+   const model=await new GLTFLoader().parseAsync(bytes,'./')
+   const name=url.slice(2).split(/-lite|[.]/)[0]
+   register(name,model,hd)
+   return model
   }
   parse().then(model=>{loaded.add(url);done(model)},error).finally(()=>{
    clearTimeout(timer)

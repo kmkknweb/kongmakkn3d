@@ -1,0 +1,166 @@
+{
+ "shrine": [
+  {
+   "url": "hall-43.jpg",
+   "width": 2048,
+   "height": 1536
+  },
+  {
+   "url": "ridge-47.jpg",
+   "width": 2048,
+   "height": 1195
+  },
+  {
+   "url": "ridge-468.jpg",
+   "width": 1254,
+   "height": 1254
+  },
+  {
+   "url": "beams-48.jpg",
+   "width": 768,
+   "height": 512
+  },
+  {
+   "url": "deity_caishen.jpg",
+   "width": 858,
+   "height": 1907
+  },
+  {
+   "url": "canopy-412.jpg",
+   "width": 2048,
+   "height": 1835
+  },
+  {
+   "url": "altar-script-413.jpg",
+   "width": 1536,
+   "height": 2048
+  },
+  {
+   "url": "deity_pueng.jpg",
+   "width": 858,
+   "height": 1907
+  },
+  {
+   "url": "deity_thapthim.jpg",
+   "width": 858,
+   "height": 1907
+  },
+  {
+   "url": "eaves-467.jpg",
+   "width": 2048,
+   "height": 225
+  },
+  {
+   "url": "daylight-421.jpg",
+   "width": 1787,
+   "height": 2048
+  },
+  {
+   "url": "nameboard-463.jpg",
+   "width": 1600,
+   "height": 1060
+  },
+  {
+   "url": "craft-46.jpg",
+   "width": 2048,
+   "height": 1536
+  },
+  {
+   "url": "portal-465.jpg",
+   "width": 1952,
+   "height": 2176
+  },
+  {
+   "url": "facade-38.png",
+   "width": 916,
+   "height": 412
+  },
+  {
+   "url": "gates-44.jpg",
+   "width": 1530,
+   "height": 2048
+  },
+  {
+   "url": "portals-48.jpg",
+   "width": 2048,
+   "height": 1365
+  },
+  {
+   "url": "altar-39.png",
+   "width": 516,
+   "height": 381
+  },
+  {
+   "url": "walls-391.png",
+   "width": 704,
+   "height": 384
+  },
+  {
+   "url": "posts-41.png",
+   "width": 1280,
+   "height": 2048
+  },
+  {
+   "url": "coils-411.jpg",
+   "width": 1216,
+   "height": 2048
+  },
+  {
+   "url": "interior-394.png",
+   "width": 1024,
+   "height": 985
+  },
+  {
+   "url": "scroll-43.jpg",
+   "width": 2048,
+   "height": 1365
+  }
+ ],
+ "ceremony": [
+  {
+   "url": "ceremony-art-590.webp",
+   "width": 4096,
+   "height": 4096
+  }
+ ],
+ "pavilion": [
+  {
+   "url": "detail-pavilion-0-600.webp",
+   "width": 2048,
+   "height": 2048
+  },
+  {
+   "url": "detail-pavilion-1-600.webp",
+   "width": 2048,
+   "height": 1024
+  }
+ ],
+ "passage": [
+  {
+   "url": "detail-passage-0-600.webp",
+   "width": 2304,
+   "height": 2304
+  }
+ ],
+ "gate09": [
+  {
+   "url": "detail-gate09-0-600.webp",
+   "width": 1792,
+   "height": 1792
+  }
+ ],
+ "tiju": [
+  {
+   "url": "detail-tiju-0-600.webp",
+   "width": 4096,
+   "height": 4096
+  }
+ ],
+ "court": [
+  {
+   "url": "court-stone-592.webp",
+   "width": 4002,
+   "height": 3920
+  }
+ ]
+}
