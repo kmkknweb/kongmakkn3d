@@ -1,6 +1,7 @@
 // Orthographic stills for devices without WebGL.
 const sharp=require('sharp'),T=require('three'),fs=require('fs'),{views}=require('../views.json')
 const base='dist/',vec=(...p)=>new T.Vector3(...p)
+const censers=require('./censers.cjs')
 const wash=require('../washrooms/scene.cjs')
 const gate09=require('../gate09/scene.cjs')
 const isGate=key=>key.startsWith('gate09')||key.startsWith('east')
@@ -143,12 +144,44 @@ function render(objects,view,out,base="dist/"){
     bitmap[o+3]=Math.min(255,255*(a+g))
    }
  }
+ if(view.photo?.endsWith("-591.webp"))return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*.5)).webp({quality:85}).toFile(base+out)
  return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*(near===Infinity ? .68 : .53))).webp({quality:near===Infinity?90:86}).toFile(base+out)
 }
+// Rasterize the same indexed, vertex-coloured meshes as the live viewer.
+function vessels(kind){
+ return censers.build(kind,true).children.map(m=>{
+  const {position,normal,color}=m.geometry.attributes
+  const p=position.array.slice(),colors=color.array.slice()
+  for(let i=0;i<p.length;i+=3){
+   p[i]+=m.position.x;p[i+1]+=m.position.y;p[i+2]+=m.position.z
+   const x=normal.array[i],y=normal.array[i+1],z=normal.array[i+2]
+   const light=.42+.15*y+.69*Math.max(0,-.44*x+.59*y+.67*z)+.24*Math.max(0,.87*x+.39*y-.3*z)
+   const gloss=.35*Math.pow(Math.max(0,-.29*x+.47*y+.83*z),24)
+   for(let j=i;j<i+3;j++)colors[j]=Math.pow(light*colors[j]+gloss,.4545)
+  }
+  return {p,colors,idx:m.geometry.index.array,d:{part:m.name}}
+ })
+}
 async function main(){
+ const castings={}
  let pavilion,hall,local,world,shrine06
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
+  if(view?.photo.endsWith('-591.webp')){
+   const items=[]
+   for(const kind of ['lions','gold'])if(censers.show(key,kind))items.push(...(castings[kind]??=vessels(kind)))
+   if(!censers.detail(key)){
+    pavilion??=await read('pavilion')
+    items.push(...(censers.isStone(key)?pavilion.filter(m=>m.d.part==='court'):pavilion))
+    if(censers.isStone(key)||key==='street'){
+     hall??=[...await read('shrine'),...await read('washrooms'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
+     items.push(...hall.filter(m=>!m.d.closeOffset&&!m.d.oldWall&&!m.d.oldPassage))
+    }
+   }
+   await render(items,view,view.photo)
+   console.log(key)
+   continue
+  }
   if(key==='wc-roof'){
    view={...views.find(v=>v.key==='restrooms'),mask:7,key:'building',photo:'wc-roof-578.webp'}
    key=view.key

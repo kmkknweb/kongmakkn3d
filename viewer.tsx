@@ -1,3 +1,4 @@
+import * as censers from './pavilion/censers.cjs'
 import * as storage from './storage/scene.cjs'
 import {useStock,stockCamera,stockPhoto,stockReset,StockBar,Fittings} from './storage/Stock'
 import * as wash from './washrooms/scene.cjs'
@@ -22,9 +23,10 @@ import {create} from 'zustand'
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
-const isSide=(key:string)=>key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
+const isSide=(key:string)=>censers.isStone(key)||key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
  const key=views[index].key
+ if(censers.detail(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
  return {
   hall:isSide(key)||index<first||['site','street','building','rear-yard'].includes(key)||key.startsWith('west-'),
@@ -412,6 +414,17 @@ function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
   <primitive object={scene}/>
  </group>
 }
+// Keep identical castings shared across camera changes, including on slow devices.
+const castings=new Map<string,T.Group>()
+function IncenseModels({view}:{view:string}){
+ return <>{['lions','gold'].map(kind=>{
+  if(!censers.show(view,kind))return null
+  const fine=hd||censers.isGold(view)||censers.isStone(view)||view==='street'
+  const id=kind+String(fine)
+  if(!castings.has(id))castings.set(id,censers.build(kind,fine))
+  return <primitive key={id} object={castings.get(id)!} dispose={null}/>
+ })}</>
+}
 function Model(){
  const index=useView(s=>s.index)
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
@@ -426,6 +439,7 @@ function Model(){
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth,section,index])
  return <>{courtyard&&<Courtyard/>}
+  <IncenseModels view={view}/>
    {hall&&(!section||storeSection)&&<Fittings view={roof&&!selected?'building':view} go={goStore}/>}
   {utility&&<RoomDoors only="service"/>}
   {hall&&(!section||storeSection&&!selected)&&<RoomDoors only={storeSection?storage.room(view).toLowerCase():''}/>}
