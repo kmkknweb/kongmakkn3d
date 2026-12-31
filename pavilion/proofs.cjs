@@ -146,6 +146,9 @@ function render(objects,view,out,base="dist/"){
     bitmap[o+3]=Math.min(255,255*(a+g))
    }
  }
+ if(view.photo?.endsWith('-593.webp')){
+  return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*(view.key==='entrance'?.66:.433))).webp({quality:81}).toFile(base+out)
+ }
  if(view.photo?.endsWith('-591.webp')||court.overview(view.key)||['site','court','exterior'].includes(view.key)){
   const scale=court.overview(view.key)&&['floor-plan','floor-full'].includes(view.key)?.70:.5
   return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*scale)).webp({quality:court.overview(view.key)?84:80}).toFile(base+out)
@@ -177,8 +180,12 @@ async function main(){
  let pavilion,hall,local,world,shrine06,marble
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
+  if(view?.photo.endsWith('-593.webp')){
+   await render(await require('../entrance/proofs.cjs').objects(key),view,view.photo)
+   continue
+  }
   if(view?.photo.endsWith('-591.webp')||court.overview(key)||['site','court','exterior'].includes(key)){
-   const items=[]
+   const items=await require('../entrance/proofs.cjs').objects(key)
    const atHall=censers.isStone(key)&&!censers.detail(key)||['street','site','exterior','floor-plan','floor-steps'].includes(key)
    marble??=await surface(true)
    items.push(atHall?marble:{...marble,idx:marble.idx.subarray(0,6)})

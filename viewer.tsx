@@ -1,3 +1,4 @@
+import * as entrance from './entrance/model.cjs'
 import * as court from './pavilion/court.cjs'
 import * as censers from './pavilion/censers.cjs'
 import * as storage from './storage/scene.cjs'
@@ -27,7 +28,7 @@ const tijuIndex=views.findIndex(v=>v.key==='tiju')
 const isSide=(key:string)=>key==='floor-steps'||censers.isStone(key)||key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
  const key=views[index].key
- if(censers.detail(key)||court.floorOnly(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
+ if(entrance.focus(key)||censers.detail(key)||court.floorOnly(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
  return {
   hall:key==='floor-plan'||isSide(key)||index<first||['site','street','building','rear-yard'].includes(key)||key.startsWith('west-'),
@@ -98,13 +99,13 @@ function update(){
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
  el('world').parentElement!.classList.toggle('night',night)
  el('exterior').setAttribute('aria-pressed',String(index===0||['building','site','west-cover','west-eave','rear-yard'].includes(views[index].key)))
- el('pavilion').setAttribute('aria-pressed',String(index>=first&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','west-cover','west-eave','rear-yard'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!entrance.focus(key)&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','west-cover','west-eave','rear-yard'].includes(views[index].key)))
  el('tiju').setAttribute('aria-pressed',String(key.startsWith('tiju')))
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
   const src=stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
-  const path=(src.endsWith('-591.webp')||['exterior','court','site'].includes(key))?src+'?v=592':src
+  const path=(src.endsWith('-591.webp')||['exterior','court','site'].includes(key))?src+'?v=593':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
@@ -134,7 +135,7 @@ function choose(index:number){
  if(storage.active(views[useView.getState().index].key))stockReset()
  if(!failed&&ready){
   const {hall,courtyard,ceremony,earth}=buildings(index)
-  if((hall&&!storage.room(views[index].key)&&!wash.focus(views[index].key)&&!hallLoaded)||(courtyard&&!courtLoaded)||(ceremony&&!ceremonyLoaded)||(earth&&!earthLoaded)){ready=false;still.hidden=false}
+  if((entrance.parts(views[index].key).length&&!entranceMeshes.size)||(hall&&!storage.room(views[index].key)&&!wash.focus(views[index].key)&&!hallLoaded)||(courtyard&&!courtLoaded)||(ceremony&&!ceremonyLoaded)||(earth&&!earthLoaded)){ready=false;still.hidden=false}
  }
  const url=location.pathname+location.search+(index?'#'+views[index].key:'')
  history.replaceState(null,'',url)
@@ -442,6 +443,37 @@ function IncenseModels({view}:{view:string}){
   return <primitive key={id} object={castings.get(id)!} dispose={null}/>
  })}</>
 }
+const entranceMeshes=new Map<string,T.Group>()
+function Entrance({view}:{view:string}){
+ const {roof,ceiling,beams}=useView()
+ const texture=useLoader(T.TextureLoader,entrance.texture)
+ const invalidate=useThree(s=>s.invalidate)
+ const fine=hd||(entrance.focus(view)&&view!=='entrance')
+ const models:T.Group[]=useMemo(()=>entrance.parts(view).map((id:string)=>{
+  const key=id+fine
+  if(!entranceMeshes.has(key))entranceMeshes.set(key,entrance.build(id,fine))
+  return entranceMeshes.get(key)!
+ }),[view,fine])
+ useLayoutEffect(()=>{
+  texture.flipY=false
+  texture.colorSpace=T.SRGBColorSpace
+  texture.anisotropy=4
+  texture.needsUpdate=true
+ },[texture])
+ useLayoutEffect(()=>{
+  for(const group of models)for(const node of group.children){
+   const mesh=node as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>
+   if(mesh.material.map!==texture){
+    mesh.material.map=texture
+    mesh.material.needsUpdate=true
+   }
+   const part=mesh.userData.part
+   mesh.visible=entrance.visible(view,part,{roof,beams,ceiling})
+  }
+  invalidate()
+ },[models,view,texture,roof,beams,ceiling,invalidate])
+ return <>{models.map(o=><primitive key={o.name+String(fine)} object={o} dispose={null}/>)}</>
+}
 function Model(){
  const index=useView(s=>s.index)
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
@@ -458,6 +490,7 @@ function Model(){
  return <>{courtyard&&<Courtyard/>}
   {court.drawn(view)&&(courtyard||court.overview(view)||censers.detail(view)||censers.show(view,'lions'))&&<CourtSurface stairs={hall}/>}
   <IncenseModels view={view}/>
+  {!!entrance.parts(view).length&&<Entrance view={view}/>}
    {hall&&(!section||storeSection)&&<Fittings view={roof&&!selected?'building':view} go={goStore}/>}
   {utility&&<RoomDoors only="service"/>}
   {hall&&(!section||storeSection&&!selected)&&<RoomDoors only={storeSection?storage.room(view).toLowerCase():''}/>}
