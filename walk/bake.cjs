@@ -5,7 +5,7 @@ const {objects}=require('../entrance/proofs.cjs')
 const {location}=require('../pavilion/censers.cjs')
 const {serviceEdge,oldUtilityPanel}=require('../doors/model.cjs')
 const fs=require('node:fs'),zlib=require('node:zlib')
-const scale=20,w=840,h=1400,x0=-12,z0=-6
+const scale=20,w=1820,h=1820,x0=-12,z0=-17
 const cells=Buffer.alloc(w*h)
 function bake({p,idx,d={}}){
  if(d.oldWall||d.gate||d.closeOffset||d.part==='goldLeaf'||d.part==='court')return
@@ -23,7 +23,7 @@ function bake({p,idx,d={}}){
   const Z=j=>((d.detail==='building'?serviceEdge(p[j+2]):p[j+2])-z0)*scale
   const az=Z(a),bz=Z(b),cz=Z(c)
   // Cross sections catch thin walls, furniture, columns and guard rails.
-  for(const y of [.86,1.2,1.58]){
+  for(const y of (d.east?[1.25,1.58]:[.86,1.2,1.58])){
    if(l>y||u<=y)continue
    let X,Y
    function edge(A,B,x,z,r,s){
@@ -35,7 +35,7 @@ function bake({p,idx,d={}}){
    }
    edge(a,b,ax,az,bx,bz);edge(b,c,bx,bz,cx,cz);edge(c,a,cx,cz,ax,az)
   }
-  if(u-l>.003||u>.7)continue
+  if(u-l>.003||u>(d.east?1.06:.7))continue
   const level=Math.max(1,Math.round(u*100)+1)
   const det=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz)
   if(Math.abs(det)<.00001)continue
@@ -52,6 +52,9 @@ function bake({p,idx,d={}}){
   for(const item of await read(name,true))bake(item)
  }
  for(const item of await objects('entrance'))bake(item)
+ for(const m of require('../grounds/east.cjs').build().children){
+  if(m.userData.part==='base')bake({p:m.geometry.attributes.position.array,idx:m.geometry.index.array,d:{east:true}})
+ }
  const floor=require('../pavilion/court.cjs').build()
  bake({p:floor.attributes.position.array,idx:floor.index.array})
  for(const [key,[x,,z]] of Object.entries(location)){

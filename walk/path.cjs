@@ -18,9 +18,19 @@ const places={
  stores:['หน้าห้องพัสดุ',6.5,9.27,-90,0],
  s1:['ห้องพัสดุ 1',1.4,7.2,0,-.08],
  s2:['ห้องพัสดุ 2',9.35,7.3,-46,-.11],
- wc:['ทางเข้าห้องน้ำ',23.84,9.2,0,0]
+ wc:['ทางเข้าห้องน้ำ',23.84,9.2,0,0],
+ rollwide:['ประตูม้วนศาลาฝั่งกว้าง',-8.39,49.6,0,-.08],
+ rollnarrow:['ประตูม้วนศาลาฝั่งแคบ',-7.67,30.8,180,-.08],
+ rollrear:['ประตูม้วนหลังอาคาร',32.6,-2.45,-90,0],
+ khru:['ศาลเจ้าปู่ครูเย็น',44.25,36.5,0,.15],
+ eaststore:['อาคารเก็บของด้านขวา',51,16,0,.09]
 }
 function nearby(key){
+ if(key==='door-annex')return 'rollrear'
+ if(key==='ceremony-store-wide')return 'rollwide'
+ if(key==='ceremony-store-narrow')return 'rollnarrow'
+ if(key==='east-store')return 'eaststore'
+ if(key==='khru-yen'||key==='east-plan')return 'khru'
  if(key.startsWith('oct-'))return key.split('-')[1]
  if(key.startsWith('kiln'))return 'kiln'
  if(key.startsWith('ceremony')||key.startsWith('tiju'))return key.split('-')[0]

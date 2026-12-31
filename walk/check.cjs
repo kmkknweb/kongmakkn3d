@@ -10,6 +10,10 @@ function go(k,sec){
  for(let j=0;j<sec*60;j++)advance(p,0,1,1/60)
  return p
 }
+assert(go('khru',6).eye>2.6)
+assert(go('eaststore',5).z<6)
+assert(go('rollwide',1.55).z<47)
+assert(go('rollnarrow',1.1).z>32.55)
 assert(go('entry',7).z>51.4)
 assert(go('front',6).eye>2.14)
 assert(go('west',4).eye>2.2)

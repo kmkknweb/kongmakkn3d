@@ -1,5 +1,5 @@
 const placement=[-.7,0,39.72]
-const shared=key=>['exterior','street','site','court','west-cover','west-eave','rear-yard'].includes(key)
+const shared=key=>['exterior','east-plan','khru-yen','east-store','street','site','court','west-cover','west-eave','rear-yard'].includes(key)
 const beamParts=['frontBeam','rearBeam','cross0','cross1','cross2','cross3']
 const layerFor=part=>part==='bouquet'?'roof':beamParts.includes(part)?'beams':part
 function visible(key,part){

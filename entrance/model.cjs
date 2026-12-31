@@ -7,7 +7,7 @@ const centres={west:[-5.85,55.1],east:[25.02,59.05],kiln:[.87,59.49],apron:[0,0]
 const fenceCorner=[-11.025,60.1],fenceEnd=[7,62.16]
 const kilnYaw=Math.atan2(fenceEnd[0]-fenceCorner[0],fenceEnd[1]-fenceCorner[1])
 const texture='entrance-art-593.webp'
-const shared=k=>['exterior','site','street','court','entrance'].includes(k)
+const shared=k=>['exterior','east-plan','khru-yen','east-store','site','street','court','entrance'].includes(k)
 const focus=k=>k==='entrance'||k.startsWith('oct-')||k.startsWith('kiln')
 function visible(key,part,layers){
  if(key.endsWith('-sky')&&part!=='beams'&&part!=='ceiling')return false

@@ -184,9 +184,9 @@ async function main(){
    await render(await require('../entrance/proofs.cjs').objects(key),view,view.photo)
    continue
   }
-  if(view?.photo.endsWith('-591.webp')||court.overview(key)||['site','court','exterior'].includes(key)){
+  if(view?.photo.endsWith('-591.webp')||court.overview(key)||['site','court','exterior','east-plan','khru-yen','east-store'].includes(key)){
    const items=await require('../entrance/proofs.cjs').objects(key)
-   const atHall=censers.isStone(key)&&!censers.detail(key)||['street','site','exterior','floor-plan','floor-steps'].includes(key)
+   const atHall=censers.isStone(key)&&!censers.detail(key)||['street','site','exterior','east-plan','khru-yen','east-store','floor-plan','floor-steps'].includes(key)
    marble??=await surface(true)
    items.push(atHall?marble:{...marble,idx:marble.idx.subarray(0,6)})
    for(const kind of ['lions','gold'])if(censers.show(key,kind))items.push(...(castings[kind]??=vessels(kind)))
@@ -203,8 +203,9 @@ async function main(){
     items.push(...world)
     if(!atHall)items.push(...await read('grounds'))
    }
+   if(require('../grounds/east.cjs').active(key))items.push(...await require('../grounds/east-proofs.cjs').objects())
    if(key==='exterior'){
-    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-578.webp')
+    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-599.webp')
    }else await render(items,view,view.photo)
    console.log(key)
    continue

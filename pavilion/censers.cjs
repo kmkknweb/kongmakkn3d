@@ -288,7 +288,7 @@ const detail=key=>key==='lion-bowl'||key.startsWith('censers-')
 function show(key,kind){
  if(isGold(key))return kind==='gold'
  if(isStone(key))return kind==='lions'
- if(['site','street','court','exterior','floor-plan'].includes(key))return true
+ if(['site','street','court','exterior','floor-plan','east-plan','khru-yen','east-store'].includes(key))return true
  if(kind==='gold')return ['pavilion','shrine-side','gable'].includes(key)
  return ['top','building','plan','front','doors','leftgate','rightgate','floor-steps'].includes(key)
 }

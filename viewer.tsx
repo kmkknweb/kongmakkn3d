@@ -1,3 +1,4 @@
+import * as east from './grounds/east.cjs'
 import {placeOrbit} from './orbit.cjs'
 import * as cabinets from './walk/cabinets.cjs'
 import * as dining from './walk/dining.cjs'
@@ -37,7 +38,7 @@ function buildings(index:number){
  if(key==='small-store'||dining.focus(key)||entrance.focus(key)||censers.detail(key)||court.floorOnly(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
  return {
-  hall:key==='floor-plan'||isSide(key)||index<first||['site','street','building','rear-yard'].includes(key)||key.startsWith('west-'),
+  hall:key==='floor-plan'||isSide(key)||index<first||['site','street','building','rear-yard','east-plan','khru-yen','east-store'].includes(key)||key.startsWith('west-'),
   courtyard:index===0||(index>=first&&key!=='building'&&!local&&!isSide(key)),
   ceremony:key.startsWith('ceremony')||shared(key),
   earth:key.startsWith('tiju')||shared(key),
@@ -117,13 +118,13 @@ function update(){
  el('timeOfDay').setAttribute('aria-checked',String(night))
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
  el('world').parentElement!.classList.toggle('night',night)
- el('exterior').setAttribute('aria-pressed',String(index===0||['building','site','west-cover','west-eave','rear-yard'].includes(views[index].key)))
- el('pavilion').setAttribute('aria-pressed',String(index>=first&&!entrance.focus(key)&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','west-cover','west-eave','rear-yard'].includes(views[index].key)))
+ el('exterior').setAttribute('aria-pressed',String(index===0||['building','site','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!entrance.focus(key)&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
  el('tiju').setAttribute('aria-pressed',String(key.startsWith('tiju')))
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
-  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
+  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-599.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
   const path=(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
@@ -135,12 +136,14 @@ function update(){
  key==='stores'?'แตะห้องเพื่อดูชั้นวาง · ซ้าย S1 ขวา S2':
  stock?views[index].name+' · แตะชั้นวางเพื่อดูรหัส':
  failed?'เปิด 3 มิติไม่สำเร็จ กำลังแสดงภาพนิ่ง':!ready?'กำลังเปิดโมเดล 3 มิติ'+progress() :
+ spot?.startsWith('roll')?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':
  walking?'ลากภาพเพื่อหันมอง · ใช้แป้นกลมหรือ WASD เดิน · แตะประตูเพื่อเปิด':
  rollerView[key]?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':
  key==='door-utility'?'ห้องแม่บ้าน · ชั้นเหล็ก 4 ชั้นชิดผนังซ้าย':
  key.startsWith('door-')?views[index].name+' · แตะบานประตูเพื่อเปิดหรือปิด':
  key==='restrooms'&&!state.roof?'แตะห้องน้ำในผังเพื่อดูภายใน':
  wash.active(key)?views[index].name+' · เลือกห้องได้ในรายละเอียด':
+ ['east-plan','khru-yen','east-store'].includes(key)?views[index].name+' · รูปทรงเบื้องต้นตามผัง A-05':
  index===tijuIndex?'ศาลาตี่จู้เอี๊ยะ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
  index===ceremonyIndex?'อาคารอเนกประสงค์ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
  index===first?'ศาลาฟ้าดิน · เลือกมุมชมเพิ่มเติมในรายละเอียด':index>1?views[index].name:state.roof&&(!state.ceiling||!state.beams)?'ซ่อนหลังคาเพื่อดูโครงสร้างด้านใน':
@@ -524,6 +527,28 @@ function Cabinets({section}:{section:boolean}){
  const group=useMemo(()=>cabinets.build(section),[section])
  return <primitive object={group}/>
 }
+function EastYard({view}:{view:string}){
+ const model=useMemo(()=>east.build(),[])
+ const plaque=useMemo(()=>east.plaque(),[])
+ const sign=useLoader(T.TextureLoader,east.sign)
+ sign.colorSpace=T.SRGBColorSpace
+ const {roof,beams,spot}=useView()
+ const invalidate=useThree(s=>s.invalidate)
+ useLayoutEffect(()=>{
+  model.children.forEach((m:T.Mesh)=>{
+   m.visible=m.userData.part==='roof'?roof:m.userData.part==='beams'?beams:true
+  })
+  invalidate()
+ },[model,roof,beams,invalidate])
+ return <>
+  <primitive object={model}/>
+  {roof&&<mesh geometry={plaque}><meshBasicMaterial map={sign}/></mesh>}
+  {!spot&&['site','east-plan'].includes(view)&&
+   <sprite position={[east.centre[0],.6,east.centre[1]+10.5]} scale={view==='site'?[20,4.28,1]:[13,2.78,1]}>
+    <spriteMaterial map={sign} depthWrite={false}/>
+   </sprite>}
+ </>
+}
 function Model(){
  const index=useView(s=>s.index)
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
@@ -538,6 +563,7 @@ function Model(){
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth,section,index])
  return <>{courtyard&&<Courtyard/>}
+  {east.active(view)&&<EastYard view={view}/>}
   {court.drawn(view)&&(courtyard||court.overview(view)||censers.detail(view)||censers.show(view,'lions'))&&<CourtSurface stairs={hall}/>}
   <IncenseModels view={view}/>
   {(view==='small-store'||hall&&!section)&&<Cabinets section={view==='small-store'}/>}
