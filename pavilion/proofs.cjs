@@ -1,6 +1,7 @@
 // Orthographic stills for devices without WebGL.
 const sharp=require('sharp'),T=require('three'),fs=require('fs'),{views}=require('../views.json')
 const base='dist/',vec=(...p)=>new T.Vector3(...p)
+const court=require('./court.cjs')
 const censers=require('./censers.cjs')
 const wash=require('../washrooms/scene.cjs')
 const gate09=require('../gate09/scene.cjs')
@@ -82,6 +83,7 @@ function render(objects,view,out,base="dist/"){
    colors=tint
   }
   let part=props.part,key=view.key
+  if(part==='court'&&!props.surface)continue
   if(props.washroom&&!wash.visible(key,props))continue
   if(part==='court-extension'&&!ceremony.shared(key))continue
   if(!gate09.visible(key,part))continue
@@ -144,7 +146,10 @@ function render(objects,view,out,base="dist/"){
     bitmap[o+3]=Math.min(255,255*(a+g))
    }
  }
- if(view.photo?.endsWith("-591.webp"))return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*.5)).webp({quality:85}).toFile(base+out)
+ if(view.photo?.endsWith('-591.webp')||court.overview(view.key)||['site','court','exterior'].includes(view.key)){
+  const scale=court.overview(view.key)&&['floor-plan','floor-full'].includes(view.key)?.70:.5
+  return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*scale)).webp({quality:court.overview(view.key)?84:80}).toFile(base+out)
+ }
  return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*(near===Infinity ? .68 : .53))).webp({quality:near===Infinity?90:86}).toFile(base+out)
 }
 // Rasterize the same indexed, vertex-coloured meshes as the live viewer.
@@ -162,23 +167,38 @@ function vessels(kind){
   return {p,colors,idx:m.geometry.index.array,d:{part:m.name}}
  })
 }
+async function surface(stairs){
+ const g=court.build(stairs)
+ const tx=await sharp(base+court.tex).removeAlpha().raw().toBuffer({resolveWithObject:true})
+ return {p:g.attributes.position.array,uv:g.attributes.uv.array,colors:new Float32Array(g.attributes.position.array.length).fill(1),idx:g.index.array,tx,d:{part:'court',surface:true}}
+}
 async function main(){
  const castings={}
- let pavilion,hall,local,world,shrine06
+ let pavilion,hall,local,world,shrine06,marble
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
-  if(view?.photo.endsWith('-591.webp')){
+  if(view?.photo.endsWith('-591.webp')||court.overview(key)||['site','court','exterior'].includes(key)){
    const items=[]
+   const atHall=censers.isStone(key)&&!censers.detail(key)||['street','site','exterior','floor-plan','floor-steps'].includes(key)
+   marble??=await surface(true)
+   items.push(atHall?marble:{...marble,idx:marble.idx.subarray(0,6)})
    for(const kind of ['lions','gold'])if(censers.show(key,kind))items.push(...(castings[kind]??=vessels(kind)))
-   if(!censers.detail(key)){
+   if(!court.floorOnly(key)&&!censers.detail(key)&&!censers.isStone(key)&&key!=='floor-steps'){
     pavilion??=await read('pavilion')
-    items.push(...(censers.isStone(key)?pavilion.filter(m=>m.d.part==='court'):pavilion))
-    if(censers.isStone(key)||key==='street'){
-     hall??=[...await read('shrine'),...await read('washrooms'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
-     items.push(...hall.filter(m=>!m.d.closeOffset&&!m.d.oldWall&&!m.d.oldPassage))
-    }
+    items.push(...pavilion)
    }
-   await render(items,view,view.photo)
+   if(atHall){
+    hall??=[...await read('shrine'),...await read('washrooms'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
+    items.push(...hall.filter(m=>!m.d.closeOffset&&!m.d.oldWall&&!m.d.oldPassage))
+   }
+   if(ceremony.shared(key)){
+    world??=[...await read('ceremony',true),...await read('tiju',true)]
+    items.push(...world)
+    if(!atHall)items.push(...await read('grounds'))
+   }
+   if(key==='exterior'){
+    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-578.webp')
+   }else await render(items,view,view.photo)
    console.log(key)
    continue
   }
@@ -210,17 +230,17 @@ async function main(){
    continue
   }
   pavilion??=await read('pavilion')
+  marble??=await surface(true)
+  const scene=court.drawn(key)?[...pavilion,{...marble,idx:marble.idx.subarray(0,6)}]:pavilion
   if(key.startsWith('ceremony')){
    local??=await read('ceremony')
    await render(local,view,view.photo)
   }else if(ceremony.shared(key)){
    world??=[...await read('ceremony',true),...await read('tiju',true)]
-   if(key==='court'){await render([...world,...pavilion,...await read('grounds')],view,view.photo);continue}
    hall??=[...await read('shrine'),...await read('washrooms'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
-   if(key==='exterior')for(let mask of [7,3,2,1,0])await render([...hall,...pavilion,...world],{...view,mask},mask===7?view.photo:'exterior-'+mask+'-578.webp')
-   else await render([...hall,...pavilion,...world],view,view.photo)
-  }else await render(pavilion,view,view.photo)
-  console.log(key)
+   await render([...hall,...scene,...world],view,view.photo)
+  }else await render(scene,view,view.photo)
+   console.log(key)
  }
 }
 if(require.main===module)main()

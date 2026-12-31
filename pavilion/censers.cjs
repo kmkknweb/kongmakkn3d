@@ -2,8 +2,8 @@
 // vessels stay independent of the existing incense bowl on the altar.
 const T=require('three')
 const {sin,cos,PI,sqrt}=Math, tau=2*PI, signs=[-1,1]
-const location={middle:[14.5,.016,50.92],left:[12.86,.016,50.75],right:[16.14,.016,50.75],
- lionL:[11.97,.016,32.27],lionR:[17.03,.016,32.27]}
+const location={middle:[14.5,0,50.92],left:[12.86,0,50.75],right:[16.14,0,50.75],
+ lionL:[11.97,0,32.27],lionR:[17.03,0,32.27]}
 const gold=0xd39a3c,shine=0xffda76,amber=0xac6b21,shadow=0x885123,black=0x382014
 const steel=0xada9a4,granite=0xb3b1af
 const polar=(r,y,a)=>[r*sin(a),y,r*cos(a)]
@@ -264,54 +264,6 @@ function stoneBowl(fine){
  }
  return finish('stone')
 }
-function post(){
- const {roll,bead,finish}=sculpt(false)
- roll([[0,.068],[.04,.067],[.152,.036],[.167,.04],[.178,.032],[.918,.032],[.927,.043],[.937,.047]],steel,18)
- roll([[.93,.044],[.958,.058],[.963,.04],[1.056,.028],[1.065,.04],[1.109,0]],amber,16)
- bead([0,1.008,0],.066,.06,.066,0xc5a16c,0,14,10)
- return finish('post')
-}
-function paving(stone=false){
- const {grid,finish}=sculpt(false)
- const tile=0xe2ceb6,red=0xae624b
- function band(x,z,w,d,y,tint){
-  grid(1,1,(u,v)=>[x+w*(u-.5),y,z+d*(.5-v)],tint)
- }
- const width=stone?1.512:4.9
- band(0,0,width,1.71,.01,tile)
- const pts=[[0,0],[6,0],[6,5],[2,5],[2,2],[4,2],[4,3],[3,3]]
- for(const sign of signs){
-  band(0,.825*sign,width,.043,.012,red)
-  band(sign*(width/2-.026),0,.05,1.65,.012,red)
- }
- const tiles=stone?4:12
- for(let j=0;j<tiles;j++){
-  const x=(j-(tiles-1)/2)*.378
-  for(const side of signs)for(let k=1;k<pts.length;k++){
-   const [a,b]=pts[k-1],[u,v]=pts[k]
-   band(x+(.5*(a+u)-3)*.054,side*(.749-(b+v)*.027),.034+Math.abs(a-u)*.054,.034+Math.abs(b-v)*.054,.012,red)
-  }
-  if(!stone&&j%2===0)band(x-.19,0,.038,.922,.012,red)
- }
- // A small contact shadow keeps the feet grounded even at overview shadow resolution.
- const feet=stone?[[0,.2,.22]]:[]
- if(!stone)for(const x of [-1.64,0,1.64]){
-  const z=x?-.25:-.08
-  feet.push([x,z,.17])
-  for(let j=0;j<3;j++){
-   const angle=j*tau/3+(x?PI/3:0),d=x?.356:.404
-   feet.push([x+d*sin(angle),z+d*cos(angle),.14])
-  }
- }
- for(const [x,z,r] of feet)grid(22,6,(u,v)=>[x+r*v*sin(tau*u),.013,z+r*v*cos(tau*u)],tile,true)
- const mesh=finish('apron'),{color}=mesh.geometry.attributes
- let start=color.count-feet.length*23*7
- for(const [x,z,r] of feet)for(let j=0;j<=6;j++)for(let k=0;k<=22;k++){
-  const f=.35+.65*(1-(1-j/6)**2)
-  color.setXYZ(start++,color.getX(0)*f,color.getY(0)*f,color.getZ(0)*f)
- }
- return mesh
-}
 function build(kind,fine=false){
  const group=new T.Group()
  function put(mesh,id,pos=location[id]){
@@ -320,19 +272,12 @@ function build(kind,fine=false){
   group.add(mesh)
  }
  if(kind==='lions'){
-  const tile=paving(true);tile.castShadow=false
-  put(tile,'tileL',[location.lionL[0],0,32.07])
-  put(tile.clone(),'tileR',[location.lionR[0],0,32.07])
   const stone=stoneBowl(fine)
   put(stone,'lionL');put(stone.clone(),'lionR')
  }else{
-  const small=vessel(false,fine),rail=post()
+  const small=vessel(false,fine)
   put(vessel(true,fine),'middle')
   put(small,'left');put(small.clone(),'right')
-  put(rail,'postL',[12.29,.015,51.63])
-  put(rail.clone(),'postR',[16.865,.015,50.73])
-  const apron=paving();apron.castShadow=false
-  put(apron,'apron',[14.5,0,51])
  }
  group.updateMatrixWorld(true)
  return group
@@ -343,8 +288,8 @@ const detail=key=>key==='lion-bowl'||key.startsWith('censers-')
 function show(key,kind){
  if(isGold(key))return kind==='gold'
  if(isStone(key))return kind==='lions'
- if(['site','street','court','exterior'].includes(key))return true
+ if(['site','street','court','exterior','floor-plan'].includes(key))return true
  if(kind==='gold')return ['pavilion','shrine-side','gable'].includes(key)
- return ['top','building','front','doors','leftgate','rightgate','plan'].includes(key)
+ return ['top','building','plan','front','doors','leftgate','rightgate','floor-steps'].includes(key)
 }
 module.exports={build,location,isGold,isStone,detail,show}

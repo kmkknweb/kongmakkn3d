@@ -3,6 +3,7 @@ const T=require('three')
 const {build,location,show,detail}=require('./censers.cjs')
 const {views,groups}=require('../views.json')
 const sharp=require('sharp')
+const court=require('./court.cjs')
 
 async function test(){
  for(const fine of [false,true]){
@@ -36,13 +37,13 @@ async function test(){
    assert(!boxes.middle.intersectsBox(boxes[id]))
    assert(boxes[id].min.z>50.171)
   }
-  assert(!boxes.right.intersectsBox(boxes.postR))
-  assert(!boxes.left.intersectsBox(boxes.postL))
+  assert.deepEqual(Object.keys(boxes).sort(),Object.keys(location).sort())
+  for(const box of Object.values(boxes))assert(Math.abs(box.min.y)<.001)
   for(const [id,x] of [['lionL',11.97],['lionR',17.03]]){
    const center=boxes[id].getCenter(new T.Vector3())
    assert(Math.abs(center.x-x)<.002)
    assert(boxes[id].min.z>31.465)
-   assert(Math.abs(boxes[id].min.y-boxes.tileL.max.y)<.005)
+
   }
  }
  const additions=views.filter(v=>v.photo.endsWith('-591.webp'))
@@ -54,6 +55,40 @@ async function test(){
   assert(show(v.key,'gold')||show(v.key,'lions'))
   if(detail(v.key))assert.notEqual(show(v.key,'gold'),show(v.key,'lions'))
  }
- console.log('3 gold and 2 stone vessels verified for both detail levels and 10 cameras')
+ const ground=court.build(false)
+ assert.equal(ground.index.count,6)
+ for(let i=0;i<4;i++)assert.equal(ground.attributes.normal.getY(i),1)
+ const {rounds}=court
+ assert.deepEqual(rounds.map(c=>c.design).sort(),['birds','birds','birds','birds','centre','seal','seal'])
+ const cameras=views.filter(v=>court.overview(v.key))
+ assert.equal(cameras.length,6)
+ for(const v of cameras)assert(Object.values(groups).flat().includes(views.indexOf(v)))
+ for(const filename of [court.tex,'court-lite-592.webp']){
+  const {data,info:{width:w,height:h}}=await sharp('dist/'+filename).removeAlpha().raw().toBuffer({resolveWithObject:true})
+  const sample=(x,z)=>{
+   const j=3*(Math.round((z-court.datum)*court.ppm*h/court.H)*w+Math.round(x*w/29))
+   return [0,1,2].map(k=>{
+    let sum=0
+    for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++)sum+=data[j+k+3*(v*w+u)]
+    return sum/25
+   })
+  }
+  // Sample inside the reliefs, away from the common key border.
+  function difference(a,b){
+   let sum=0,n=0
+   for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++)if(i*i+j*j<=144){
+    const get=m=>sample(m.x+m.r*i/16,m.z+m.r*j/16)
+    const x=get(a),y=get(b)
+    for(let k=0;k<3;k++){sum+=Math.abs(x[k]-y[k]);n++}
+   }
+   return sum/n
+  }
+  for(const a of rounds)for(const b of rounds){
+   const err=difference(a,b)
+   if(a.design===b.design)assert(err<17,filename+' same '+err)
+   else assert(err>22,filename+' different '+err)
+  }
+ }
+ console.log('Verified five vessels at grade, 4+2 surrounding motifs and one central design in both textures, and six floor views')
 }
 test().catch(e=>{console.error(e.message,e.stack.slice(0,350));process.exitCode=1})

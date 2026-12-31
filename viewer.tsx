@@ -1,3 +1,4 @@
+import * as court from './pavilion/court.cjs'
 import * as censers from './pavilion/censers.cjs'
 import * as storage from './storage/scene.cjs'
 import {useStock,stockCamera,stockPhoto,stockReset,StockBar,Fittings} from './storage/Stock'
@@ -14,7 +15,7 @@ import {useState} from 'react'
 
 import React,{Suspense,useLayoutEffect,useMemo,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Canvas,useThree} from '@react-three/fiber'
+import {Canvas,useThree,useLoader} from '@react-three/fiber'
 import {hd,useBuilding,preload,progress} from './progressive'
 import {CameraControls} from '@react-three/drei'
 import * as T from 'three'
@@ -23,13 +24,13 @@ import {create} from 'zustand'
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
-const isSide=(key:string)=>censers.isStone(key)||key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
+const isSide=(key:string)=>key==='floor-steps'||censers.isStone(key)||key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
  const key=views[index].key
- if(censers.detail(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
+ if(censers.detail(key)||court.floorOnly(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
  return {
-  hall:isSide(key)||index<first||['site','street','building','rear-yard'].includes(key)||key.startsWith('west-'),
+  hall:key==='floor-plan'||isSide(key)||index<first||['site','street','building','rear-yard'].includes(key)||key.startsWith('west-'),
   courtyard:index===0||(index>=first&&key!=='building'&&!local&&!isSide(key)),
   ceremony:key.startsWith('ceremony')||shared(key),
   earth:key.startsWith('tiju')||shared(key),
@@ -102,7 +103,8 @@ function update(){
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
-  const path=stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
+  const src=stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
+  const path=(src.endsWith('-591.webp')||['exterior','court','site'].includes(key))?src+'?v=592':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
@@ -212,6 +214,20 @@ function Menu(){
 }
 createRoot(el('menu')).render(<Menu/>)
 
+function CourtSurface({stairs}:{stairs:boolean}){
+ const detailed=useView(s=>court.overview(views[s.index].key))
+ const texture=useLoader(T.TextureLoader,hd||detailed?court.tex:'court-lite-592.webp')
+ const geometry=useMemo(()=>court.build(stairs),[stairs])
+ useLayoutEffect(()=>{
+  texture.flipY=false
+  texture.colorSpace=T.SRGBColorSpace
+  texture.anisotropy=4
+  texture.needsUpdate=true
+ },[texture])
+ return <mesh geometry={geometry} receiveShadow>
+  <meshStandardMaterial map={texture} roughness={.88}/>
+ </mesh>
+}
 function Courtyard(){
  const {scene}=useBuilding('pavilion')
  const {index,roof,ceiling,beams}=useView()
@@ -222,6 +238,7 @@ function Courtyard(){
   scene.traverse((o:any)=>{
    if(!o.isMesh)return
    const part=o.userData.part
+   if(part==='court'){o.visible=false;return}
    if(o.userData.lamp==='lampBulb'){
     o.material.emissive.set(view.endsWith('-night')?'#ffda86':'#000000')
     o.material.emissiveIntensity=1.8
@@ -439,6 +456,7 @@ function Model(){
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth,section,index])
  return <>{courtyard&&<Courtyard/>}
+  {court.drawn(view)&&(courtyard||court.overview(view)||censers.detail(view)||censers.show(view,'lions'))&&<CourtSurface stairs={hall}/>}
   <IncenseModels view={view}/>
    {hall&&(!section||storeSection)&&<Fittings view={roof&&!selected?'building':view} go={goStore}/>}
   {utility&&<RoomDoors only="service"/>}
