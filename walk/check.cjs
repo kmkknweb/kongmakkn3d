@@ -10,7 +10,9 @@ function go(k,sec){
  for(let j=0;j<sec*60;j++)advance(p,0,1,1/60)
  return p
 }
-assert(go('khru',6).eye>2.6)
+const khru=go('khru',9)
+assert(khru.eye>2.6&&khru.z>26.75&&khru.z<27.3)
+assert(!clear(44.25,23.8,1.05))
 assert(go('eaststore',5).z<6)
 assert(go('rollwide',1.55).z<47)
 assert(go('rollnarrow',1.1).z>32.55)

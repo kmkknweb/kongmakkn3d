@@ -128,7 +128,7 @@ function update(){
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
-  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
+  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-601.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
   const path=(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
@@ -147,7 +147,8 @@ function update(){
  key.startsWith('door-')?views[index].name+' · แตะบานประตูเพื่อเปิดหรือปิด':
  key==='restrooms'&&!state.roof?'แตะห้องน้ำในผังเพื่อดูภายใน':
  wash.active(key)?views[index].name+' · เลือกห้องได้ในรายละเอียด':
- ['east-plan','khru-yen','east-store'].includes(key)?views[index].name+' · รูปทรงเบื้องต้นตามผัง A-05':
+ key==='khru-yen'?'ศาลเจ้าปู่ครูเย็น · ลากเพื่อชมภายนอกทั้งสี่ด้าน':
+ key==='east-store'?views[index].name+' · รูปทรงเบื้องต้นตามผัง A-05':
  index===tijuIndex?'ศาลาตี่จู้เอี๊ยะ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
  index===ceremonyIndex?'อาคารอเนกประสงค์ · เลือกมุมชมเพิ่มเติมในรายละเอียด':
  index===first?'ศาลาฟ้าดิน · เลือกมุมชมเพิ่มเติมในรายละเอียด':index>1?views[index].name:state.roof&&(!state.ceiling||!state.beams)?'ซ่อนหลังคาเพื่อดูโครงสร้างด้านใน':
@@ -517,9 +518,9 @@ function Cabinets({section}:{section:boolean}){
  return <primitive object={group}/>
 }
 function EastYard({view}:{view:string}){
+ const sign=useLoader(T.TextureLoader,east.sign)
  const model=useMemo(()=>east.build(),[])
  const plaque=useMemo(()=>east.plaque(),[])
- const sign=useLoader(T.TextureLoader,east.sign)
  sign.colorSpace=T.SRGBColorSpace
  const {roof,beams,spot}=useView()
  const invalidate=useThree(s=>s.invalidate)
@@ -531,7 +532,7 @@ function EastYard({view}:{view:string}){
  },[model,roof,beams,invalidate])
  return <>
   <primitive object={model}/>
-  {roof&&<mesh geometry={plaque}><meshBasicMaterial map={sign}/></mesh>}
+  <mesh geometry={plaque}><meshBasicMaterial map={sign}/></mesh>
   {!spot&&['site','east-plan'].includes(view)&&
    <sprite position={[east.centre[0],.6,east.centre[1]+10.5]} scale={view==='site'?[20,4.28,1]:[13,2.78,1]}>
     <spriteMaterial map={sign} depthWrite={false}/>
@@ -540,7 +541,6 @@ function EastYard({view}:{view:string}){
 }
 function Model(){
  const index=useView(s=>s.index)
- const walking=useView(s=>!!s.spot)
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
  const roof=useView(s=>s.roof)
  const view=views[index].key
@@ -553,7 +553,7 @@ function Model(){
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth,section,index])
  return <>{courtyard&&<Courtyard/>}
-  {east.active(view)&&(view!=='exterior'||walking)&&<EastYard view={view}/>}
+  {east.active(view)&&<EastYard view={view}/>}
   {court.drawn(view)&&(courtyard||court.overview(view)||censers.detail(view)||censers.show(view,'lions'))&&<CourtSurface stairs={hall}/>}
   <IncenseModels view={view}/>
   {(view==='small-store'||hall&&!section)&&<Cabinets section={view==='small-store'}/>}

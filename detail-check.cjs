@@ -45,7 +45,9 @@ async function main(){
  }
  assert.equal(at(scene,'exterior').length,0)
  assert.equal(at(scene,'site').length,0)
- assert(at(scene,'exterior',1.3).length>0)
+ // From the full-site opening three zoom taps reach the HD texture threshold.
+ assert.equal(at(scene,'exterior',1.3).length,0)
+ assert(at(scene,'exterior',1.3**3).length>0)
  assert(at(scene,'exterior',2).length>0)
  const eye=new T.PerspectiveCamera(65,w/h,.035,155)
  eye.position.set(14.5,1.6,33)

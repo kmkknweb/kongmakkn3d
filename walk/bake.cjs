@@ -53,7 +53,7 @@ function bake({p,idx,d={}}){
  }
  for(const item of await objects('entrance'))bake(item)
  for(const m of require('../grounds/east.cjs').build().children){
-  if(m.userData.part==='base')bake({p:m.geometry.attributes.position.array,idx:m.geometry.index.array,d:{east:true}})
+  if(['base','khru'].includes(m.userData.part))bake({p:m.geometry.attributes.position.array,idx:m.geometry.index.array,d:{east:true}})
  }
  const floor=require('../pavilion/court.cjs').build()
  bake({p:floor.attributes.position.array,idx:floor.index.array})
@@ -84,6 +84,11 @@ function bake({p,idx,d={}}){
    }
   }
  }
+ // Fill the entire closed shrine footprint, including its roofed centre.
+ const [cx,cz]=require('../grounds/east.cjs').centre
+ const {core}=require('../grounds/khru.cjs')
+ for(let j=Math.floor((cz-core-z0)*scale);j<(cz+core-z0)*scale;j++)
+  for(let i=Math.floor((cx-core-x0)*scale);i<(cx+core-x0)*scale;i++)cells[j*w+i]=255
  const data=zlib.gzipSync(cells,{level:9}).toString('base64')
  fs.writeFileSync('walk/terrain.json',JSON.stringify({scale,w,h,x0,z0,data})+'\n')
  console.log(data.length)

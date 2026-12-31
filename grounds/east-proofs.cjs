@@ -5,7 +5,7 @@ async function objects(){
  await sharp(Buffer.from(svg)).webp({lossless:true}).toFile('dist/'+east.sign)
  const g=east.plaque(),uv=g.attributes.uv.array.slice()
  for(let i=1;i<uv.length;i+=2)uv[i]=1-uv[i]
- return [{p:g.attributes.position.array,idx:g.index.array,tx,uv,colors:new Float32Array(12).fill(1),d:{part:'roof'}},...east.build().children.map(m=>{
+ return [{p:g.attributes.position.array,idx:g.index.array,tx,uv,colors:new Float32Array(12).fill(1),d:{part:'khru'}},...east.build().children.map(m=>{
   const {position,normal,color}=m.geometry.attributes,colors=color.array.slice()
   for(let i=0;i<colors.length;i+=3){
    const l=.54+.1*normal.array[i+1]+.51*Math.max(0,-.3*normal.array[i]+.76*normal.array[i+1]+.65*normal.array[i+2])

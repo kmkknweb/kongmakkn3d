@@ -203,9 +203,9 @@ async function main(){
     items.push(...world)
     if(!atHall)items.push(...await read('grounds'))
    }
-   if(key!=='exterior'&&require('../grounds/east.cjs').active(key))items.push(...await require('../grounds/east-proofs.cjs').objects())
+   if(require('../grounds/east.cjs').active(key))items.push(...await require('../grounds/east-proofs.cjs').objects())
    if(key==='exterior'){
-    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-578.webp')
+    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-601.webp')
    }else await render(items,view,view.photo)
    console.log(key)
    continue
