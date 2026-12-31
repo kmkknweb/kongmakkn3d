@@ -123,7 +123,7 @@ function update(){
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
   const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
-  const path=(src.endsWith('-591.webp')||['exterior','court','site'].includes(key))?src+'?v=595':src
+  const path=(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }

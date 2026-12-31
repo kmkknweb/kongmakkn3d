@@ -1,9 +1,10 @@
 const {gunzipSync}=require('three/addons/libs/fflate.module.js')
 const {data,w,h,x0,z0,scale}=require('./terrain.json')
+const {centres:{kiln},kilnYaw}=require('../entrance/model.cjs')
 const places={
  entry:['ทางเข้าลาน',14.5,60,0,.105],
  west:['ศาลาแปดเหลี่ยม 1',2.2,54.9,-90,.16],
- kiln:['เตาเผา',7.4,58,-103,.23],
+ kiln:['เตาเผา',kiln[0]+6.55*Math.sin(kilnYaw),kiln[1]+6.55*Math.cos(kilnYaw),-kilnYaw*180/Math.PI,.23],
  east:['ศาลาแปดเหลี่ยม 2',17,59,90,.16],
  pavilion:['ศาลาฟ้าดิน',14.5,55.2,0,.15],
  ceremony:['อาคารอเนกประสงค์',6,39.7,-90,.12],

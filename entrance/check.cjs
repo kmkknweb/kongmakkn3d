@@ -26,6 +26,23 @@ async function check(){
     for(const other of bounds)assert(!box.intersectsBox(other))
     bounds.push(box)
    }
+   if(id==='kiln'){
+    assert.deepEqual(model.position.toArray(),[.87,0,59.49])
+    // A ray along the fence from the gate must reach the recessed back wall.
+    const towardGate=new T.Vector3(18.025,0,2.06).normalize()
+    const centre=model.position.clone().setY(1.47)
+    const eye=centre.clone().addScaledVector(towardGate,6.55)
+    const ray=new T.Raycaster(eye,towardGate.clone().negate())
+    const hit=ray.intersectObject(model.getObjectByName('kiln-tower'))[0]
+    assert(hit&&Math.abs(hit.point.distanceTo(centre)-.74)<.001)
+    assert(Math.abs(hit.face.normal.dot(towardGate))>.99999)
+    const walk=require('../walk/path.cjs').start('kiln')
+    assert(Math.hypot(walk.x-eye.x,walk.z-eye.z)<.001)
+    assert(Math.abs(Math.sin(walk.yaw)+towardGate.x)<.001)
+    assert(Math.abs(Math.cos(walk.yaw)-towardGate.z)<.001)
+    const [dx,,dz]=views.find(v=>v.key==='kiln-mouth').cam
+    assert(new T.Vector3(dx,0,dz).normalize().dot(towardGate)>.99999)
+   }
    const layers=model.children.map(m=>m.userData.part)
    if(['east','west'].includes(id)){
     for(const key of ['columns','roof','beams','ceiling','base'])assert(layers.includes(key))

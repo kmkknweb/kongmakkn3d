@@ -3,6 +3,9 @@
 const T=require('three'),atlas=require('./atlas.json')
 const {PI,sin,cos,tan,abs,pow,sqrt}=Math,turn=PI/4,half=turn/2,K=tan(half),tau=PI*2
 const centres={west:[-5.85,55.1],east:[25.02,59.05],kiln:[.87,59.49],apron:[0,0]}
+// The mouth looks towards the gate along the street fence, measured in X,Z.
+const fenceCorner=[-11.025,60.1],fenceEnd=[7,62.16]
+const kilnYaw=Math.atan2(fenceEnd[0]-fenceCorner[0],fenceEnd[1]-fenceCorner[1])
 const texture='entrance-art-593.webp'
 const shared=k=>['exterior','site','street','court','entrance'].includes(k)
 const focus=k=>k==='entrance'||k.startsWith('oct-')||k.startsWith('kiln')
@@ -277,7 +280,7 @@ function build(id,fine){
    ['basket','blossom','bamboo','fish','lotus','ribbons','vase','fish'],
    ['lotus','basket','peonies','ribbons','blossom','vase','bamboo','plum']
   ]
-  const angle=2.5*turn
+  const angle=kilnYaw
   layer('base');face(angle);oct(0,.12,1.717,Pink);oct(.12,.062,1.61,0xe2ad97);oct(.182,.06,1.55,Rock)
   for(let f=0;f<8;f++){
    face(angle+turn*f)
@@ -322,7 +325,7 @@ function build(id,fine){
  function forecourt(){
   layer('ground')
   // Match the paved edge, then follow the skew boundary by the street.
-  const pts=[[-10.424,54.096],[29,54.096],[29,62.82],[22.8,62.82],[17.5,61.5],[11.5,61.5],[7,62.16],[-11.025,60.1]]
+  const pts=[[-10.424,54.096],[29,54.096],[29,62.82],[22.8,62.82],[17.5,61.5],[11.5,61.5],fenceEnd,fenceCorner]
   const shape=new T.Shape(pts.map(p=>new T.Vector2(...p)))
   const floor=new T.ShapeGeometry(shape)
   const a=floor.attributes.position
@@ -347,4 +350,4 @@ function build(id,fine){
  group.updateMatrixWorld(true)
  return group
 }
-module.exports={centres,texture,build,parts,focus,shared,visible}
+module.exports={centres,kilnYaw,texture,build,parts,focus,shared,visible}
