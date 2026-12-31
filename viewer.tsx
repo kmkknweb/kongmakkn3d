@@ -16,7 +16,8 @@ import {placement,shared,visible,layerFor as ceremonyLayer} from './ceremony/sce
 import {groups,views} from './views.json'
 import Photos from './Photos'
 import {GateBar,DoorShortcuts,RoomDoors,useGateMotion,hitDoor} from './Gates'
-import {swing,trimEast,washMotion,goldMotion} from './doors/model.cjs'
+import {rollerView} from './doors/shutter.cjs'
+import {ceremonyDoors,fitAnnex,swing,trimEast,washMotion,goldMotion} from './doors/model.cjs'
 import {useState} from 'react'
 
 import React,{Suspense,useLayoutEffect,useMemo,useRef} from 'react'
@@ -135,7 +136,7 @@ function update(){
  stock?views[index].name+' · แตะชั้นวางเพื่อดูรหัส':
  failed?'เปิด 3 มิติไม่สำเร็จ กำลังแสดงภาพนิ่ง':!ready?'กำลังเปิดโมเดล 3 มิติ'+progress() :
  walking?'ลากภาพเพื่อหันมอง · ใช้แป้นกลมหรือ WASD เดิน · แตะประตูเพื่อเปิด':
- key==='door-annex'?'ห้องเก็บของด้านหลัง · ประตูม้วนปิด สูง 2 เมตร':
+ rollerView[key]?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':
  key==='door-utility'?'ห้องแม่บ้าน · ชั้นเหล็ก 4 ชั้นชิดผนังซ้าย':
  key.startsWith('door-')?views[index].name+' · แตะบานประตูเพื่อเปิดหรือปิด':
  key==='restrooms'&&!state.roof?'แตะห้องน้ำในผังเพื่อดูภายใน':
@@ -378,6 +379,7 @@ function Hall(){
   scene.children.forEach((child,i)=>{
    const n=parser.associations.get(child)?.nodes
    if(wash.replaced(n))copy.children[i].userData.oldPassage=true
+   fitAnnex(copy.children[i],n)
    if(n===354)trimEast(copy.children[i])
   })
   const edges=new T.LineBasicMaterial({color:0x385350,opacity:.26,transparent:true})
@@ -441,7 +443,9 @@ function loadHallPaint(){
  }).catch(err=>{hallPaint=undefined;throw err})
 }
 function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
- const {scene}=useBuilding(earth?'tiju':'ceremony')
+ const {scene:source}=useBuilding(earth?'tiju':'ceremony')
+ const scene=useMemo(()=>earth?source:ceremonyDoors(source),[source,earth])
+ useGateMotion(scene)
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
@@ -465,7 +469,7 @@ function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
   invalidate()
  },[scene,index,roof,ceiling,beams,invalidate,earth,local])
  return <group position={local?[0,0,0]:earth?tiju.placement:placement} rotation={[0,local||earth?0:Math.PI/2,0]}>
-  <primitive object={scene}/>
+  <primitive object={scene} onClick={earth?undefined:hitDoor}/>
  </group>
 }
 // Keep identical castings shared across camera changes, including on slow devices.

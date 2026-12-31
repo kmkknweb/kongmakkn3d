@@ -4,6 +4,8 @@ import {useThree,useFrame} from '@react-three/fiber'
 import type {Object3D} from 'three'
 import {catalog,defaults,entries,keys,glazed,pose,isSlider} from './doors/model.cjs'
 
+import {rollerView} from './doors/shutter.cjs'
+
 type Position=-1|0|1
 type Flags=Record<string,Position>
 const useDoors=create(()=>({flags:{...defaults} as Flags,lastSide:{} as Flags}))
@@ -26,6 +28,7 @@ export function hitDoor(e:any){
  let id=''
  for(let m=e.object;m;m=m.parent){
   if(!m.visible)return false
+  if(m.userData.control)id=m.userData.control
   if(m.userData.motion)id=m.userData.motion.id
  }
  if(!id)return false
@@ -105,6 +108,7 @@ export function GateBar(){
   <p className="doorNote">เลือกเปิดเข้าหรือออกได้เฉพาะบานพับ แตะบานในภาพเพื่อปิดหรือเปิดซ้ำในทิศเดิม บานเลื่อนเก็บด้านในเสมอ</p>
   {catalog.map(([name,rows]:any)=><section key={name}>
    <b>{name}</b>
+   {name==='ประตูม้วนห้องเก็บของ'&&<p className="doorNote">แตะบานเพื่อยกขึ้น แตะแถบเหนือประตูเพื่อเลื่อนลง</p>}
    {name==='ห้องน้ำ'&&<p className="doorNote">ทางเข้าห้องน้ำชายและหญิงเปิดโล่ง ประตูคูหาสุขาปิดคงที่</p>}
    {rows.map((row:any)=>{
     const ids:string[]=keys(row)
@@ -121,7 +125,7 @@ export function GateBar(){
   </section>)}
  </div>
 }
-const quick:Record<string,string>={store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-17':'room17','door-service':'service','door-utility':'service','door-access':'access',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
+const quick:Record<string,string>={...rollerView,store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-17':'room17','door-service':'service','door-utility':'service','door-access':'access',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
 export function DoorShortcuts({view,go}:{view:string,go:(key:string)=>void}){
  const flags=useDoors(s=>s.flags)
  const row=entries.find((e:any)=>e[0]===quick[view])
@@ -132,6 +136,12 @@ export function DoorShortcuts({view,go}:{view:string,go:(key:string)=>void}){
   <button onClick={()=>go('door-utility')}>ห้องแม่บ้าน</button>
  </div>
  if(!row)return null
+ if(rollerView[view]){
+  const id=keys(row)[0]
+  return <div className="doorQuick"><button onClick={()=>setDoors([id])}>
+   {flags[id]?'เลื่อนประตูลง':'เลื่อนประตูขึ้น'}
+  </button></div>
+ }
  const ids:string[]=keys(row)
  return <div className="doorQuick">
   {(view==='door-s1'||view==='door-s2')&&<button onClick={()=>go('store'+view.slice(-1))}>ดูชั้นวาง</button>}

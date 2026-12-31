@@ -8,10 +8,13 @@ import {input} from './input.cjs'
 function leafBounds(scene:T.Scene){
  const leaves:{object:T.Object3D,box:T.Box3}[]=[]
  scene.updateMatrixWorld(true)
- scene.traverseVisible(object=>{
+ scene.traverse(object=>{
   if(!object.userData.motion)return
+  // Register a raised curtain too, so lowering it while walking blocks passage.
+  if(!object.visible&&!object.userData.motion.roller)return
+  for(let p=object.parent;p;p=p.parent)if(!p.visible)return
   const inverse=object.matrixWorld.clone().invert(),box=new T.Box3()
-  object.traverseVisible(o=>{
+  object.traverse(o=>{
    const g=(o as T.Mesh).geometry
    if(!g)return
    if(!g.boundingBox)g.computeBoundingBox()
@@ -54,6 +57,7 @@ export function Walk({spot,revision}:{spot:string,revision:number}){
   const [x,z,active]=events.current?.sample(dt)??[0,0,false]
   const moving=advance(p,x,z,dt,(nx:number,nz:number)=>{
    for(const {box,object} of doors.current){
+    if(object.userData.motion.roller&&object.position.y>=1.82)continue
     inverse.copy(object.matrixWorld).invert()
     const distance=(X:number,Z:number)=>box.distanceToPoint(point.set(X,1,Z).applyMatrix4(inverse))
     const next=distance(nx,nz)

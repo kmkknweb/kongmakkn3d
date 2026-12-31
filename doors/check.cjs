@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs'),T=require('three'),sharp=require('sharp')
-const {isSlider,catalog,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}=require('./model.cjs')
+const {ceremonyDoors,fitAnnex,isSlider,catalog,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}=require('./model.cjs')
 const {views}=require('../views.json')
 const {racks}=require('../storage/layout.cjs')
 const {visible}=require('../washrooms/scene.cjs')
@@ -18,6 +18,7 @@ async function main(){
  const {scene,parser}=await load('shrine')
  for(const leaf of scene.children){
   const d=leaf.userData
+  fitAnnex(leaf,parser.associations.get(leaf)?.nodes)
   if(d.gate){
    const [x,z]=d.pivot
    leaf.geometry=leaf.geometry.clone().translate(-x,0,-z)
@@ -29,7 +30,8 @@ async function main(){
    assert.equal(before-leaf.geometry.index.count,16*36)
   }
  }
- const all=[...moving(room),...moving(wc),...moving(scene),...moving(gold)]
+ const hall=ceremonyDoors((await load('ceremony')).scene)
+ const all=[...moving(hall),...moving(room),...moving(wc),...moving(scene),...moving(gold)]
  const ids=new Set(all.map(m=>m.userData.motion.id))
  assert.deepEqual([...ids].sort(),Object.keys(defaults).sort())
  assert.equal(catalog.flatMap(c=>c[1]).flatMap(keys).length,ids.size)
@@ -54,7 +56,7 @@ async function main(){
   for(const direction of [-1,1])assert((center(direction)-origin)*sign*direction>.2,id)
  }
  for(const m of moving(room)){
-  if(m.userData.motion.id.startsWith('jade'))continue
+  if(m.userData.motion.roller||m.userData.motion.id.startsWith('jade'))continue
   assert(m.getObjectByName('glass').material.transparent)
   assert(m.getObjectByName('grip')&&m.getObjectByName('chrome'))
  }
@@ -132,7 +134,8 @@ async function main(){
     assert.equal(ray(area,24.1,y,7.1+t,1,0,1.08).length,0,'women entrance')
    }
   }
-  for(const z of [-.21,-2.4,-4.704])assert(ray(room,30,1.5,z,-1,0,1.2).length)
+  for(const z of [-.21,-4.704])assert(ray(room,30,1.5,z,-1,0,1.2).length)
+  assert.equal(!!ray(room,30,1.5,-2.4,-1,0,1.2).length,!val)
   for(const x of [3.8,8.8,9.8,13.22,14.1,17.99,18.3665,18.68])assert.equal(!!ray(room,x,1.5,9,0,-1,2).length,!val)
   for(const [x,z] of [[5,19.4],[5,20.67],[24,17.2],[24,18.6],[24,27.4],[23,4.516]])assert.equal(!!ray(room,x+1,1.53,z,-1,0,2).length,!val)
   for(const z of [4.18,4.48,4.84]){

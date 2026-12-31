@@ -2,7 +2,9 @@
 const T=require('three')
 const {mergeGeometries}=require('three/addons/utils/BufferGeometryUtils.js')
 const half=Math.PI/2
+const {rollers,shutter,annex,finishes,lift,depth,setback,height}=require('./shutter.cjs')
 const catalog=[
+ ['ประตูม้วนห้องเก็บของ',rollers],
  ['ห้องด้านหลัง',[
   ['s1','พัสดุ S1',1],['s2','พัสดุ S2',2],['meal','ห้องอาหาร',2],
   ['small','เก็บของเล็ก',1],['service','ห้องแม่บ้าน · เลื่อน',1]]],
@@ -13,7 +15,7 @@ const catalog=[
 ]
 const entries=catalog.flatMap(s=>s[1])
 const keys=entry=>Array.from({length:entry[2]},(_,i)=>entry[0]+'.'+i)
-const sliders=new Set(['service','access','m14','m16'])
+const sliders=new Set(['service','access','m14','m16',...rollers.map(([key])=>key)])
 const isSlider=id=>sliders.has(id.split('.')[0])
 const defaults=Object.fromEntries(entries.flatMap(e=>keys(e).map(k=>[k,Number(e[3]||0)])))
 function swing(object,id,x,z,start,delta,dx=0,dz=0){
@@ -22,6 +24,7 @@ function swing(object,id,x,z,start,delta,dx=0,dz=0){
 }
 function pose(object,t){
  const m=object.userData.motion
+ if(m.roller)return lift(object,t)
  // Slide progress is unsigned. A hinge has two signed half-swings.
  if(!m.delta)t=Math.abs(t)
  object.rotation.y=m.start+t*m.delta
@@ -144,6 +147,72 @@ function serviceShell(palette){
  shell.name='utilityShell';shell.visible=false
  return shell
 }
+function roller(name,span){
+ const palette=Object.fromEntries(Object.entries(finishes).map(([k,c])=>[k,new T.MeshStandardMaterial({color:'#'+c,metalness:k==='wall'?0:.24,roughness:.46})]))
+ const frame=kit(palette),moving=kit(palette),control=kit(palette)
+ shutter(span,frame.box,moving.box,control.box)
+ if(name==='annex')frame.box('joint',0,2.05,-.105,span-2*setback,.1,.19)
+ else for(const side of [-1,1]){
+  frame.box('wall',side*(span-setback)/2,1,-.087,setback,2,.122)
+ }
+ const root=frame.group(),leaf=moving.group(),hood=control.group()
+ root.name=name
+ const id=name+'.0'
+ hood.userData.control=id
+ leaf.userData.motion={id,roller:true,delta:0}
+ for(const mesh of leaf.children){
+  const g=mesh.geometry,p=g.attributes.position
+  mesh.userData.restY=Float32Array.from({length:p.count},(_,i)=>p.getY(i))
+  p.setUsage(T.DynamicDrawUsage)
+  g.computeBoundingBox()
+  // A slat can end up at local y=0 when fully stowed.
+  g.boundingBox.min.y=0
+  g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
+ }
+ root.add(leaf,hood)
+ return root
+}
+// Raise the bottom of each side panel to form the lintel. The rear wall,
+// its slope and the corrugated roof retain their original mesh and UVs.
+function ceremonyDoors(source){
+ const scene=source.clone(true),store=scene.getObjectByName('store')
+ const g=store.geometry=store.geometry.clone(),p=g.attributes.position
+ for(let i=0;i<g.index.count;i+=3){
+  const tri=[0,1,2].map(j=>g.index.getX(i+j))
+  const x=p.getX(tri[0])
+  if(Math.abs(Math.abs(x)-7.48)>.001||!tri.every(j=>Math.abs(p.getX(j)-x)<.001))continue
+  for(const j of tri)if(p.getY(j)<.001)p.setY(j,height)
+ }
+ const floor=new T.PlaneGeometry(14.96,1)
+ const a=floor.attributes.position
+ for(let i=0;i<a.count;i++)a.setXYZ(i,a.getX(i),.003,-6.32-(.5+a.getY(i))*depth(a.getX(i)/14.96+.5))
+ floor.computeVertexNormals()
+ const slab=new T.Mesh(floor,new T.MeshStandardMaterial({color:0xb9a693,roughness:.86}))
+ slab.userData.part='store'
+ scene.add(slab)
+ for(const side of [-1,1]){
+  const name=side<0?'storeWide':'storeNarrow'
+  scene.getObjectByName(name).removeFromParent()
+  const span=depth((side+1)/2),door=roller(name,span)
+  door.rotation.y=side*half
+  door.position.set(side*7.506,0,-6.32-span/2)
+  door.traverse(m=>{m.userData.part=name})
+  scene.add(door)
+ }
+ return scene
+}
+// Replace the two wide returns left by the former glass doorway with
+// 20 cm jambs. Only the edges at the opening move.
+function fitAnnex(mesh,node){
+ if(node<62||node>64||node==null)return
+ const g=mesh.geometry=mesh.geometry.clone(),p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const z=p.getZ(i)
+  if(Math.abs(z+4.32)<.01)p.setZ(i,-annex.span+setback)
+  if(Math.abs(z+.709)<.01)p.setZ(i,-setback)
+ }
+ g.computeBoundingBox();g.computeBoundingSphere()
+}
 function glazed(){
  const palette=materials(),root=new T.Group()
  // origin is centre of opening, hinge swings towards local -Z.
@@ -192,13 +261,7 @@ function glazed(){
  door('small',18.3665,8,0,1.10)
  door('service',23.068,serviceCenter,half,serviceWidth,false,.84)
  root.add(serviceRack(palette),serviceShell(palette))
- // Mount the wider shutter over both existing wall returns. The old glass
- // leaves are gone. Close the 10 cm gap over the curtain behind the hood.
- const {shutter,annex,finishes}=require('./shutter.cjs')
- const roll=kit(Object.fromEntries(Object.entries(finishes).map(([k,c])=>[k,new T.MeshStandardMaterial({color:'#'+c,metalness:.24,roughness:.46})])))
- shutter(annex.span,roll.box)
- roll.box('joint',0,2.05,-.09,annex.span-.4,.1,.16)
- const rear=roll.group()
+ const rear=roller('annex',annex.span)
  rear.name='annex';rear.rotation.y=half
  rear.position.set(annex.x+.024,annex.floor,-annex.span/2)
  root.add(rear)
@@ -282,4 +345,4 @@ function goldMotion(scene){
  hinge.add(first)
  return scene
 }
-module.exports={serviceEdge,isSlider,oldUtilityPanel,catalog,entries,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}
+module.exports={ceremonyDoors,fitAnnex,serviceEdge,isSlider,oldUtilityPanel,catalog,entries,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}

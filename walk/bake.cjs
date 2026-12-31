@@ -67,6 +67,20 @@ function bake({p,idx,d={}}){
   for(let z=Math.floor((back-z0)*scale);z<(front-z0)*scale;z++)
    for(let x=Math.floor((left-x0)*scale);x<(right-x0)*scale;x++)cells[x+w*z]=255
  }
+ // The GLB used by static previews has closed shutters and end walls.
+ // Only the clear spans are dynamic. Preserve the fixed jambs and fence.
+ const {placement}=require('../ceremony/scene.cjs')
+ const {depth,setback}=require('../doors/shutter.cjs')
+ for(const side of [-1,1]){
+  const length=depth((side+1)/2),z=placement[2]-side*7.48
+  const x=placement[0]-6.32-length/2
+  for(let j=0;j<h;j++){
+   if(Math.abs(z0+(j+.5)/scale-z)>.14)continue
+   for(let i=0;i<w;i++){
+    if(Math.abs(x0+(i+.5)/scale-x)<length/2-setback-.05)cells[j*w+i]=1
+   }
+  }
+ }
  const data=zlib.gzipSync(cells,{level:9}).toString('base64')
  fs.writeFileSync('walk/terrain.json',JSON.stringify({scale,w,h,x0,z0,data})+'\n')
  console.log(data.length)

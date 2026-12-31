@@ -1,6 +1,6 @@
 # อาคารอเนกประสงค์ M5.9.0
 
-Building 02 faces the courtyard on the west side of the plan. In the GLB, +Y is up, +X runs to the right when seen from the court, and +Z points toward the viewer. The site transform puts the front post line at (-0.70, 0, 39.72) and rotates the building by +90 degrees around Y. Dimensions are estimates from the plan and the survey photographs. The 15 m front is split into three bays. The back store follows the sloping site boundary and stays closed.
+Building 02 faces the courtyard on the west side of the plan. In the GLB, +Y is up, +X runs to the right when seen from the court, and +Z points toward the viewer. The site transform puts the front post line at (-0.70, 0, 39.72) and rotates the building by +90 degrees around Y. Dimensions are estimates from the plan and the survey photographs. The 15 m front is split into three bays. The back store follows the sloping site boundary and has two independently operated shutters. Tap the curtain to raise it or the green header to lower it.
 
 The roof, ceiling and beam switches apply to the assembly. Dedicated wall, post and ceiling views omit obstructions. Returning to ปะรำ restores the full assembly. Left and right are from the courtyard looking at the hall.
 
