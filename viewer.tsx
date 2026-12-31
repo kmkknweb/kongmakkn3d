@@ -1,3 +1,4 @@
+import {placeOrbit} from './orbit.cjs'
 import * as cabinets from './walk/cabinets.cjs'
 import * as dining from './walk/dining.cjs'
 import {Walk} from './walk/Walk'
@@ -559,17 +560,17 @@ function Rig(){
  useLayoutEffect(()=>{
   control=ref.current
   if(!control)return
-  const [i,j,k,z,h,w,d,x]=stockCamera(views[index],stock)
+  const cam=stockCamera(views[index],stock)
+  const [,,,,,w,d]=cam
   const zoom=Math.max(1.5,Math.min((size.width-12)/w,(size.height-12)/d))
   control.stop()
-  const range=index>=first&&!isSide(rigView)?Math.max(1,30/Math.hypot(i,j,k)):1
-  control.setLookAt(x+i*range,h+j*range,z+k*range,x,h,z,false)
+  placeOrbit(control,cam,index>=first&&!isSide(rigView))
   control.zoomTo(zoom,false)
   control.update(.01)
   camera.updateProjectionMatrix()
   invalidate()
  },[rigView,revision,camera,size.width,size.height,invalidate,stock.mode,stock.selected])
- return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI-.001} minPolarAngle={.00001} minZoom={1.5} maxZoom={rigView==="pole-lamp"?9000:2600} dollyToCursor smoothTime={.13}/>
+ return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI/2} minPolarAngle={.00001} minZoom={1.5} maxZoom={rigView==="pole-lamp"?9000:2600} dollyToCursor smoothTime={.13}/>
 }
 function Lighting(){
  const night=useView(s=>views[s.index].key.endsWith('-night'))
