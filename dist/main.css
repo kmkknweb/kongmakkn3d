@@ -147,3 +147,4 @@ main.stock #world,main.stock #still,.stockCells{top:55px}
 .doorQuick{justify-content:center}
 .bulkDoors button:last-child{grid-column:1/-1}
 @media(max-width:460px){.doorQuick .hinges button,.doorLine .hinges button{font-size:13px;padding-inline:6px}.hinges select{font-size:13px}.doorQuick{gap:3px}}
+#retry,.quality{min-height:40px;border-radius:12px;font-size:14px;color:var(--jade);background:#e3f0eb;margin:4px auto 8px;padding:6px 12px}

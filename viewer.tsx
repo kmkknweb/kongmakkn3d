@@ -14,7 +14,8 @@ import {useState} from 'react'
 import React,{Suspense,useLayoutEffect,useMemo,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Canvas,useThree} from '@react-three/fiber'
-import {CameraControls,useGLTF} from '@react-three/drei'
+import {hd,useBuilding,preload,progress} from './progressive'
+import {CameraControls} from '@react-three/drei'
 import * as T from 'three'
 import {create} from 'zustand'
 
@@ -70,7 +71,16 @@ const lampPosition:[number,number,number]=[lampView.cam[7],10.327,lampView.cam[3
 const stockRoot=createRoot(el('stock'))
 const quickRoot=createRoot(el('quickDoors'))
 function goStore(key:string){choose(views.findIndex(v=>v.key===key))}
+const retry=el('retry')
+retry.onclick=()=>location.reload()
+function changeQuality(){
+ const url=new URL(location.href)
+ if(hd)url.searchParams.delete('hd')
+ else url.searchParams.set('hd','1')
+ location.assign(url.href)
+}
 function update(){
+ retry.hidden=!failed
  const state=useView.getState()
  for(const layer of layers)el(layer).setAttribute('aria-checked',String(state[layer]))
  const {index}=state
@@ -100,7 +110,7 @@ function update(){
  stock&&failed?'เลือกห้องและชั้นวางจากเมนูด้านบน':
  key==='stores'?'แตะห้องเพื่อดูชั้นวาง · ซ้าย S1 ขวา S2':
  stock?views[index].name+' · แตะชั้นวางเพื่อดูรหัส':
- failed?'อุปกรณ์นี้แสดงภาพนิ่งแทนโมเดล 3 มิติ':!ready?'กำลังเปิดโมเดล 3 มิติ…':
+ failed?'เปิด 3 มิติไม่สำเร็จ กำลังแสดงภาพนิ่ง':!ready?'กำลังเปิดโมเดล 3 มิติ'+progress() :
  key.startsWith('door-')?views[index].name+' · แตะบานประตูเพื่อเปิดหรือปิด':
  key==='restrooms'&&!state.roof?'แตะห้องน้ำในผังเพื่อดูภายใน':
  wash.active(key)?views[index].name+' · เลือกห้องได้ในรายละเอียด':
@@ -167,6 +177,7 @@ useView.subscribe(update)
 useStock.subscribe(update)
 update()
 function fail(){
+ still.hidden=false
  failed=true;still.hidden=false
  for(const b of document.querySelectorAll<HTMLButtonElement>('#tools button'))b.disabled=true
  update()
@@ -181,6 +192,7 @@ function Menu(){
  return <>
   <input type="search" aria-label="ค้นหามุมมอง" placeholder="ค้นหามุมมอง" value={query} onChange={e=>setQuery(e.target.value)}/>
   <div className="scroll" key={term}>
+   {!term&&<button className="quality" onClick={changeQuality}>{hd?'กลับไปใช้รุ่นโหลดเร็ว':'เปิดรุ่นความละเอียดสูง (ใช้ข้อมูลมาก)'}</button>}
    {(!term||'เปิดและปิดประตู'.includes(term))&&<details><summary>เปิดและปิดประตู</summary>
     {failed?<p>การเปิดปิดประตูต้องใช้มุมมอง 3 มิติ</p>:<GateBar/>}
    </details>}
@@ -197,7 +209,7 @@ function Menu(){
 createRoot(el('menu')).render(<Menu/>)
 
 function Courtyard(){
- const {scene}=useGLTF('./pavilion.glb?v=545')
+ const {scene}=useBuilding('pavilion')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
@@ -225,7 +237,7 @@ function Courtyard(){
  return <primitive object={scene} position={[14.5,0,46.096]}/>
 }
 function PassageDoors(){
- const {scene}=useGLTF('./passage.glb?v=574')
+ const {scene}=useBuilding('passage')
  // The small eaves belong to the wall openings, even in the roofless hall.
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
@@ -242,7 +254,7 @@ function PassageDoors(){
  return <primitive object={scene}/>
 }
 function GoldGate(){
- const {scene:raw}=useGLTF('./gate09.glb?v=576')
+ const {scene:raw}=useBuilding('gate09')
  const scene=useMemo(()=>goldMotion(raw.clone(true)),[raw])
  useGateMotion(scene)
  const key=useView(s=>views[s.index].key)
@@ -258,7 +270,7 @@ function GoldGate(){
  return <primitive object={scene} onClick={hitDoor}/>
 }
 function Grounds({courtyard}:{courtyard:boolean}){
- const {scene}=useGLTF('./grounds.glb?v=577')
+ const {scene}=useBuilding('grounds')
  useLayoutEffect(()=>{
   scene.traverse((m:any)=>{
    if(!m.isMesh)return
@@ -269,7 +281,7 @@ function Grounds({courtyard}:{courtyard:boolean}){
  return <primitive object={scene}/>
 }
 function WestCover(){
- const {scene}=useGLTF('./west.glb?v=575')
+ const {scene}=useBuilding('west')
  const roof=useView(s=>s.roof)
  useLayoutEffect(()=>{
   scene.traverse((m:any)=>{if(m.isMesh)m.castShadow=m.receiveShadow=true})
@@ -277,7 +289,7 @@ function WestCover(){
  return <primitive object={scene} visible={roof}/>
 }
 function Washrooms({view}:{view:string}){
- const {scene:raw}=useGLTF('./washrooms.glb?v=578')
+ const {scene:raw}=useBuilding('washrooms')
  const scene=useMemo(()=>washMotion(raw.clone(true)),[raw])
  useGateMotion(scene)
  const invalidate=useThree(s=>s.invalidate)
@@ -299,7 +311,7 @@ function Washrooms({view}:{view:string}){
  }}/>
 }
 function Hall(){
- const {scene,parser}=useGLTF('./shrine.glb?v=577')
+ const {scene,parser}=useBuilding('shrine')
  const {roof,ceiling,beams,index}=useView()
  const invalidate=useThree(s=>s.invalidate)
  const model=useMemo(()=>{
@@ -331,7 +343,7 @@ function Hall(){
     m.geometry=m.geometry.clone().translate(-x,0,-z)
     swing(m,'g'+d.gate+'.'+(d.swing===1?0:1),x,z,0,d.swing*Math.PI/2)
    }
-   if(d.ritual||d.relief||d.finish||d.tileRuns||d.ornament)return
+   if(!hd||d.ritual||d.relief||d.finish||d.tileRuns||d.ornament)return
    const isRoof=d.zone==='roof'
    m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry,isRoof?52:36),isRoof?roofEdges:edges))
   })
@@ -360,7 +372,7 @@ function Hall(){
  }}/>
 }
 function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
- const {scene}=useGLTF(earth?'./tiju.glb?v=573':'./ceremony.glb?v=562')
+ const {scene}=useBuilding(earth?'tiju':'ceremony')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
@@ -392,7 +404,7 @@ function Model(){
  useLayoutEffect(()=>{
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
- },[courtyard,hall,ceremony,earth,section])
+ },[courtyard,hall,ceremony,earth,section,index])
  return <>{courtyard&&<Courtyard/>}
    {hall&&(!section||storeSection)&&<Fittings view={roof&&!selected?'building':view} go={goStore}/>}
   {hall&&(!section||storeSection&&!selected)&&<RoomDoors only={storeSection?storage.room(view).toLowerCase():''}/>}
@@ -448,7 +460,7 @@ function Lighting(){
  </>
  return <>
  <hemisphereLight intensity={1.58} color="#f5faff" groundColor="#b7c2bd"/>
- <directionalLight position={[-20,57,59]} castShadow intensity={2.14} color="#fff7ea" shadow-mapSize={[1536,1536]} shadow-bias={-.00018} shadow-normalBias={.018} shadow-camera-left={-45} shadow-camera-right={59} shadow-camera-top={55} shadow-camera-bottom={-55} shadow-camera-far={135}/>
+ <directionalLight position={[-20,57,59]} castShadow intensity={2.14} color="#fff7ea" shadow-mapSize={hd?[1536,1536]:[1024,1024]} shadow-bias={-.00018} shadow-normalBias={.018} shadow-camera-left={-45} shadow-camera-right={59} shadow-camera-top={55} shadow-camera-bottom={-55} shadow-camera-far={135}/>
  <directionalLight position={[22,10,-14]} intensity={.48}/>
 
  </>
@@ -459,11 +471,37 @@ class Catch extends React.Component{
  componentDidCatch(){fail()}
  render(){return this.state.failed?null:this.props.children}
 }
+function warmup(){
+ const {index,roof}=useView.getState(),view=views[index].key
+ const {hall,courtyard,ceremony,earth}=buildings(index)
+ const store=!roof&&storage.room(view)
+ const section=!roof&&wash.focus(view)||store
+ const names=[]
+ if(hall&&!section)names.push('shrine','passage','gate09','west')
+ if(hall&&!store)names.push('washrooms')
+ if(!section&&(hall||shared(view)))names.push('grounds')
+ if(courtyard)names.push('pavilion')
+ if(ceremony)names.push('ceremony')
+ if(earth)names.push('tiju')
+ preload(names)
+}
 if(!document.createElement('canvas').getContext('webgl2'))fail()
-else createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,1.6]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
+else {
+ warmup()
+ useView.subscribe(warmup)
+ createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,hd?1.6:1.25]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
  <Lighting/>
  <Suspense fallback={null}><Model/></Suspense>
  <mesh rotation={[-Math.PI/2,0,0]} receiveShadow position={[15,-.02,13]}><planeGeometry args={[360,360]}/><shadowMaterial opacity={.18} transparent/></mesh>
  <Rig/>
 </Canvas></Catch>)
-setTimeout(()=>{if(!ready&&!failed)el('hint').textContent='กำลังโหลดรายละเอียดอาคาร…'},16000)
+}
+let waitingSince=performance.now()
+useView.subscribe(()=>{waitingSince=performance.now()})
+setInterval(()=>{
+ if(ready||failed)return
+ const seconds=(performance.now()-waitingSince)/1000
+ if(seconds>10)retry.hidden=false
+ if(!storage.active(views[useView.getState().index].key))
+  el('hint').textContent='กำลังเปิดโมเดล 3 มิติ'+progress()
+},750)
