@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ</title>
 <meta name="description" content="หมุนชมอาคารศาลเจ้าปึงเถ่ากงม่าขอนแก่น ศาลาฟ้าดิน ศาลาตี่จู้เอี๊ยะ และอาคารอเนกประสงค์ เลือกแสดงหลังคา เพดาน หรือคานโถงแยกกัน">
-<meta name="version" content="M6.0.7">
+<meta name="version" content="M6.0.8">
 <meta property="og:locale" content="th_TH"><meta property="og:type" content="website">
 <meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ">
 <meta property="og:url" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/">
@@ -15,6 +15,19 @@
 <link rel="icon" href="icon.svg?v=416a">
 <link rel="stylesheet" href="main.css?v=606">
 <script defer src="viewer.js?v=607"></script>
+<style>
+:root{--jade:#791e2b;--ink:#39332c;--rim:#ded5c7}
+body:not(.afterDark){background:radial-gradient(ellipse at 50% 40%,#fffefa,#f0ece4)}
+header{border-bottom:1px solid #a7874d55}
+#panel{border-radius:14px}
+#buildingPicker{font:inherit;color:var(--jade);background:#fffefa;border:1px solid var(--rim);border-radius:10px;padding:9px;width:100%;margin:0 0 8px}
+#menu .scroll{display:flex;flex-direction:column}
+#menu .scroll>details{flex-shrink:0}
+#menu .scroll>details[data-building-hidden]{display:none}
+#menu .scroll>.quality{order:100}
+#menu .scroll>details[data-building="common"]{order:90}
+@media(max-width:425px){nav button{font-size:clamp(11px,3vw,13px)}}
+</style>
 </head>
 <body>
 <header><img src="icon.svg?v=416a" alt=""><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1>
@@ -37,6 +50,19 @@
 <div id="stock"></div>
 <aside id="panel" aria-labelledby="panelTitle" hidden>
 <div class="panel-head"><h2 id="panelTitle">รายละเอียดศาลเจ้า</h2><button type="button" aria-label="ปิดรายละเอียด" id="dismiss">×</button></div>
+<label for="buildingPicker" style="font-size:13px;font-weight:700;margin-bottom:4px">เลือกอาคารหรือพื้นที่</label>
+<select id="buildingPicker">
+<option value="main">อาคารหลักศาลเจ้า</option>
+<option value="heaven">ศาลาฟ้าดินและลานหน้า</option>
+<option value="earth">ศาลาตี่จู้เอี๊ยะ</option>
+<option value="ceremony">อาคารอเนกประสงค์ (ปะรำพิธี)</option>
+<option value="khru">ศาลเจ้าปู่ครูเย็น</option>
+<option value="oct">ศาลาแปดเหลี่ยมและเตาเผา</option>
+<option value="service">ห้องและพื้นที่สนับสนุน</option>
+<option value="grounds">รั้ว ประตู และพื้นที่โดยรอบ</option>
+<option value="common">เครื่องมือและภาพอ้างอิง</option>
+<option value="all">ทุกอาคารและทุกมุมมอง</option>
+</select>
 <div id="menu"></div>
 </aside>
 </main>
@@ -92,6 +118,31 @@ setTimeout(function(){
   retry.onclick=function(){location.reload()}
  }
 },15000)
+</script>
+<script>
+(()=>{
+const picker=document.getElementById('buildingPicker'),menu=document.getElementById('menu');
+const groups={
+'ชมแสงในโถงบูชา':'main','ชมแสงภายนอก':'grounds','รั้วและประตูทางเข้า':'grounds','ศาลเจ้าปู่ครูเย็นและลานด้านขวา':'khru','ห้องเก็บของเล็กข้างห้องน้ำ':'service','ห้องอาหาร':'service','ศาลาแปดเหลี่ยมและเตาเผา':'oct','ประตูม้วน':'service','ประตูบานเลื่อน':'service','ประตูกระจก':'service','ห้องเก็บพัสดุและห้องแม่บ้าน':'service','ห้องน้ำด้านหลังอาคาร':'service','ทางเดินเข้าโถง · 18 และ 19':'main','ศาลาตี่จู้เอี๊ยะ · 06':'earth','อาคารอเนกประสงค์ · ปะรำพิธี':'ceremony','ศาลาฟ้าดินและลานหน้า':'heaven','องค์เทพและซุ้มประทับ':'main','โต๊ะบูชาและฐานแท่น':'main','ภายในและโครงสร้าง':'main','ด้านหน้าและประตู':'main','เสามังกร หัวคาน และสิงโต':'main','หลังคาและชายคา':'main','เปิดและปิดประตู':'common','ภาพอ้างอิงองค์เทพ':'common'};
+const order=['ด้านหน้าและประตู','ภายในและโครงสร้าง','องค์เทพและซุ้มประทับ','โต๊ะบูชาและฐานแท่น','หลังคาและชายคา','เสามังกร หัวคาน และสิงโต','ทางเดินเข้าโถง · 18 และ 19','ชมแสงในโถงบูชา'];
+const buildingOrder=['main','heaven','earth','ceremony','khru','oct','service','grounds','common'];
+function apply(){
+const search=menu.querySelector('input[type=search]'), searching=!!search?.value.trim();
+for(const d of menu.querySelectorAll('.scroll > details')){
+const summary=d.querySelector('summary');if(!summary)continue;
+const label=Array.from(summary.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();
+const group=groups[label]||'other';
+d.dataset.building=group;
+d.toggleAttribute('data-building-hidden',!searching&&picker.value!=='all'&&group!==picker.value&&group!=='other');
+const rank=order.indexOf(label);d.style.order=String((buildingOrder.indexOf(group)+1)*10+(rank<0?8:rank));
+}
+const quality=menu.querySelector('.quality');if(quality)quality.hidden=picker.value!=='common'&&picker.value!=='all'&&!searching;
+}
+picker.addEventListener('change',()=>{const search=menu.querySelector('input[type=search]');if(search&&search.value){picker.value='all'}apply()});
+menu.addEventListener('input',()=>{picker.value='all';apply()});
+new MutationObserver(apply).observe(menu,{childList:true,subtree:true});
+apply();
+})();
 </script>
 </body>
 </html>
