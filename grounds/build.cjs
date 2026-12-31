@@ -31,7 +31,7 @@ function slab(outline){
  for(let j=0;j<outline.length;j++){
   const a=outline[j],b=outline[(j+1)%outline.length]
   // No vertical face through the existing court at either shared edge.
-  if((a[0]===0&&b[0]===0)||(a[1]===join&&b[1]===join))continue
+  if((a[1]===join+2&&b[1]===join+2)||(a[0]===0&&b[0]===0)||(a[1]===join&&b[1]===join))continue
   face([...at([b,a],-.002),...at([a,b],-.1205)],'b8a58f')
  }
 }
@@ -42,7 +42,9 @@ async function build(){
  const bend=[fence(join),join]
  slab([nw,bend,[0,join],[0,back(0)]])
  layer('court-extension')
- slab([bend,sw,[0,street],[0,join]])
+ const turn=join+2,corner=[fence(turn),turn]
+ slab([bend,corner,[0,turn],[0,join]])
+ slab([corner,sw,[0,street],[0,turn]])
  layer('paving')
  slab([[0,back(0)],[0,join],[east,join],[east,back(east)]])
  for(let x=Math.floor(sw[0]);x<east;x++){
@@ -62,7 +64,8 @@ async function build(){
   layer('paving')
   face(at([[fence(rear+1)+a,rear+1],[fence(join)+a,join],[fence(join)+b,join],[fence(rear+1)+b,rear+1]],.004),'9f5f4e')
   layer('court-extension')
-  const band=[[fence(join)+a,join],[fence(z)+a,z],[0,z],[0,street-b],[fence(street-b)+b,street-b],[fence(join)+b,join]]
+  face(at([[fence(join)+a,join],[fence(turn)+a,turn],[fence(turn)+b,turn],[fence(join)+b,join]],.004),'9f5f4e')
+  const band=[[fence(turn)+a,turn],[fence(z)+a,z],[0,z],[0,street-b],[fence(street-b)+b,street-b],[fence(turn)+b,turn]]
   for(const ids of [[0,1,4,5],[1,2,3,4]])face(at(ids.map(i=>band[i]),.004),'9f5f4e')
  }
  save('dist/grounds.glb','M5.7.7')

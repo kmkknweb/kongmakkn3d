@@ -56,12 +56,25 @@ function path(points,r,c,N=8,steps=3){
 }
 // Each mural is mapped by its four survey corners in a 400 by 300 reference frame.
 // Pad islands for mobile mip maps. Source photos never ship with the viewer.
-async function art(list,extra,dimension=2048,quality=94,cachedSheet=null){
+async function art(list,extra,dimension=2048,quality=94,cachedSheet=null,packed=false){
  size=dimension
+ const heights=new Uint16Array(size).fill(6)
  let pixels=Buffer.alloc(size*size*3,100),shelves=[],bottom=6
  for(let [key,id,w,h,quad] of list.sort((a,b)=>b[3]-a[3])){
   // First fit keeps the other surveyed images at their original resolution.
-  let shelf=shelves.find(row=>row.x+w+6<=size)
+  let shelf
+  if(packed){
+   // Keep long, shallow beam textures at full size in the gaps below the murals.
+   let y=size,x=6
+   for(let left=6;left+w+6<=size;left++){
+    if(left>6&&heights[left]===heights[left-1]&&heights[left+w+11]===heights[left+w+10])continue
+    let top=0
+    for(let k=left;k<left+w+12;k++)top=Math.max(top,heights[k]||6)
+    if(top<y){x=left;y=top}
+   }
+   heights.fill(y+h+12,x,x+w+12)
+   shelf={x,y}
+  }else shelf=shelves.find(row=>row.x+w+6<=size)
   if(!shelf){shelf={x:6,y:bottom};shelves.push(shelf);bottom+=h+12}
   const {x,y}=shelf
   if(y+h+6>size)throw Error('atlas overflow '+key)

@@ -27,8 +27,22 @@ async function verify(){
   triangles+=m.geometry.index.count/3
  })
  for(const name of ['base','store','posts','west','east','back','ceiling','beams','roof'])assert(parts.has(name))
+ const {height,depth,setback}=require('../doors/shutter.cjs')
+ assert.equal(height,2);assert.equal(setback,.20)
+ for(const [name,u] of [['storeWide',0],['storeNarrow',1]]){
+  const m=scene.getObjectByName(name)
+  const p=m.geometry.attributes.position
+  const z=[]
+  for(let i=0;i<p.count;i++)if(p.getY(i)<=2)z.push(p.getZ(i))
+  assert(Math.abs(Math.min(...z)-(-6.32-depth(u)+.2))<.0001)
+  assert(Math.abs(Math.max(...z)-(-6.32-.2))<.0001)
+ }
+ assert(scene.getObjectByName('bouquet').geometry.index.count>3000)
+ assert(!scene.getObjectByName('ceiling'),'no lighting tracks')
+ const texture=await sharp('dist/ceremony-art-590.webp').metadata()
+ assert.equal(texture.width,4096);assert.equal(texture.height,4096)
  const ids=groups['อาคารอเนกประสงค์ · ปะรำพิธี']
- assert.equal(new Set(ids).size,20)
+ assert.equal(new Set(ids).size,27)
  scene.updateMatrixWorld(true)
  const castings=scene.children.filter(m=>m.userData.detail==='qilin')
  assert.equal(castings.length,4)

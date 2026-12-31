@@ -115,7 +115,11 @@ function panel(w,d,upper){
  else for(const s of [-1,1])drum([0,.077,s*(d/2-.065)],.017,.017,.154,silver,[],10)
 }
 function door(upper){
- rect(0,upper?1.429:.5325,0,.676,upper?1.028:.765,.03,sage)
+ rect(0,upper?1.429:.5325,0,.676,upper?1.028:.765,.034,'618084')
+ if(upper){
+  rect(0,1.94,0,.676,.018,.043,pine)
+  rect(.262,1.123,.022,.043,.028,.012,'b44737')
+ }
  for(const s of [-1,1])rect(s*.33,upper?1.429:.5325,0,.012,upper?1.028:.765,.035,pine)
  rect(-.265,upper?1.75:.31,0,.04,.086,.044,silver)
  if(upper)nut(.262,1.04,.024)
@@ -136,8 +140,9 @@ function stalls(part,cells,x,z,yaw,w,d){
   for(const end of ['', '-upper']){
    place(side+'-side'+end,(j+1)*w,d/2)
    for(const s of [-1,1])place(side+'-jamb'+end,u+s*(w+.71)/4,d)
-   const swing=.81
-   place('leaf'+end,u-.347+.338*Math.cos(swing),d-.338*Math.sin(swing),swing)
+   const swing=j===0?1.45:0
+   if(j===0)place('leaf'+end,u-.347+.338*Math.cos(swing),d-.338*Math.sin(swing),swing)
+   else place('leaf'+end,u,d)
   }
  }
 }
@@ -242,8 +247,8 @@ async function build(){
  rect(20.413,.004,7.51,.128,.008,.128,silver)
  for(let i=-3;i<=3;i++)rect(20.413+i*.016,.009,7.51,.007,.003,.091,edge)
  // Clear opening 1.2 m. Sliding panel stows against the interior return.
- rect(22.921,1.043,5.82,.046,2.083,1.242,sage)
- rect(22.889,1.01,6.332,.025,.309,.028,silver)
+ rect(22.921,1.043,7.063,.046,2.083,1.242,sage)
+ rect(22.889,1.01,7.575,.025,.309,.028,silver)
  rect(22.924,2.118,6.412,.086,.065,2.481,edge)
  put('accessories',A,0,0)
  // Replacement passage walls keep the existing top and sides, separating the two doors.

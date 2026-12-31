@@ -36,10 +36,11 @@ async function build(name){
  for(const [i,mesh] of doc.meshes.entries())for(const p of mesh.primitives){
   let idx=Uint32Array.from(read(p.indices).data)
   const pos=read(p.attributes.POSITION)
-  const keep=name==='washrooms'||name==='grounds'||name==='west'||name==='shrine'&&i===src.nodes[354].mesh
+  const hall=name==='ceremony'
+  const keep=hall&&(/^(store|bouquet)/.test(mesh.name)||idx.length<25000)||name==='washrooms'||name==='grounds'||name==='west'||name==='shrine'&&i===src.nodes[354].mesh
   if(!keep&&idx.length>900){
-   const limit=Math.max(450,Math.floor(idx.length*.026)*3)
-   const [reduced]=opt.simplify(idx,pos.data,pos.stride,limit,.026,['Permissive','Prune'])
+   const limit=Math.max(450,Math.floor(idx.length*(hall ? .065 : .026))*3)
+   const [reduced]=opt.simplify(idx,pos.data,pos.stride,limit,hall ? .005 : .026,['Permissive','Prune'])
    if(reduced.length)idx=reduced
   }
   faces+=idx.length/3
@@ -65,7 +66,8 @@ async function build(name){
  for(const im of doc.images||[]){
   const v=src.bufferViews[im.bufferView]
   const data=im.uri?'dist/'+im.uri:raw.subarray(end+8+(v.byteOffset||0),end+8+(v.byteOffset||0)+v.byteLength)
-  const size=name==='shrine'?480:768
+  if(name==='ceremony')await sharp(data).webp({quality:85,smartSubsample:true}).toFile('dist/ceremony-art-590.webp')
+  const size=name==='shrine'?480:name==='ceremony'?1280:768
   const img=sharp(data).resize(size,size,{fit:'inside',withoutEnlargement:true})
   const alpha=(await img.metadata()).hasAlpha
   const jpeg=await (alpha?img.png({palette:true}):img.jpeg({quality:75})).toBuffer()
@@ -81,6 +83,10 @@ async function build(name){
 }
 async function main(){
  await opt.ready
- for(const file of fs.readdirSync('dist').filter(s=>s.endsWith('.glb')))await build(file.slice(0,-4))
+ const targets=process.argv.slice(2)
+ for(const file of fs.readdirSync('dist').filter(s=>s.endsWith('.glb'))){
+  const name=file.slice(0,-4)
+  if(!targets.length||targets.includes(name))await build(name)
+ }
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

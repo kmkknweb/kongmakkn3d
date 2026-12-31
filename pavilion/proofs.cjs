@@ -87,6 +87,8 @@ function render(objects,view,out,base="dist/"){
   if(key.startsWith('tiju')&&!tiju.visible(key,part))continue
   if(part==='lintel'&&!(view.mask&1))continue
   if(key.startsWith('ceremony')&&!ceremony.visible(key,part))continue
+  if(ceremony.layerFor(part)==='roof'&&!(view.mask&4))continue
+  if(ceremony.layerFor(part)==='beams'&&!(view.mask&1))continue
   if(((props.zone==='roof'||part==='roof')&&!(view.mask&4))||((props.ceiling||part==='ceiling')&&!(view.mask&2))||((props.beams||part==='beams')&&!(view.mask&1)))continue
   if(['gable','gable-left','gable-right','shrine-side','crest','paint','altar-table','incense-table'].includes(key)&&part==='mast')continue
   if(key.startsWith('corner-')&&part==='mast')continue

@@ -132,6 +132,7 @@ async function main(){
     assert.equal(ray(area,24.1,y,7.1+t,1,0,1.08).length,0,'women entrance')
    }
   }
+  for(const z of [-.21,-2.4,-4.704])assert(ray(room,30,1.5,z,-1,0,1.2).length)
   for(const x of [3.8,8.8,9.8,13.22,14.1,17.99,18.3665,18.68])assert.equal(!!ray(room,x,1.5,9,0,-1,2).length,!val)
   for(const [x,z] of [[5,19.4],[5,20.67],[24,17.2],[24,18.6],[24,27.4],[23,4.516]])assert.equal(!!ray(room,x+1,1.53,z,-1,0,2).length,!val)
   for(const z of [4.18,4.48,4.84]){
@@ -139,8 +140,8 @@ async function main(){
    assert.equal(!!ray(room,23.71,1.5,z,-1,0,1.15).length,!val)
   }
   assert.equal(!!ray(wc,23.71,1.4,7.08,-1,0,1.3).length,!val)
-  for(let i=0;i<6;i++)assert.equal(!!ray(wc,17.327+i*1.02,1.63,1.98,0,-1,.7).length,!val)
-  for(let i=0;i<7;i++)assert.equal(!!ray(wc,26.905,1.63,.571+i*.91,-1,0,.9).length,!val)
+  for(let i=0;i<6;i++)assert.equal(!!ray(wc,17.327+i*1.02,1.63,1.98,0,-1,.7).length,i>0||!val)
+  for(let i=0;i<7;i++)assert.equal(!!ray(wc,26.905,1.63,.571+i*.91,-1,0,.9).length,i>0||!val)
   // Sample the continuous horizontal rails. A ray between the uprights
   // at eye level can go through the closed grille by design.
   for(const z of [8.76,9.231,9.74]){

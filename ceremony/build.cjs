@@ -2,6 +2,7 @@
 const {layer,box,orb,drum,lathe,rim,surface,path,save}=require('../pavilion/studio.cjs')
 const {dragonHead,lotus,cloud,mouth}=require('../pavilion/build.cjs')
 const {PI,cos,sin,sqrt,abs}=Math,D=2*PI,S=[-1,1],X=[-7.26,-2.79,2.79,7.26],mid=-3
+const {shutter,depth,finishes}=require('../doors/shutter.cjs')
 const red='b4261b',gold='efac3c',light='ffda75',blue='12486d',green='087054',cream='f5d8a6',ink='362827'
 const span=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n,i))
 function face(x,y,z,w,h,key,dir=1){
@@ -19,12 +20,16 @@ function platform(){
  for(let x of [-6.92,6.92])box([x,.171,-2.69],[.095,.005,5.9],'975b4e')
  // Opaque storage volume follows the skew property line. No private interiors.
  layer('store')
- const p=(u,v)=>[(u-.5)*14.96,0,-6.32-v*(2.3-1.44*u)]
+ const p=(u,v)=>[(u-.5)*14.96,0,-6.32-v*depth(u)]
  surface((u,v)=>[p(u,v)[0],3.33-.36*v,p(u,v)[2]],'847971')
  surface((u,v)=>[p(u,1)[0],2.97*v,p(u,1)[2]],'d6b689',1,1,undefined,true)
  for(const s of S){
   const u=(s+1)/2
+  const span=depth(u)
   surface((t,v)=>[s*7.48,(3.33-.36*t)*v,p(u,t)[2]],'dfbf98')
+  layer(s<0?'storeWide':'storeNarrow')
+  shutter(span,(color,a,y,b,w,h,d)=>box([s*(7.506+b),y,-6.32-span/2-s*a],[d,h,w],finishes[color]))
+  layer('store')
  }
  for(let j=0;j<=74;j++)path([p(j/74,0),p(j/74,1)].map(([x,y,z],i)=>[x,3.342-.36*i,z]),.018,'b6b1a5',5,1)
 }
@@ -177,23 +182,18 @@ function ceiling(){
  layer('ceiling')
  for(let t of S){
   for(let i=0;i<6;i++)surface((u,v)=>[-7.49+(i+u)*14.98/6,4.84-v*1.105,mid+t*3.53*v],(i+t+1)%2?'sky':'sky2',1,1,(u,v)=>[i%2?1-u:u,v],t<0)
-  for(let x of [-6,-3.94,-1.73,1.73,3.94,6]){
-   box([x,4.172,mid+t*1.59],[.033,.035,2.87],ink,[t*.304,0,0])
-   for(let j=0;j<4;j++){
-    let z=.42+j*.74,h=4.575-z*.313
-    drum([x,h,mid+t*z],.037,.042,.178,ink,[.18*t,0,.22],10)
-    drum([x+.02,h-.091,mid+t*(z-.017)],.031,.031,.008,'fff6cd',[.18*t,0,.22],10)
-   }
-  }
+
  }
 }
 function framing(){
  layer('beams')
  for(let [z,key] of [[-5.986,'back'],[.075,'front']]){
+  layer(z>0?'frontBeam':'rearBeam')
   box([0,3.558,z],[14.934,.461,.236],red)
   for(let i=0;i<3;i++){
    const x=(X[i]+X[i+1])/2,w=X[i+1]-X[i]-.31
    face(x,3.568,z+.124,w,.364,key+'LMR'[i])
+   for(const dy of [-.19,.19])box([x,3.568+dy,z+.127],[w,.012,.009],gold)
    if(z>0)face(x,3.568,z-.124,w,.364,'orchid',-1)
   }
   if(z>0)for(let x of X){
@@ -202,14 +202,20 @@ function framing(){
   }
  }
  X.forEach((x,i)=>{
+  layer('cross'+i)
   box([x,3.574,mid],[.223,.423,6.032],red)
-  for(let s of S)side(x+s*.116,3.603,mid,5.95,.343,['books','crossA','crossB','fable'][i],s)
+  for(let s of S){
+   const key=i===1&&s<0?'crossC':['books','crossA','crossB','fable'][i]
+   side(x+s*.116,3.603,mid,5.95,.343,key,s)
+   for(const dy of [-.177,.177])box([x+s*.119,3.603+dy,mid],[.01,.012,5.95],gold)
+  }
  })
+ layer('beams')
  box([0,4.751,mid],[14.95,.186,.201],green)
  for(let i=0;i<7;i++)surface((u,v)=>[-7.4+14.8*(i+v)/7,4.654,mid+.2*(u-.5)],'ribbon',1,1,undefined,true)
  for(let t of S){
   const x=t*1.206,z=.102
-  path([[x,3.43,z],[x,3.211,z]],.013,ink)
+  drum([x,3.29,z],.022,.016,.106,gold)
   const radial=v=>.199*(.19+.81*sin(v*PI)**.46)
   for(let j=-1;j<=1;j++)surface((u,v)=>{
    let a=(j+u-.5)*D/3
@@ -223,40 +229,30 @@ function gables(){
  for(let s of S){
   layer(s>0?'east':'west')
   // The two inward faces carry different painted figures.
-  surface((u,v)=>[s*7.246,3.781+1.06*(1-v)*(1-abs(u*2-1)),mid+s*(u-.5)*6.36],s===1?'sages':'scribes',2,1,(u,v)=>[u,1-(1-v)*(1-abs(u*2-1))],s<0)
+  // Keep the exposed portions of the right-hand painting on either side
+  // of the ridge post. The fixtures in the lower survey area are excluded.
+  const pieces=s<0?[[0,1,'scribes']]:[[0,.473,'sagesL'],[.473,.527,'sagesPost'],[.527,1,'sagesR']]
+  for(const [l,r,key] of pieces){
+   const h=u=>1-abs((l+(r-l)*u)*2-1)
+   surface((u,v)=>[s*7.246,3.781+1.06*(1-v)*h(u),mid+s*(l+(r-l)*u-.5)*6.36],key,40,8,(u,v)=>{
+    // Trace the photographed eave, which is oblique, across each panel.
+    // Keep the lower edge above the work lights on the right.
+    if(key==='scribes'){
+     const top=u<.45?58-42*u:46+(u-.45)*88
+     const bottom=85+17*u
+     return [u,(top+(bottom-top)*v-34)/70]
+    }
+    if(key==='sagesL'){
+     const top=180-61*u,bottom=207-9*u
+     return [u,(top+(bottom-top)*v-118)/90]
+    }
+    if(key==='sagesR')return [u,.67*u*(1-v)+v]
+    return [u,v]
+   },s<0)
+  }
   surface((u,v)=>[s*7.484,3.789+1.052*(1-v)*(1-abs(u*2-1)),mid-s*(u-.5)*6.48],cream,2,1)
-  layer('roof')
   surface((u,v)=>[s*7.484,3.789+(1.052+.201*v)*(1-abs(u*2-1)),mid-s*(u-.5)*6.48],cream,2,1)
-  const key=s>0?'rakeA':'rakeB'
-  // Rectify the two oblique rake paintings separately along their curved outlines.
-  const curves=s>0?
-   [[32,123,138],[72,118,132],[112,109,119],[156,98,108],[181,86,102],[190,73,99],[205,70,98],[223,70,98],[235,83,102],[264,96,107],[295,108,118],[341,118,130],[376,123,136]]:
-   [[28,135,151],[67,123,139],[99,112,121],[127,101,111],[144,91,106],[156,71,102],[177,66,98],[193,66,98],[202,84,99],[234,88,101],[288,95,111],[348,101,119],[397,103,124]]
-  const uv=(a,b)=>s>0?[(a-29)/350,(b-64)/77]:[(a-20)/380,(b-55)/101]
-  for(let t of S){
-   const top=u=>5.037-1.44*u+.315*u*u+.092+.46*(1-u)**8+.18*u**9
-   const border=(u,v)=>[s*7.528,top(u)-v*(.464+.354*(1-u)**8+.14*u**9),mid-s*t*3.52*u]
-   surface(border,key,48,4,(u,v)=>{
-    let f=6+t*6*u,j=Math.min(11,Math.floor(f))
-    let [a,b,c]=curves[j].map((val,k)=>val+(curves[j+1][k]-val)*(f-j))
-    return uv(a,b*(1-v)+c*v)
-   },s*t>0)
-   for(const [v,c] of [[0,green],[.125,light],[.93,gold],[1,blue]])
-    path(span(40,u=>border(u,v)),.027,c,6,1)
-  }
-  // Return the gable fascia to the tile verge. Keep the upturned end closed.
-  for(let t of S){
-   const edge=(u,v)=>[s*(7.396+.131*v),5.129-1.44*u+.315*u*u+.46*(1-u)**8+.18*u**9,mid-s*t*3.52*u]
-   surface(edge,green,40,1)
-   surface((u,v)=>{let [x,y,z]=edge(1,u);return [x,y-.59*v,z]},blue)
-   surface((u,v)=>{let [x,y,z]=edge(u,v);return [x,y-(.464+.354*(1-u)**8+.14*u**9),z]},cream,40,1)
-  }
-  const width=v=>.46+.248*sin(v*PI)-.437*v**3
-  surface((u,v)=>[s*7.537,5.378-1.409*v,mid-s*width(v)*(2*u-1)],key,14,16,(u,v)=>{
-   const center=s>0?212:178-8*v
-   return uv(center+width(v)*(2*u-1)*48,s>0?75+61*v:71+69*v)
-  },s>0)
-  for(let t of S)path(span(30,v=>[s*7.538,5.378-1.409*v,mid-s*width(v)*t]),.022,blue,6,1)
+  require('./verge.cjs').verge(s,mid)
  }
 }
 function roofs(){
@@ -313,6 +309,9 @@ function roofs(){
    }
    cloud(0,5.851,mid,1,.223)
    for(let s of S){
+    layer('bouquet')
+    require('./flowers.cjs')(s,mid)
+    layer('roof')
     let pt=u=>[s*(.645+1.442*u),6.005+.138*cos(D*2.04*u+.47)-.072*sin(u*PI)+.175*u**8,mid+.092*sin(D*u)]
     path(span(56,pt),[.147,.145,.118,.102,.032],'c77420',10,1)
     dragonHead(...pt(0),-s,1.039)
@@ -337,7 +336,7 @@ async function build(){
  platform();rear();for(let s of S)walls(s)
  posts();ceiling();framing();gables();roofs()
  // Reflect across the middle of the hall, sharing both sculpt and paint.
- save('dist/ceremony.glb','M5.6.2',{
+ save('dist/ceremony.glb','M5.9.0',{
   qilin:[{part:'west',scale:[1,1,1]},{part:'east',scale:[-1,1,1]}]
  })
 }

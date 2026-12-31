@@ -9,7 +9,7 @@ async function check(){
  scene.updateMatrixWorld(true)
  assert(scene.children.length&&scene.children.every(m=>m.userData.part==='roof'))
  const ray=(x,z)=>new T.Raycaster(new T.Vector3(x,7,z),new T.Vector3(0,-1,0)).intersectObjects(scene.children)
- assert(Math.abs(fence(32.24)+7.88)<.001&&Math.abs(fence(47.2)+9.32)<.001)
+ assert(Math.abs(fence(32.24)+8.32)<.001&&Math.abs(fence(47.2)+9.76)<.001)
  assert(Math.abs(rear-back(fence(rear)))<.001)
  for(let z=rear+.1;z<front;z+=.073){
   assert(!ray(fence(z)-.04,z).length)

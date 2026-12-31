@@ -105,7 +105,7 @@ export function GateBar(){
   <p className="doorNote">เลือกเปิดเข้าหรือออกได้เฉพาะบานพับ แตะบานในภาพเพื่อปิดหรือเปิดซ้ำในทิศเดิม บานเลื่อนเก็บด้านในเสมอ</p>
   {catalog.map(([name,rows]:any)=><section key={name}>
    <b>{name}</b>
-   {name==='ห้องน้ำ'&&<p className="doorNote">ทางเข้าห้องน้ำชายและหญิงเปิดโล่ง ปุ่มชายและหญิงใช้กับประตูคูหาด้านใน</p>}
+   {name==='ห้องน้ำ'&&<p className="doorNote">ทางเข้าห้องน้ำชายและหญิงเปิดโล่ง ประตูคูหาสุขาปิดคงที่</p>}
    {rows.map((row:any)=>{
     const ids:string[]=keys(row)
     return <div key={row[0]} className="doorLine">
@@ -121,7 +121,7 @@ export function GateBar(){
   </section>)}
  </div>
 }
-const quick:Record<string,string>={store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-annex':'annex','door-17':'room17','door-service':'service','door-utility':'service','door-access':'access',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
+const quick:Record<string,string>={store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-17':'room17','door-service':'service','door-utility':'service','door-access':'access',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
 export function DoorShortcuts({view,go}:{view:string,go:(key:string)=>void}){
  const flags=useDoors(s=>s.flags)
  const row=entries.find((e:any)=>e[0]===quick[view])

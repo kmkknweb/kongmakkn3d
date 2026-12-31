@@ -52,7 +52,8 @@ async function test(){
  }
  for(let t=-.44;t<=.45;t+=.08){
   free(23.8+t,8.5,0,-1,6.4)
-  free(23.8,7.1+t,-1,0,2.6)
+  // Accessible entrance now closed by default, verify the corridor up to it.
+  free(23.8,7.1+t,-1,0,.70)
   free(23.8,7.1+t,1,0,3.63)
  }
  free(23.8,2,-1,0,6.8)

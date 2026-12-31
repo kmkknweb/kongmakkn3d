@@ -4,7 +4,7 @@ import * as wash from './washrooms/scene.cjs'
 import * as gate09 from './gate09/scene.cjs'
 import * as passage from './passage/scene.cjs'
 import * as tiju from './tiju/scene.cjs'
-import {placement,shared,visible} from './ceremony/scene.cjs'
+import {placement,shared,visible,layerFor as ceremonyLayer} from './ceremony/scene.cjs'
 import {groups,views} from './views.json'
 import Photos from './Photos'
 import {GateBar,DoorShortcuts,RoomDoors,useGateMotion,hitDoor} from './Gates'
@@ -111,6 +111,7 @@ function update(){
  key==='stores'?'แตะห้องเพื่อดูชั้นวาง · ซ้าย S1 ขวา S2':
  stock?views[index].name+' · แตะชั้นวางเพื่อดูรหัส':
  failed?'เปิด 3 มิติไม่สำเร็จ กำลังแสดงภาพนิ่ง':!ready?'กำลังเปิดโมเดล 3 มิติ'+progress() :
+ key==='door-annex'?'ห้องเก็บของด้านหลัง · ประตูม้วนปิด สูง 2 เมตร':
  key==='door-utility'?'ห้องแม่บ้าน · ชั้นเหล็ก 4 ชั้นชิดผนังซ้าย':
  key.startsWith('door-')?views[index].name+' · แตะบานประตูเพื่อเปิดหรือปิด':
  key==='restrooms'&&!state.roof?'แตะห้องน้ำในผังเพื่อดูภายใน':
@@ -372,24 +373,41 @@ function Hall(){
   hitDoor(e)
  }}/>
 }
+// Keep the first site visit small. Replace the common atlas in place once
+// the user visits the hall. All painted meshes share the same GLTF material.
+let hallPaint:Promise<T.Texture>|undefined
+function loadHallPaint(){
+ return hallPaint??=new T.TextureLoader().loadAsync('ceremony-art-590.webp').then(map=>{
+  map.flipY=false
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=8
+  return map
+ }).catch(err=>{hallPaint=undefined;throw err})
+}
 function Annex({local,earth=false}:{local:boolean,earth?:boolean}){
  const {scene}=useBuilding(earth?'tiju':'ceremony')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
+  if(!earth&&local&&!hd){
+   loadHallPaint().then(map=>{
+    scene.traverse((m:any)=>{if(m.material?.map)m.material.map=map})
+    invalidate()
+   }).catch(()=>{/* Leave the embedded map visible on slow connections. */})
+  }
   if(earth)earthLoaded=true
   else ceremonyLoaded=true
   const flags:Record<string,boolean>={roof,ceiling,beams}
   scene.traverse((item:any)=>{
    if(!item.isMesh)return
    const part=item.userData.part
-   const layer=earth?tiju.layerFor(part):part
+   const layer=earth?tiju.layerFor(part):ceremonyLayer(part)
    item.visible=(flags[layer]??true)&&(earth?tiju.visible:visible)(views[index].key,part)
    item.receiveShadow=true
    item.castShadow=part!=='base'
   })
   invalidate()
- },[scene,index,roof,ceiling,beams,invalidate,earth])
+ },[scene,index,roof,ceiling,beams,invalidate,earth,local])
  return <group position={local?[0,0,0]:earth?tiju.placement:placement} rotation={[0,local||earth?0:Math.PI/2,0]}>
   <primitive object={scene}/>
  </group>

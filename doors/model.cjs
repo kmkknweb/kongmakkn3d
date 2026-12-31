@@ -5,11 +5,11 @@ const half=Math.PI/2
 const catalog=[
  ['ห้องด้านหลัง',[
   ['s1','พัสดุ S1',1],['s2','พัสดุ S2',2],['meal','ห้องอาหาร',2],
-  ['small','เก็บของเล็ก',1],['service','ห้องแม่บ้าน · เลื่อน',1],['annex','เก็บของหลังสุด',2]]],
+  ['small','เก็บของเล็ก',1],['service','ห้องแม่บ้าน · เลื่อน',1]]],
  ['ห้องด้านข้าง', [['m14','ประชุม 14 · เลื่อนคู่',2],['m16','ประชุม 16 · เลื่อนคู่',2],['room17','ห้อง 17',1]]],
  ['หน้าศาลและประตูเหล็ก',[['g11','หน้าซ้าย',2],['g13','หน้ากลาง',2],['g12','หน้าขวา',2],['gold','เหล็กทอง 09',1,-1],['jade','เหล็กเขียว 10',1]]],
- ['ห้องน้ำ',[['access','ห้องน้ำพิเศษ · เลื่อน',1,true],
-  ...['M','W'].flatMap((key,i)=>Array.from({length:6+i},(_,j)=>[key+j,(i?'หญิง':'ชาย')+' · '+(j?'คูหา '+j:'อาบน้ำ'),1,true]))]]
+ ['ห้องน้ำ',[['access','ห้องน้ำพิเศษ · เลื่อน',1],
+  ['M0','ชาย · อาบน้ำ',1,true],['W0','หญิง · อาบน้ำ',1,true]]]
 ]
 const entries=catalog.flatMap(s=>s[1])
 const keys=entry=>Array.from({length:entry[2]},(_,i)=>entry[0]+'.'+i)
@@ -192,7 +192,16 @@ function glazed(){
  door('small',18.3665,8,0,1.10)
  door('service',23.068,serviceCenter,half,serviceWidth,false,.84)
  root.add(serviceRack(palette),serviceShell(palette))
- door('annex',29,-2.5145,half,3.611,true)
+ // Mount the wider shutter over both existing wall returns. The old glass
+ // leaves are gone. Close the 10 cm gap over the curtain behind the hood.
+ const {shutter,annex,finishes}=require('./shutter.cjs')
+ const roll=kit(Object.fromEntries(Object.entries(finishes).map(([k,c])=>[k,new T.MeshStandardMaterial({color:'#'+c,metalness:.24,roughness:.46})])))
+ shutter(annex.span,roll.box)
+ roll.box('joint',0,2.05,-.09,annex.span-.4,.1,.16)
+ const rear=roll.group()
+ rear.name='annex';rear.rotation.y=half
+ rear.position.set(annex.x+.024,annex.floor,-annex.span/2)
+ root.add(rear)
  door('m14',5,20,half,2.5,true,1.245)
  door('m16',24,18,-half,2.5,true,1.245)
  door('room17',24,27.5,-half,1.188)
@@ -244,14 +253,15 @@ function washMotion(scene){
    m.geometry.computeBoundingSphere()
   }
   if(detail==='accessories'){
-   const geom=separate(m,(x,y,z)=>x>22.865&&z>5.19&&y<2.085)
+   const geom=separate(m,(x,y,z)=>x>22.865&&z>6.40&&y<2.085)
    const slider=new T.Mesh(geom,m.material)
    slider.userData={...m.userData};slider.position.copy(m.position)
-   scene.add(swing(slider,'access.0',0,1.243,0,0,0,-1.243))
+   scene.add(swing(slider,'access.0',0,0,0,0,0,-1.243))
   }
   if(detail!=='leaf'&&detail!=='leaf-upper')continue
   const key=part+detail,i=count[key]||0
   count[key]=i+1
+  if(i!==0)continue // WC leaves are built closed. Only showers still pivot.
   const men=part==='wc-men',hinge=new T.Group()
   hinge.userData={...m.userData}
   const x=men?16.817+(i+.5)*1.02-.347:26.244
