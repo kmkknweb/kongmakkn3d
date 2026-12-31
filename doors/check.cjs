@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs'),T=require('three'),sharp=require('sharp')
-const {catalog,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}=require('./model.cjs')
+const {isSlider,catalog,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}=require('./model.cjs')
 const {views}=require('../views.json')
 const {racks}=require('../storage/layout.cjs')
 const {visible}=require('../washrooms/scene.cjs')
@@ -39,6 +39,20 @@ async function main(){
   pose(m,1);m.updateMatrix();assert(!m.matrix.equals(original))
   pose(m,0);m.updateMatrix();assert(m.matrix.equals(original))
  }
+ // Establish the indoor normal independently of the hinge sign and parent yaw.
+ for(const m of all){
+  const {id,delta}=m.userData.motion
+  assert.equal(isSlider(id),delta===0)
+  if(isSlider(id))continue
+  const axis=/^(gold|room17|W|jade|annex)/.test(id)?'x':'z'
+  const sign=/^(gold|room17)/.test(id)?1:-1
+  function center(t){
+   pose(m,t);m.updateWorldMatrix(true,true)
+   return new T.Box3().setFromObject(m,true).getCenter(new T.Vector3())[axis]
+  }
+  const origin=center(0)
+  for(const direction of [-1,1])assert((center(direction)-origin)*sign*direction>.2,id)
+ }
  for(const m of moving(room)){
   if(m.userData.motion.id.startsWith('jade'))continue
   assert(m.getObjectByName('glass').material.transparent)
@@ -49,10 +63,29 @@ async function main(){
   return new T.Box3().setFromCenterAndSize(new T.Vector3(r.x,1.4,r.z),new T.Vector3(...size))
  })
  obstructions.push(new T.Box3(new T.Vector3(5.42,.55,6.135),new T.Vector3(8.16,1.26,7.35)))
- for(let k=0;k<=90;k++){
+ const service=all.find(a=>a.userData.motion.id==='service.0')
+ const access=all.find(a=>a.userData.motion.id==='access.0')
+ assert.equal(service.children.length,3)
+ for(let k=-90;k<=90;k++){
   const t=k/90
   for(const m of all)pose(m,t)
   room.updateMatrixWorld(true)
+  const stack=service.children.map(p=>new T.Box3().setFromObject(p,true))
+  for(const [i,b] of stack.entries()){
+   assert(b.max.x<22.988&&b.max.z<4.96&&b.min.z>3.234)
+   if(i)assert(!b.intersectsBox(stack[i-1]))
+   if(Math.abs(k)===90)assert(b.min.z>4.59)
+  }
+  // Bound the indexed leaf only, excluding unused vertices from the parent mesh.
+  access.updateWorldMatrix(true,false)
+  const b=new T.Box3(),v=new T.Vector3()
+  for(const j of access.geometry.index.array)b.expandByPoint(v.fromBufferAttribute(access.geometry.attributes.position,j).applyMatrix4(access.matrixWorld))
+  assert(b.max.x<22.988&&b.min.z>5.12&&b.max.z<7.92)
+  if(Math.abs(k)===90)assert(b.max.z<6.46)
+  for(const m of all.filter(a=>/^m1/.test(a.userData.motion.id))){
+   const box=new T.Box3().setFromObject(m,true)
+   assert(m.parent.name==='m14'?box.max.x<4.92:box.min.x>24.08)
+  }
   for(const m of moving(room).filter(o=>/^s[12]/.test(o.userData.motion.id))){
    const b=new T.Box3().setFromObject(m,true)
    assert(!obstructions.some(o=>o.intersectsBox(b)),m.userData.motion.id)
@@ -81,7 +114,7 @@ async function main(){
    }
   }
  }
- for(const val of [0,1]){
+ for(const val of [-1,0,1]){
   open(val)
   // Public entrances must stay clear even with every cubicle door closed.
   for(const y of [.64,1.38,2.46])for(const t of [-.44,0,.44]){
@@ -103,6 +136,6 @@ async function main(){
   const m=await sharp('dist/'+v.photo).metadata()
   assert(Math.abs(m.width/m.height-v.cam[5]/v.cam[6])<.005)
  }
- console.log(ids.size,'independent leaves, reversible poses, 91 storage sweep samples, open and closed ray checks')
+ console.log(ids.size,'independent leaves, reversible poses, 181 bidirectional sweeps, inside slider clearances, open and closed ray checks')
 }
 main()

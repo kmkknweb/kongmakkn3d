@@ -1,18 +1,26 @@
-import React,{useLayoutEffect,useMemo,useRef} from 'react'
+import React,{useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {create} from 'zustand'
 import {useThree,useFrame} from '@react-three/fiber'
 import type {Object3D} from 'three'
-import {catalog,defaults,entries,keys,glazed,pose} from './doors/model.cjs'
+import {catalog,defaults,entries,keys,glazed,pose,isSlider} from './doors/model.cjs'
 
-type Flags=Record<string,boolean>
-const useDoors=create(()=>({flags:{...defaults} as Flags}))
-function setDoors(ids:string[],open?:boolean){
- useDoors.setState(({flags})=>{
-  const next={...flags},value=open??!ids.every(k=>flags[k])
-  for(const k of ids)next[k]=value
-  return {flags:next}
+type Position=-1|0|1
+type Flags=Record<string,Position>
+const useDoors=create(()=>({flags:{...defaults} as Flags,lastSide:{} as Flags}))
+function setDoors(ids:string[],position?:Position){
+ useDoors.setState(({flags,lastSide})=>{
+  const next={...flags},side={...lastSide}
+  const close=ids.every(id=>flags[id]!==0)
+  for(const id of ids){
+   const target=position??(close?0:side[id]??1)
+   next[id]=target===0?0:isSlider(id)?1:target
+   if(next[id])side[id]=next[id]
+  }
+  return {flags:next,lastSide:side}
  })
 }
+// A reversal passes through the closed position. Ease both halves symmetrically.
+function ease(p:number){return p*Math.abs(p)*(3-2*Math.abs(p))}
 export function hitDoor(e:any){
  if(e.delta>5)return false
  let id=''
@@ -53,7 +61,7 @@ export function useGateMotion(model:Object3D){
    const goal=+flags[a.id]
    if(a.p===goal)continue
    a.p+=Math.sign(goal-a.p)*Math.min(Math.abs(goal-a.p),step)
-   pose(a.leaf,a.p*a.p*(3-2*a.p))
+   pose(a.leaf,ease(a.p))
    if(a.p!==goal)invalidate()
   }
  })
@@ -68,13 +76,30 @@ export function RoomDoors({only}:{only:string}){
  },[only,scene,invalidate])
  return <primitive object={scene} onClick={hitDoor}/>
 }
+function HingeControls({row}:{row:any}){
+ const flags=useDoors(s=>s.flags)
+ const [target,select]=useState('both')
+ const ids:string[]=keys(row)
+ const chosen=target==='both'?ids:ids.slice(+target,+target+1)
+ return <div role="group" className="hinges" aria-label={row[1]}>
+  {ids.length===2&&<select aria-label="เลือกบานประตู" value={target} onChange={e=>select(e.target.value)}>
+   <option value="both">ทั้งคู่</option><option value="0">บานซ้าย</option><option value="1">บานขวา</option>
+  </select>}
+  {([1,0,-1] as Position[]).map(value=><button key={value}
+    aria-pressed={chosen.every(id=>flags[id]===value)} onClick={()=>setDoors(chosen,value)}>
+   {value===1?'เปิดเข้า':value===-1?'เปิดออก':'ปิด'}
+  </button>)}
+ </div>
+}
 export function GateBar(){
  const flags=useDoors(s=>s.flags)
  return <div className="allDoors">
-  <div className="items">
-   <button onClick={()=>setDoors(Object.keys(flags),true)}>เปิดทุกบาน</button>
-   <button onClick={()=>setDoors(Object.keys(flags),false)}>ปิดทุกบาน</button>
+  <div className="items bulkDoors">
+   <button onClick={()=>setDoors(Object.keys(flags),1)}>เปิดเข้าทั้งหมด</button>
+   <button onClick={()=>setDoors(Object.keys(flags),-1)}>เปิดออกทั้งหมด</button>
+   <button onClick={()=>setDoors(Object.keys(flags),0)}>ปิดทุกบาน</button>
   </div>
+  <p className="doorNote">เลือกเปิดเข้าหรือออกได้เฉพาะบานพับ แตะบานในภาพเพื่อปิดหรือเปิดซ้ำในทิศเดิม บานเลื่อนเก็บด้านในเสมอ</p>
   {catalog.map(([name,rows]:any)=><section key={name}>
    <b>{name}</b>
    {name==='ห้องน้ำ'&&<p className="doorNote">ทางเข้าห้องน้ำชายและหญิงเปิดโล่ง ปุ่มชายและหญิงใช้กับประตูคูหาด้านใน</p>}
@@ -82,10 +107,12 @@ export function GateBar(){
     const ids:string[]=keys(row)
     return <div key={row[0]} className="doorLine">
      <span>{row[1]}</span>
-     {ids.map((id,i)=><button key={id} aria-pressed={flags[id]} onClick={()=>setDoors([id])}>
+     {!isSlider(ids[0])?<HingeControls row={row}/>:<>
+     {ids.map((id,i)=><button key={id} aria-pressed={!!flags[id]} onClick={()=>setDoors([id])}>
       {flags[id]?'ปิด':'เปิด'}{ids.length===2?(i?'ขวา':'ซ้าย'):''}
      </button>)}
      {ids.length===2&&<button onClick={()=>setDoors(ids)}>{ids.every(k=>flags[k])?'ปิดคู่':'เปิดคู่'}</button>}
+     </>}
     </div>
    })}
   </section>)}
@@ -97,13 +124,13 @@ export function DoorShortcuts({view,go}:{view:string,go:(key:string)=>void}){
  const row=entries.find((e:any)=>e[0]===quick[view])
  if(!row)return null
  const ids:string[]=keys(row)
- const split=row[0]==='m14'||row[0]==='m16'
- const sliding=split||row[0]==='service'||row[0]==='access'
  return <div className="doorQuick">
   {(view==='door-s1'||view==='door-s2')&&<button onClick={()=>go('store'+view.slice(-1))}>เข้าห้อง</button>}
-  {ids.map((id,i)=><button key={id} aria-pressed={flags[id]} onClick={()=>setDoors([id])}>
-   {sliding?'เลื่อน':''}{flags[id]?'ปิด':'เปิด'}{ids.length===2?(i?'บานขวา':'บานซ้าย'):'ประตู'}
+  {!isSlider(ids[0])?<HingeControls key={view} row={row}/>:<>
+  {ids.map((id,i)=><button key={id} aria-pressed={!!flags[id]} onClick={()=>setDoors([id])}>
+   เลื่อน{flags[id]?'ปิด':'เปิด'}{ids.length===2?(i?'บานขวา':'บานซ้าย'):'ประตู'}
   </button>)}
   {ids.length===2&&<button onClick={()=>setDoors(ids)}>{ids.every(k=>flags[k])?'ปิดคู่':'เปิดคู่'}</button>}
+  </>}
  </div>
 }

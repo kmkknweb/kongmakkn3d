@@ -140,3 +140,10 @@ main.stock #world,main.stock #still,.stockCells{top:55px}
 @media(max-width:370px){.doorQuick{gap:3px}.doorQuick button{font-size:13px;padding-inline:5px}}
 
 .doorNote{font-size:14px;color:#46635c;margin:4px 0 8px}
+.hinges{display:flex;align-items:center;gap:4px}
+.hinges select{font:inherit;font-size:14px;min-height:40px;border:1px solid var(--rim);border-radius:9px;background:#fffefa;color:var(--jade);padding:2px}
+.doorLine,.doorQuick{flex-wrap:wrap;max-width:100%}
+.doorLine span{min-width:82px}
+.doorQuick{justify-content:center}
+.bulkDoors button:last-child{grid-column:1/-1}
+@media(max-width:460px){.doorQuick .hinges button,.doorLine .hinges button{font-size:13px;padding-inline:6px}.hinges select{font-size:13px}.doorQuick{gap:3px}}

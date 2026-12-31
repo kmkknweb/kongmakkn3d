@@ -5,22 +5,27 @@ const half=Math.PI/2
 const catalog=[
  ['ห้องด้านหลัง',[
   ['s1','พัสดุ S1',1],['s2','พัสดุ S2',2],['meal','ห้องอาหาร',2],
-  ['small','เก็บของเล็ก',2],['service','ห้องแม่บ้าน · เลื่อน',1],['annex','เก็บของหลังสุด',2]]],
+  ['small','เก็บของเล็ก',2],['service','ห้องแม่บ้าน · เลื่อนซ้อน',1],['annex','เก็บของหลังสุด',2]]],
  ['ห้องด้านข้าง', [['m14','ประชุม 14 · เลื่อนคู่',2],['m16','ประชุม 16 · เลื่อนคู่',2],['room17','ห้อง 17',1]]],
- ['หน้าศาลและประตูเหล็ก',[['g11','หน้าซ้าย',2],['g13','หน้ากลาง',2],['g12','หน้าขวา',2],['gold','เหล็กทอง 09',2,true],['jade','เหล็กเขียว 10',2]]],
+ ['หน้าศาลและประตูเหล็ก',[['g11','หน้าซ้าย',2],['g13','หน้ากลาง',2],['g12','หน้าขวา',2],['gold','เหล็กทอง 09',2,-1],['jade','เหล็กเขียว 10',2]]],
  ['ห้องน้ำ',[['access','ห้องน้ำพิเศษ · เลื่อน',1,true],
   ...['M','W'].flatMap((key,i)=>Array.from({length:6+i},(_,j)=>[key+j,(i?'หญิง':'ชาย')+' · '+(j?'คูหา '+j:'อาบน้ำ'),1,true]))]]
 ]
 const entries=catalog.flatMap(s=>s[1])
 const keys=entry=>Array.from({length:entry[2]},(_,i)=>entry[0]+'.'+i)
-const defaults=Object.fromEntries(entries.flatMap(e=>keys(e).map(k=>[k,!!e[3]])))
+const sliders=new Set(['service','access','m14','m16'])
+const isSlider=id=>sliders.has(id.split('.')[0])
+const defaults=Object.fromEntries(entries.flatMap(e=>keys(e).map(k=>[k,Number(e[3]||0)])))
 function swing(object,id,x,z,start,delta,dx=0,dz=0){
  object.userData.motion={id,x,z,start,delta,dx,dz}
  return object
 }
 function pose(object,t){
  const m=object.userData.motion
+ // Slide progress is unsigned. A hinge has two signed half-swings.
+ if(!m.delta)t=Math.abs(t)
  object.rotation.y=m.start+t*m.delta
+ if(m.pitch)for(let i=0;i<object.children.length;i++)object.children[i].position.x=-i*m.pitch*(1-t)
  object.position.x=m.x+m.dx*t
  object.position.z=m.z+m.dz*t
 }
@@ -55,7 +60,7 @@ function kit(palette){
  }
  return {add,box,rod,group}
 }
-function leaf(palette,width,dir,track){
+function leaf(palette,width,dir,track,handle=true){
  const {box,rod,add,group}=kit(palette)
  const u=dir*width/2,h=2.055,w=width-.135
  for(const x of [dir*.032,dir*(width-.032)])box('bronze',x,h/2,0,.064,h,.043)
@@ -73,6 +78,7 @@ function leaf(palette,width,dir,track){
   for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)+p.getY(i)*w*.32)
   add('glint',plane,u+f*w,1.052,.001)
  }
+ if(!handle)return group()
  const free=dir*(width-.156),lock=dir*(width-.033)
  for(const s of [-1,1]){
   // The wall-facing pull on a sliding panel stays flush in its pocket.
@@ -93,8 +99,8 @@ function leaf(palette,width,dir,track){
 function glazed(){
  const palette=materials(),root=new T.Group()
  // origin is centre of opening, hinge swings towards local -Z.
- function door(name,x,z,yaw,width,pair=false,slide=0,outside=false){
-  const track=slide?(outside ? .149 : -.149):0
+ function door(name,x,z,yaw,width,pair=false,slide=0){
+  const track=slide ? -.149 : 0
   const frame=kit(palette)
   const group=new T.Group()
   group.name=name
@@ -103,17 +109,34 @@ function glazed(){
   const jamb=slide ? .013 : .037,span=width-2*jamb
   for(const sign of [-1,1])frame.box('bronze',sign*(width/2-jamb/2),1.039,0,jamb,2.078,.082)
   frame.box('bronze',0,2.07,0,width,.028,.082)
-  if(slide){
-   // The utility door parks to one side only. Paired meeting doors part at centre.
-   const railWidth=width+slide*(pair?2:1),railX=pair?0:-slide/2
+  function rail(railWidth,railX,track){
    frame.box('seal',railX,2.064,track,railWidth,.028,.058)
    frame.box('bronze',railX,2.093,track,railWidth,.041,.074)
    for(const side of [-1,1])frame.box('chrome',railX+side*(railWidth/2-.009),2.08,track,.018,.067,.078)
   }
+  if(slide&&!pair){
+   // The service room has only 370 mm of return before the bathroom wall.
+   // Three nested panes share a single control. The leading pane carries both pulls.
+   const nested=new T.Group(),spacing=.084,pitch=.298,glassWidth=.324
+   const x=width/2-.005-glassWidth
+   for(let i=0;i<3;i++){
+    const offset=(2-i)*spacing
+    rail(1.28,-.175,track-offset)
+    const panel=leaf(palette,glassWidth,1,track-offset,i===0)
+    panel.position.z=-offset
+    nested.add(panel)
+   }
+   swing(nested,name+'.0',x,track,0,0,-slide)
+   nested.userData.motion.pitch=pitch
+   pose(nested,0)
+   group.add(frame.group(),nested)
+   return
+  }
+  if(slide)rail(width+2*slide,0,track)
   group.add(frame.group())
   const L=span/(pair?2:1)-.021
   for(let i=0;i<(pair?2:1);i++){
-   const dir=pair?(i===0?1:-1):(slide?1:-1)
+   const dir=pair?(i===0?1:-1):-1
    const part=leaf(palette,L,dir,track)
    const id=name+'.'+i
    swing(part,id,-dir*(span/2-.016),track,0,slide?0:dir*half,-dir*slide)
@@ -124,8 +147,7 @@ function glazed(){
  door('s2',9.403,8,0,2.11,true)
  door('meal',13.7315,8,0,2.109,true)
  door('small',18.3665,8,0,2.109,true)
- // Mount on the corridor face, clear of the accessible slider behind the partition.
- door('service',23.068,4.125,half,.93,false,.94,true)
+ door('service',23.068,4.125,half,.93,false,.94)
  door('annex',29,-2.5145,half,3.611,true)
  door('m14',5,20,half,2.5,true,1.245)
  door('m16',24,18,-half,2.5,true,1.245)
@@ -136,7 +158,7 @@ function glazed(){
   for(let k=0;k<=6;k++)kit10.box('jade',0,1.6,s*(.016+.097*k),.034,2.071,k===0||k===6?.03:.017)
   for(const y of [.58,1.5,2.613])kit10.box('jade',0,y,s*.306,.044,.035,.611)
   const g=kit10.group();g.name='jade'
-  swing(g,'jade.'+(1-i),28.026,i?9.882:8.633,0,s*half)
+  swing(g,'jade.'+(1-i),28.026,i?9.882:8.633,0,-s*half)
   pose(g,0);root.add(g)
  }
  return root
@@ -193,9 +215,9 @@ function goldMotion(scene){
   m.geometry=m.geometry.clone().translate(-.731,0,-8.654).scale(.928,1,1)
   const g=new T.Group()
   g.userData={...m.userData}
-  scene.add(swing(g,'gold.'+i,.731,i?9.862:8.654,i?-half:half,i?half:-half))
+  scene.add(swing(g,'gold.'+i,.731,i?9.862:8.654,i?-half:half,i?-half:half))
   g.add(m)
  }
  return scene
 }
-module.exports={oldUtilityPanel,catalog,entries,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}
+module.exports={isSlider,oldUtilityPanel,catalog,entries,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}
