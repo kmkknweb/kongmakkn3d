@@ -13,6 +13,7 @@ const places={
  passage:['ทางเดินด้านข้าง',6.15,24.8,0,0],
  dining:['ห้องอาหาร',13.895,7.45,0,-.21],
  sink:['ซิงก์และตู้แช่',13.58,2.12,0,-.31],
+ small:['ห้องเก็บของเล็ก',17.39,7.48,19,-.195],
  stores:['หน้าห้องพัสดุ',6.5,9.27,-90,0],
  s1:['ห้องพัสดุ 1',1.4,7.2,0,-.08],
  s2:['ห้องพัสดุ 2',9.35,7.3,-46,-.11],
@@ -24,6 +25,7 @@ function nearby(key){
  if(key.startsWith('ceremony')||key.startsWith('tiju'))return key.split('-')[0]
  if(key==='dining-sink')return 'sink'
  if(key==='dining'||key==='door-dining')return 'dining'
+ if(key==='small-store'||key==='door-small')return 'small'
  if(key==='store1'||key==='store2')return 's'+key.slice(-1)
  if(key==='stores'||key.startsWith('door-'))return 'stores'
  if(key==='restrooms'||key.startsWith('wc-'))return 'wc'

@@ -125,6 +125,7 @@ const quick:Record<string,string>={store1:'s1',store2:'s2','door-s1':'s1','door-
 export function DoorShortcuts({view,go}:{view:string,go:(key:string)=>void}){
  const flags=useDoors(s=>s.flags)
  const row=entries.find((e:any)=>e[0]===quick[view])
+ if(view==='small-store')return <div className="doorQuick"><button onClick={()=>go('door-small')}>ดูประตูห้อง</button></div>
  if(view==='interior')return <div className="doorQuick">
   <button onClick={()=>go('store1')}>ชั้นวาง S1</button>
   <button onClick={()=>go('store2')}>ชั้นวาง S2</button>
@@ -134,6 +135,7 @@ export function DoorShortcuts({view,go}:{view:string,go:(key:string)=>void}){
  const ids:string[]=keys(row)
  return <div className="doorQuick">
   {(view==='door-s1'||view==='door-s2')&&<button onClick={()=>go('store'+view.slice(-1))}>ดูชั้นวาง</button>}
+  {view==='door-small'&&<button onClick={()=>go('small-store')}>ดูตู้กระจก</button>}
   {view==='door-service'&&<button onClick={()=>go('door-utility')}>ดูชั้นวาง</button>}
   {view==='door-utility'&&<button onClick={()=>go('door-service')}>ดูประตู</button>}
   {!isSlider(ids[0])?<HingeControls key={view} row={row}/>:<>

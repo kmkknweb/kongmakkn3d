@@ -1,3 +1,4 @@
+import * as cabinets from './walk/cabinets.cjs'
 import * as dining from './walk/dining.cjs'
 import {Walk} from './walk/Walk'
 import {places,nearby} from './walk/path.cjs'
@@ -28,10 +29,10 @@ import {create} from 'zustand'
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
-const isSide=(key:string)=>dining.focus(key)||key==='floor-steps'||censers.isStone(key)||key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
+const isSide=(key:string)=>key==='small-store'||dining.focus(key)||key==='floor-steps'||censers.isStone(key)||key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
  const key=views[index].key
- if(dining.focus(key)||entrance.focus(key)||censers.detail(key)||court.floorOnly(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
+ if(key==='small-store'||dining.focus(key)||entrance.focus(key)||censers.detail(key)||court.floorOnly(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
  return {
   hall:key==='floor-plan'||isSide(key)||index<first||['site','street','building','rear-yard'].includes(key)||key.startsWith('west-'),
@@ -120,8 +121,8 @@ function update(){
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
-  const src=spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
-  const path=(src.endsWith('-591.webp')||['exterior','court','site'].includes(key))?src+'?v=594':src
+  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-578.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
+  const path=(src.endsWith('-591.webp')||['exterior','court','site'].includes(key))?src+'?v=595':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
@@ -514,6 +515,10 @@ function DiningRoom({view}:{view:string}){
  if(!diningCache.has(key))diningCache.set(key,dining.build(key==='dining-sink'?'sink':key==='dining'))
  return <primitive object={diningCache.get(key)!} dispose={null}/>
 }
+function Cabinets({section}:{section:boolean}){
+ const group=useMemo(()=>cabinets.build(section),[section])
+ return <primitive object={group}/>
+}
 function Model(){
  const index=useView(s=>s.index)
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
@@ -530,6 +535,7 @@ function Model(){
  return <>{courtyard&&<Courtyard/>}
   {court.drawn(view)&&(courtyard||court.overview(view)||censers.detail(view)||censers.show(view,'lions'))&&<CourtSurface stairs={hall}/>}
   <IncenseModels view={view}/>
+  {(view==='small-store'||hall&&!section)&&<Cabinets section={view==='small-store'}/>}
   {(dining.focus(view)||hall&&!section)&&<DiningRoom view={view}/>}
   {!!entrance.parts(view).length&&<Entrance view={view}/>}
    {hall&&(!section||storeSection)&&<Fittings view={roof&&!selected?'building':view} go={goStore}/>}
