@@ -38,7 +38,10 @@ for(let i=0;i<=128;i++){
  assert(!paved(X,Z+.05)&&!Number.isFinite(height(X,Z+.10)))
  for(const v of [0,.12,.5,.92]){
   const [a,b]=sidewalk(u,v)
-  assert(paved(a,b)&&clear(a,b,0),[a,b])
+  assert(paved(a,b),[a,b])
+  // The property edge now carries the front fence. Test pedestrian
+  // clearance along the uninterrupted part of the sidewalk.
+  if(v>0)assert(clear(a,b,0),[a,b])
  }
 }
 for(const x of [join[0]-.02,join[0],join[0]+.02]){

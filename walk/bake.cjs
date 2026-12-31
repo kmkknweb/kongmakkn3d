@@ -52,6 +52,7 @@ function bake({p,idx,d={}}){
   for(const item of await read(name,true))bake(item)
  }
  for(const item of await objects('exterior'))bake(item)
+ for(const item of await require('../grounds/gate-proofs.cjs').objects(true))bake(item)
  for(const m of require('../grounds/east.cjs').build().children){
   if(['base','khru'].includes(m.userData.part))bake({p:m.geometry.attributes.position.array,idx:m.geometry.index.array,d:{east:true}})
  }

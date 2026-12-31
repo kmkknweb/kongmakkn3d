@@ -15,6 +15,8 @@ async function run(lite){
  const {GLTFLoader}=await import(require.resolve('three/addons/loaders/GLTFLoader.js'))
  const b=lite?require('zlib').gunzipSync(fs.readFileSync('dist/ceremony-lite.bin')):fs.readFileSync('dist/ceremony.glb')
  const scene=new T.Group()
+ const gates=require('../grounds/gates.cjs').build()
+ scene.add(gates)
  scene.add(glazed(),ceremonyDoors((await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene))
  function Test(){useGateMotion(scene);return React.createElement('primitive',{object:scene,onClick:hitDoor})}
  const dom={style:{},addEventListener(){},removeEventListener(){}}
@@ -38,6 +40,39 @@ async function run(lite){
   assert.equal(leaf.position.y,0)
   console.log(lite?'lite':'hd',name,'tap up, clear opening, header down OK')
  }
+ // Tap through grille gaps as well as the solid gate. Test the same
+ // React controls, position store and transforms used by walk mode.
+ const moving=[]
+ gates.traverse(m=>{if(m.userData.motion)moving.push(m)})
+ assert.equal(moving.length,9)
+ for(const panel of moving){
+  const {id,delta}=panel.userData.motion
+  const local=panel.getObjectByName('pick')?.position.clone()??new T.Vector3(0,1,0)
+  const center=()=>panel.localToWorld(local.clone())
+  const hit=()=>{
+   const dir=new T.Vector3(0,0,-1).transformDirection(panel.matrixWorld)
+   const ray=new T.Raycaster(center().addScaledVector(dir,-.7),dir,0,1.1)
+   return ray.intersectObject(gates).find(h=>{for(let m=h.object;m;m=m.parent)if(m===panel)return true})
+  }
+  const tap=()=>{const h=hit();assert(h,id);assert(hitDoor({object:h.object,delta:0,stopPropagation(){}}));tick()}
+  const closed=center()
+  tap()
+  const open=center()
+  if(delta)assert(open.z<closed.z-.32,id)
+  else{
+   assert(open.x>closed.x+10&&open.z<closed.z,id)
+   const wall=gates.getObjectByName('walls')
+   const attr=panel.geometry.attributes.position
+   for(let j=0;j<attr.count;j++){
+    const p=panel.localToWorld(new T.Vector3().fromBufferAttribute(attr,j))
+    assert(p.z>-7.45-(p.x-39.35)*4.05/27.5&&p.z< -5.625,'park within rear yard')
+   }
+   assert(wall)
+  }
+  tap()
+  assert(closed.distanceTo(center())<1e-5,id)
+ }
+ console.log('All nine perimeter leaves open and close, rear panel parks inside boundary')
  root.unmount()
 }
 run(true).then(()=>run(false))

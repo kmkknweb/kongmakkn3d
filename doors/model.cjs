@@ -4,6 +4,10 @@ const {mergeGeometries}=require('three/addons/utils/BufferGeometryUtils.js')
 const half=Math.PI/2
 const {rollers,shutter,annex,finishes,lift,depth,setback,height}=require('./shutter.cjs')
 const catalog=[
+ ['ประตูรั้ว',[
+  ['shrineGate','ศาลเจ้า · บานใหญ่',2],['shrineWicket','ศาลเจ้า · ช่องข้าง',2],
+  ['khruGate','ปู่ครูเย็น · บานใหญ่',2],['khruWicket','ปู่ครูเย็น · ช่องข้าง',2],
+  ['rearGate','หลังห้องเก็บของ · เลื่อนขวา',1]]],
  ['ประตูม้วนห้องเก็บของ',rollers],
  ['ห้องด้านหลัง',[
   ['s1','พัสดุ S1',1],['s2','พัสดุ S2',2],['meal','ห้องอาหาร',2],
@@ -15,7 +19,7 @@ const catalog=[
 ]
 const entries=catalog.flatMap(s=>s[1])
 const keys=entry=>Array.from({length:entry[2]},(_,i)=>entry[0]+'.'+i)
-const sliders=new Set(['service','access','m14','m16',...rollers.map(([key])=>key)])
+const sliders=new Set(['rearGate','service','access','m14','m16',...rollers.map(([key])=>key)])
 const isSlider=id=>sliders.has(id.split('.')[0])
 const defaults=Object.fromEntries(entries.flatMap(e=>keys(e).map(k=>[k,Number(e[3]||0)])))
 function swing(object,id,x,z,start,delta,dx=0,dz=0){

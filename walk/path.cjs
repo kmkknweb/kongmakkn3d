@@ -2,6 +2,9 @@ const {gunzipSync}=require('three/addons/libs/fflate.module.js')
 const {data,w,h,x0,z0,scale}=require('./terrain.json')
 const {centres:{kiln},kilnYaw}=require('../entrance/model.cjs')
 const places={
+ outside:['หน้าประตูศาลเจ้า',13.34,70.98,11.1,.245],
+ khruout:['หน้าประตูปู่ครูเย็น',31.49,76.88,11.1,.264],
+ rearout:['ประตูเลื่อนหลังห้องเก็บของ',35.21,1.14,-8.38,.005],
  entry:['ทางเข้าลาน',14.5,60,0,.105],
  west:['ศาลาแปดเหลี่ยม 1',2.2,54.9,-90,.16],
  kiln:['เตาเผา',kiln[0]+6.55*Math.sin(kilnYaw),kiln[1]+6.55*Math.cos(kilnYaw),-kilnYaw*180/Math.PI,.23],
@@ -20,12 +23,15 @@ const places={
  s2:['ห้องพัสดุ 2',9.35,7.3,-46,-.11],
  wc:['ทางเข้าห้องน้ำ',23.84,9.2,0,0],
  rollwide:['ประตูม้วนศาลาฝั่งกว้าง',-8.39,49.6,0,-.08],
- rollnarrow:['ประตูม้วนศาลาฝั่งแคบ',-7.67,30.8,180,-.08],
+ rollnarrow:['ประตูม้วนศาลาฝั่งแคบ',-7.48,30.8,180,-.08],
  rollrear:['ประตูม้วนหลังอาคาร',32.6,-2.45,-90,0],
  khru:['ศาลเจ้าปู่ครูเย็น',44.25,39,0,.245],
  eaststore:['อาคารเก็บของด้านขวา',51,16,0,.09]
 }
 function nearby(key){
+ if(key==='fence-main'||key==='fence-line')return 'outside'
+ if(key==='fence-khru')return 'khruout'
+ if(key==='fence-rear')return 'rearout'
  if(key==='door-annex')return 'rollrear'
  if(key==='ceremony-store-wide')return 'rollwide'
  if(key==='ceremony-store-narrow')return 'rollnarrow'

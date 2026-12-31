@@ -105,7 +105,7 @@ export function GateBar(){
    <button onClick={()=>setDoors(Object.keys(flags),-1)}>เปิดออกทั้งหมด</button>
    <button onClick={()=>setDoors(Object.keys(flags),0)}>ปิดทุกบาน</button>
   </div>
-  <p className="doorNote">เลือกเปิดเข้าหรือออกได้เฉพาะบานพับ แตะบานในภาพเพื่อปิดหรือเปิดซ้ำในทิศเดิม บานเลื่อนเก็บด้านในเสมอ</p>
+  <p className="doorNote">เลือกเปิดเข้าหรือออกได้เฉพาะบานพับ แตะบานในภาพเพื่อปิดหรือเปิดซ้ำในทิศเดิม ประตูรั้วหลังเลื่อนไปทางขวาเมื่อมองจากในลาน</p>
   {catalog.map(([name,rows]:any)=><section key={name}>
    <b>{name}</b>
    {name==='ประตูม้วนห้องเก็บของ'&&<p className="doorNote">แตะบานเพื่อยกขึ้น แตะแถบเหนือประตูเพื่อเลื่อนลง</p>}
@@ -125,7 +125,7 @@ export function GateBar(){
   </section>)}
  </div>
 }
-const quick:Record<string,string>={...rollerView,store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-17':'room17','door-service':'service','door-utility':'service','door-access':'access',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
+const quick:Record<string,string>={'fence-main':'shrineGate','fence-khru':'khruGate','fence-rear':'rearGate',...rollerView,store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-17':'room17','door-service':'service','door-utility':'service','door-access':'access',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
 export function DoorShortcuts({view,go}:{view:string,go:(key:string)=>void}){
  const flags=useDoors(s=>s.flags)
  const row=entries.find((e:any)=>e[0]===quick[view])

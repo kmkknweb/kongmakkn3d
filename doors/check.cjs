@@ -31,7 +31,8 @@ async function main(){
   }
  }
  const hall=ceremonyDoors((await load('ceremony')).scene)
- const all=[...moving(hall),...moving(room),...moving(wc),...moving(scene),...moving(gold)]
+ const perimeter=require('../grounds/gates.cjs').build()
+ const all=[...moving(perimeter),...moving(hall),...moving(room),...moving(wc),...moving(scene),...moving(gold)]
  const ids=new Set(all.map(m=>m.userData.motion.id))
  assert.deepEqual([...ids].sort(),Object.keys(defaults).sort())
  assert.equal(catalog.flatMap(c=>c[1]).flatMap(keys).length,ids.size)

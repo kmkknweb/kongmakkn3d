@@ -177,6 +177,7 @@ async function surface(stairs){
 }
 async function main(){
  const castings={}
+ let fencing
  let pavilion,hall,local,world,shrine06,marble
  for(let key of process.argv.slice(2)){
   let view=views.find(v=>v.key===key)
@@ -184,9 +185,11 @@ async function main(){
    await render(await require('../entrance/proofs.cjs').objects(key),view,view.photo)
    continue
   }
-  if(view?.photo.endsWith('-591.webp')||court.overview(key)||['site','court','exterior','east-plan','khru-yen','east-store'].includes(key)){
+  const focusedGate=key.startsWith('fence-')
+  if(focusedGate)key='exterior'
+  if(key==='rear-yard'||view?.photo.endsWith('-591.webp')||court.overview(key)||['site','court','exterior','east-plan','khru-yen','east-store'].includes(key)){
    const items=await require('../entrance/proofs.cjs').objects(key)
-   const atHall=censers.isStone(key)&&!censers.detail(key)||['street','site','exterior','east-plan','khru-yen','east-store','floor-plan','floor-steps'].includes(key)
+   const atHall=key==='rear-yard'||censers.isStone(key)&&!censers.detail(key)||['street','site','exterior','east-plan','khru-yen','east-store','floor-plan','floor-steps'].includes(key)
    marble??=await surface(true)
    items.push(atHall?marble:{...marble,idx:marble.idx.subarray(0,6)})
    for(const kind of ['lions','gold'])if(censers.show(key,kind))items.push(...(castings[kind]??=vessels(kind)))
@@ -204,8 +207,9 @@ async function main(){
     if(!atHall)items.push(...await read('grounds'))
    }
    if(require('../grounds/east.cjs').active(key))items.push(...await require('../grounds/east-proofs.cjs').objects())
-   if(key==='exterior'){
-    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-602.webp')
+   if(require('../grounds/gates.cjs').active(key))items.push(...(fencing??=await require('../grounds/gate-proofs.cjs').objects()))
+   if(key==='exterior'&&!focusedGate){
+    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-603.webp')
    }else await render(items,view,view.photo)
    console.log(key)
    continue

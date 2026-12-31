@@ -1,5 +1,6 @@
 import {Detail} from './Detail'
 import {maps,tag,density} from './detail.cjs'
+import * as perimeter from './grounds/gates.cjs'
 import * as east from './grounds/east.cjs'
 import {placeOrbit} from './orbit.cjs'
 import * as cabinets from './walk/cabinets.cjs'
@@ -37,6 +38,7 @@ const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
 const isSide=(key:string)=>key==='small-store'||dining.focus(key)||key==='floor-steps'||censers.isStone(key)||key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
+ if(views[index].key.startsWith('fence-'))return buildings(0)
  const key=views[index].key
  if(key==='small-store'||dining.focus(key)||entrance.focus(key)||censers.detail(key)||court.floorOnly(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
@@ -122,13 +124,13 @@ function update(){
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
  el('world').parentElement!.classList.toggle('night',night)
  el('sitePlan').setAttribute('aria-pressed',String(index===siteIndex))
- el('exterior').setAttribute('aria-pressed',String(index===0||['building','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
- el('pavilion').setAttribute('aria-pressed',String(index>=first&&!entrance.focus(key)&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
+ el('exterior').setAttribute('aria-pressed',String(index===0||key.startsWith('fence-')||['building','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!key.startsWith('fence-')&&!entrance.focus(key)&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
  el('tiju').setAttribute('aria-pressed',String(key.startsWith('tiju')))
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
-  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-602.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
+  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-603.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
   const path=(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
@@ -142,6 +144,8 @@ function update(){
  failed?'เปิด 3 มิติไม่สำเร็จ กำลังแสดงภาพนิ่ง':!ready?'กำลังเปิดโมเดล 3 มิติ'+progress() :
  spot?.startsWith('roll')?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':
  walking?'ลากภาพเพื่อหันมอง · ใช้แป้นกลมหรือ WASD เดิน · แตะประตูเพื่อเปิด':
+ key==='fence-rear'?'แตะบานสีน้ำตาลเพื่อเลื่อนไปทางขวาหรือปิดกลับ':
+ key.startsWith('fence-')?'แตะบานใหญ่หรือบานข้างเพื่อเปิดและปิด':
  rollerView[key]?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':
  key==='door-utility'?'ห้องแม่บ้าน · ชั้นเหล็ก 4 ชั้นชิดผนังซ้าย':
  key.startsWith('door-')?views[index].name+' · แตะบานประตูเพื่อเปิดหรือปิด':
@@ -539,11 +543,23 @@ function EastYard({view}:{view:string}){
    </sprite>}
  </>
 }
+function Perimeter(){
+ const map=useLoader(T.TextureLoader,perimeter.art)
+ const model=useMemo(()=>{
+  map.colorSpace=T.SRGBColorSpace
+  map.flipY=false;map.anisotropy=4;map.needsUpdate=true
+  const m=perimeter.build()
+  m.traverse((o:any)=>{if(o.name==='masonry'||o.name==='street-fence')o.material.map=map})
+  return m
+ },[map])
+ useGateMotion(model)
+ return <primitive object={model} onClick={hitDoor}/>
+}
 function Model(){
  const index=useView(s=>s.index)
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
  const roof=useView(s=>s.roof)
- const view=views[index].key
+ const view=views[index].key.startsWith('fence-')?'exterior':views[index].key
  const selected=useStock(s=>s.selected)
  const storeSection=!!storage.room(view)&&(!roof||!!selected)
  const utility=view==='door-utility'&&!roof
@@ -553,6 +569,7 @@ function Model(){
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth,section,index])
  return <>{courtyard&&<Courtyard/>}
+  {perimeter.active(view)&&<Perimeter/>}
   {east.active(view)&&<EastYard view={view}/>}
   {court.drawn(view)&&(courtyard||court.overview(view)||censers.detail(view)||censers.show(view,'lions'))&&<CourtSurface stairs={hall}/>}
   <IncenseModels view={view}/>
@@ -634,7 +651,7 @@ class Catch extends React.Component{
  render(){return this.state.failed?null:this.props.children}
 }
 function warmup(){
- const {index,roof}=useView.getState(),view=views[index].key
+ const {index,roof}=useView.getState(),view=views[index].key.startsWith('fence-')?'exterior':views[index].key
  const {hall,courtyard,ceremony,earth}=buildings(index)
  const store=!roof&&storage.room(view)
  const utility=view==='door-utility'&&!roof

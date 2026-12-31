@@ -55,7 +55,9 @@ async function run(){
  const gl={domElement:dom,render(){},setSize(){},setPixelRatio(){}}
  const old=new T.OrthographicCamera()
  await root.configure({gl,frameloop:'never',dpr:1,camera:old,size:{width:390,height:600,top:0,left:0}})
- const show=(spot,revision=1)=>root.render(spot?React.createElement(mod.exports.Walk,{spot,revision}):null)
+ const perimeter=require('../grounds/gates.cjs').build()
+ const show=(spot,revision=1)=>root.render(spot?React.createElement(React.Fragment,null,
+  React.createElement('primitive',{object:perimeter}),React.createElement(mod.exports.Walk,{spot,revision})):null)
  const store=show('entry')
  await wait()
  let time=0
@@ -80,6 +82,18 @@ async function run(){
  show('dining',2);await wait();tick()
  assert.equal(cam.position.z,7.45)
  assert(Math.abs(cam.position.y-2.15)<1e-6)
+ const {pose}=require('../doors/model.cjs')
+ for(const [place,name,limit] of [['outside','shrineGate',65.11],['khruout','khruGate',68.76],['rearout','rearGate',-5.65]]){
+  const door=perimeter.getObjectByName(name)
+  show(place,2);await wait();tick()
+  window.emit('keydown',{code:'KeyW'});tick(300)
+  const z=cam.position.z
+  assert(z>limit&&z<limit+.55,'closed leaf should block '+place+' at '+z)
+  door.traverse(m=>{if(m.userData.motion)pose(m,1)})
+  perimeter.updateMatrixWorld(true);tick(90)
+  window.emit('keyup',{code:'KeyW'})
+  assert(cam.position.z<z-(name==='rearGate'?.29:2),'open leaf should clear '+place)
+ }
  show(null);await wait();assert.equal(store.getState().camera,old)
  console.log('Walk OK: '+Object.keys(places).length+' starts, terrain, keyboard, two pointers, stop, dining, restore orthographic')
  root.unmount()
