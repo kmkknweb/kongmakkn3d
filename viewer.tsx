@@ -554,12 +554,12 @@ function Cabinets({section}:{section:boolean}){
  const group=useMemo(()=>cabinets.build(section),[section])
  return <primitive object={group}/>
 }
-function EastYard({view}:{view:string}){
+function EastYard(){
  const sign=useLoader(T.TextureLoader,east.sign)
  const model=useMemo(()=>east.build(),[])
  const plaque=useMemo(()=>east.plaque(),[])
  sign.colorSpace=T.SRGBColorSpace
- const {roof,beams,spot}=useView()
+ const {roof,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{
   model.children.forEach((m:T.Mesh)=>{
@@ -570,10 +570,6 @@ function EastYard({view}:{view:string}){
  return <>
   <primitive object={model}/>
   <mesh geometry={plaque}><meshBasicMaterial map={sign}/></mesh>
-  {!spot&&['site','east-plan'].includes(view)&&
-   <sprite position={[east.centre[0],.6,east.centre[1]+10.5]} scale={view==='site'?[20,4.28,1]:[13,2.78,1]}>
-    <spriteMaterial map={sign} depthWrite={false}/>
-   </sprite>}
  </>
 }
 function Perimeter(){
@@ -603,7 +599,7 @@ function Model(){
  },[courtyard,hall,ceremony,earth,section,index])
  return <>{courtyard&&<Courtyard/>}
   {perimeter.active(view)&&<Perimeter/>}
-  {east.active(view)&&<EastYard view={view}/>}
+  {east.active(view)&&<EastYard/>}
   {court.drawn(view)&&(courtyard||court.overview(view)||censers.detail(view)||censers.show(view,'lions'))&&<CourtSurface stairs={hall}/>}
   <IncenseModels view={view}/>
   {(view==='small-store'||hall&&!section)&&<Cabinets section={view==='small-store'}/>}
