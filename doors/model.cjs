@@ -5,9 +5,9 @@ const half=Math.PI/2
 const catalog=[
  ['ห้องด้านหลัง',[
   ['s1','พัสดุ S1',1],['s2','พัสดุ S2',2],['meal','ห้องอาหาร',2],
-  ['small','เก็บของเล็ก',2],['service','ห้องแม่บ้าน · เลื่อนซ้อน',1],['annex','เก็บของหลังสุด',2]]],
+  ['small','เก็บของเล็ก',1],['service','ห้องแม่บ้าน · เลื่อน',1],['annex','เก็บของหลังสุด',2]]],
  ['ห้องด้านข้าง', [['m14','ประชุม 14 · เลื่อนคู่',2],['m16','ประชุม 16 · เลื่อนคู่',2],['room17','ห้อง 17',1]]],
- ['หน้าศาลและประตูเหล็ก',[['g11','หน้าซ้าย',2],['g13','หน้ากลาง',2],['g12','หน้าขวา',2],['gold','เหล็กทอง 09',2,-1],['jade','เหล็กเขียว 10',2]]],
+ ['หน้าศาลและประตูเหล็ก',[['g11','หน้าซ้าย',2],['g13','หน้ากลาง',2],['g12','หน้าขวา',2],['gold','เหล็กทอง 09',1,-1],['jade','เหล็กเขียว 10',1]]],
  ['ห้องน้ำ',[['access','ห้องน้ำพิเศษ · เลื่อน',1,true],
   ...['M','W'].flatMap((key,i)=>Array.from({length:6+i},(_,j)=>[key+j,(i?'หญิง':'ชาย')+' · '+(j?'คูหา '+j:'อาบน้ำ'),1,true]))]]
 ]
@@ -25,7 +25,6 @@ function pose(object,t){
  // Slide progress is unsigned. A hinge has two signed half-swings.
  if(!m.delta)t=Math.abs(t)
  object.rotation.y=m.start+t*m.delta
- if(m.pitch)for(let i=0;i<object.children.length;i++)object.children[i].position.x=-i*m.pitch*(1-t)
  object.position.x=m.x+m.dx*t
  object.position.z=m.z+m.dz*t
 }
@@ -33,6 +32,8 @@ function materials(){
  const metal=(color,metalness=.24,roughness=.32)=>new T.MeshStandardMaterial({color,metalness,roughness})
  const pane=(color,opacity)=>new T.MeshPhongMaterial({color,opacity,transparent:true,side:T.DoubleSide,depthWrite:false,specular:0xcfeeff,shininess:85})
  return {
+  plaster:metal(0xefd6a2,0,.84),floor:metal(0xbca892,0,.78),
+  white:metal(0xf5f7f4,.12),blue:metal(0x1453ab,.17),navy:metal(0x0a3472),
   bronze:metal(0x794128),lip:metal(0xaf7652),seal:metal(0x35271f,.12),
   grip:metal(0x83442a,.19),chrome:metal(0xe0e6ee,.32,.16),dark:metal(0x4b5153),
   glass:pane(0x89c2cf,.28),glint:pane(0xe6faff,.18),jade:metal(0x164c3e,.11)
@@ -60,7 +61,7 @@ function kit(palette){
  }
  return {add,box,rod,group}
 }
-function leaf(palette,width,dir,track,handle=true){
+function leaf(palette,width,dir,track){
  const {box,rod,add,group}=kit(palette)
  const u=dir*width/2,h=2.055,w=width-.135
  for(const x of [dir*.032,dir*(width-.032)])box('bronze',x,h/2,0,.064,h,.043)
@@ -78,7 +79,6 @@ function leaf(palette,width,dir,track,handle=true){
   for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)+p.getY(i)*w*.32)
   add('glint',plane,u+f*w,1.052,.001)
  }
- if(!handle)return group()
  const free=dir*(width-.156),lock=dir*(width-.033)
  for(const s of [-1,1]){
   // The wall-facing pull on a sliding panel stays flush in its pocket.
@@ -95,6 +95,54 @@ function leaf(palette,width,dir,track,handle=true){
  }
  if(!track)for(const y of [.23,1.027,1.825])rod('chrome',0,y,0,.014,.107)
  return group()
+}
+// Utility room extends from z=3.234 to 4.96. Reserve an indoor return for the
+// single sliding leaf opposite the rack, preserving both existing partitions.
+const serviceCenter=4.516,serviceWidth=.82
+function serviceEdge(z){
+ if(Math.abs(z-3.66)<.0001)return serviceCenter-serviceWidth/2
+ if(Math.abs(z-4.59)<.0001)return serviceCenter+serviceWidth/2
+ return z
+}
+function serviceRack(palette){
+ // On entry facing -X, the left wall is at +Z. Front of the rack faces -Z.
+ const {box,rod,add,group}=kit(palette)
+ for(const x of [-.925,.925]){
+  for(const z of [-.259,.259]){
+   box('white',x,.815,z,.048,1.63,.043)
+   box('dark',x,.014,z,.067,.028,.063)
+   for(let j=1;j<29;j++)box('dark',x,.055*j,z-.022,.009,.017,.002)
+  }
+  for(let n=0;n<4;n++){
+   box('white',x,.22+.409*n,0,.033,.031,.512)
+   if(n<3)add('white',new T.BoxGeometry(.023,.028,.636),x,.424+.409*n,0,0,n%2?.67:-.67)
+  }
+ }
+ for(let n=0;n<4;n++){
+  const y=.234+.409*n
+  for(const sign of [-1,1]){
+   box('blue',0,y,sign*.263,1.807,.073,.036)
+   box('navy',0,y-.037,sign*.263,1.798,.009,.034)
+   for(const x of [-.876,.876])rod('chrome',x,y,sign*.283,.008,.007,half)
+  }
+  for(let j=0;j<4;j++)box('blue',(j-1.5)*.45,y+.021,0,.447,.024,.484)
+ }
+ const rack=group()
+ rack.name='utilityRack'
+ rack.position.set(21.48,.561,4.626)
+ return rack
+}
+function serviceShell(palette){
+ // Cutaway only. The complete building uses the original walls and floor.
+ const {box,group}=kit(palette)
+ box('floor',21.552,.503,4.097,3.02,.116,1.88)
+ box('plaster',21.552,1.736,5,3.02,2.35,.08)
+ box('plaster',20.076,.904,4.097,.08,.686,1.726)
+ box('plaster',21.552,.68,3.194,3.02,.238,.08)
+ box('plaster',23.028,.796,3.67,.08,.47,.872)
+ const shell=group()
+ shell.name='utilityShell';shell.visible=false
+ return shell
 }
 function glazed(){
  const palette=materials(),root=new T.Group()
@@ -114,22 +162,17 @@ function glazed(){
    frame.box('bronze',railX,2.093,track,railWidth,.041,.074)
    for(const side of [-1,1])frame.box('chrome',railX+side*(railWidth/2-.009),2.08,track,.018,.067,.078)
   }
+  if(name==='small'){
+   // Close the returns of the old double opening with matching plaster.
+   const fill=(2.109-width)/2
+   for(const sign of [-1,1])frame.box('plaster',sign*(width+fill)/2,1.04,0,fill,2.10,.16)
+  }
   if(slide&&!pair){
-   // The service room has only 370 mm of return before the bathroom wall.
-   // Three nested panes share a single control. The leading pane carries both pulls.
-   const nested=new T.Group(),spacing=.084,pitch=.298,glassWidth=.324
-   const x=width/2-.005-glassWidth
-   for(let i=0;i<3;i++){
-    const offset=(2-i)*spacing
-    rail(1.28,-.175,track-offset)
-    const panel=leaf(palette,glassWidth,1,track-offset,i===0)
-    panel.position.z=-offset
-    nested.add(panel)
-   }
-   swing(nested,name+'.0',x,track,0,0,-slide)
-   nested.userData.motion.pitch=pitch
-   pose(nested,0)
-   group.add(frame.group(),nested)
+   rail(width+slide,slide/2,track)
+   const panel=leaf(palette,width+.004,-1,track)
+   swing(panel,name+'.0',width/2+.002,track,0,0,slide)
+   pose(panel,0)
+   group.add(frame.group(),panel)
    return
   }
   if(slide)rail(width+2*slide,0,track)
@@ -146,21 +189,24 @@ function glazed(){
  door('s1',3.9765,8,0,1.363)
  door('s2',9.403,8,0,2.11,true)
  door('meal',13.7315,8,0,2.109,true)
- door('small',18.3665,8,0,2.109,true)
- door('service',23.068,4.125,half,.93,false,.94)
+ door('small',18.3665,8,0,1.10)
+ door('service',23.068,serviceCenter,half,serviceWidth,false,.84)
+ root.add(serviceRack(palette),serviceShell(palette))
  door('annex',29,-2.5145,half,3.611,true)
  door('m14',5,20,half,2.5,true,1.245)
  door('m16',24,18,-half,2.5,true,1.245)
  door('room17',24,27.5,-half,1.188)
- // Two leaves replace only the fixed rails in the east mural mesh.
- for(let i=0;i<2;i++){
-  const kit10=kit(palette),s=i?-1:1
-  for(let k=0;k<=6;k++)kit10.box('jade',0,1.6,s*(.016+.097*k),.034,2.071,k===0||k===6?.03:.017)
-  for(const y of [.58,1.5,2.613])kit10.box('jade',0,y,s*.306,.044,.035,.611)
-  const g=kit10.group();g.name='jade'
-  swing(g,'jade.'+(1-i),28.026,i?9.882:8.633,0,-s*half)
-  pose(g,0);root.add(g)
+ // One continuous green grille, pivoting at the rear jamb.
+ const bars=kit(palette)
+ for(let k=0;k<=12;k++)bars.box('jade',0,1.6,.016+.1*k,.034,2.071,k===0||k===12?.03:.017)
+ for(const y of [.58,1.5,2.613])bars.box('jade',0,y,.616,.044,.035,1.232)
+ for(const side of [-1,1]){
+  bars.rod('jade',side*.065,1.58,1.13,.012,.165)
+  for(const y of [1.5,1.66])bars.box('jade',side*.04,y,1.13,.057,.019,.02)
  }
+ const g=bars.group();g.name='jade'
+ swing(g,'jade.0',28.026,8.633,0,-half)
+ pose(g,0);root.add(g)
  return root
 }
 // Partition indexed triangles without disturbing UVs on the remaining art.
@@ -189,6 +235,14 @@ function washMotion(scene){
   if(detail==='building'){
    separate(m,oldUtilityPanel)
   }
+  if(detail==='building'||detail==='lintels'){
+   if(detail==='lintels')m.geometry=m.geometry.clone()
+   const p=m.geometry.attributes.position
+   for(let i=0;i<p.count;i++)p.setZ(i,serviceEdge(p.getZ(i)))
+   p.needsUpdate=true
+   m.geometry.computeBoundingBox()
+   m.geometry.computeBoundingSphere()
+  }
   if(detail==='accessories'){
    const geom=separate(m,(x,y,z)=>x>22.865&&z>5.19&&y<2.085)
    const slider=new T.Mesh(geom,m.material)
@@ -209,15 +263,13 @@ function washMotion(scene){
 }
 function goldMotion(scene){
  const first=scene.children.find(m=>m.userData.part==='goldLeaf')
- const second=first.clone()
- scene.add(second)
- for(const [i,m] of [first,second].entries()){
-  m.geometry=m.geometry.clone().translate(-.731,0,-8.654).scale(.928,1,1)
-  const g=new T.Group()
-  g.userData={...m.userData}
-  scene.add(swing(g,'gold.'+i,.731,i?9.862:8.654,i?-half:half,i?-half:half))
-  g.add(m)
- }
+ // The source depicts the open grille. Extend that one frame across the
+ // opening and retain its decorated hinge side and its single free-edge pull.
+ first.geometry=first.geometry.clone().translate(-.731,0,-8.654).scale(1.875,1,1)
+ const hinge=new T.Group()
+ hinge.userData={...first.userData}
+ scene.add(swing(hinge,'gold.0',.731,8.654,half,half))
+ hinge.add(first)
  return scene
 }
-module.exports={isSlider,oldUtilityPanel,catalog,entries,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}
+module.exports={serviceEdge,isSlider,oldUtilityPanel,catalog,entries,keys,defaults,glazed,swing,pose,trimEast,washMotion,goldMotion}

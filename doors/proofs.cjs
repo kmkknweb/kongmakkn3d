@@ -1,11 +1,11 @@
 const T=require('three')
-const {glazed,pose,oldUtilityPanel}=require('./model.cjs')
+const {glazed,pose,serviceEdge,oldUtilityPanel}=require('./model.cjs')
 function bake(filter,open=false){
  const root=glazed(),items=[]
  root.traverse(g=>{if(g.userData.motion)pose(g,+open)})
  root.updateMatrixWorld(true)
  for(const frame of root.children){
-  if(filter&&!filter.includes(frame.name))continue
+  if(filter?!filter.includes(frame.name):!frame.visible)continue
   frame.traverse(m=>{
    if(!m.isMesh)return
    const a=m.geometry.attributes.position,n=m.geometry.attributes.normal
@@ -38,9 +38,13 @@ if(require.main===module){
    }
    obj.idx=keep
   }
+  for(const {p,d} of fixtures)if(d.detail==='building'||d.detail==='lintels'){
+   for(let i=2;i<p.length;i+=3)p[i]=serviceEdge(p[i])
+  }
   const panels=bake()
   for(const view of views.filter(v=>v.key.startsWith('door-')&&(!process.argv[2]||process.argv.includes(v.key)))){
-   await render([...hall,...fixtures,...panels],view,view.photo)
+   const objects=view.key==='door-utility'?bake(['utilityRack','service','utilityShell']):[...hall,...fixtures,...panels]
+   await render(objects,view,view.photo)
    console.log(view.key)
   }
  }

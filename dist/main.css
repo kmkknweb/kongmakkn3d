@@ -107,17 +107,12 @@ main.night{background:radial-gradient(ellipse at 50% 55%,#223851,#0a1426 76%)}
 @media(max-width:380px){nav button{font-size:clamp(10px,2.92vw,11px)}nav i{transform:scale(.86)}}
 @media(max-height:520px) and (min-width:690px) and (max-width:970px){nav button{padding-inline:4px;font-size:12px}nav i{display:none}nav [aria-checked=true]{background:#d6eee7}}
 
-/* Storage controls are shown only inside the restricted views. */
+/* Storage controls */
 #stock{position:absolute;inset:0;pointer-events:none;z-index:2}
 #stock>*{pointer-events:auto}
-.stockShade,.stockCells{position:absolute;inset:0;display:grid;place-items:center;background:#f2f2eb}
-.stockLogin{width:min(340px,94%);padding:20px;background:#fffefa;border-radius:18px;border:1px solid var(--rim);display:grid;gap:10px;max-height:100%;overflow:auto}
-.stockLogin strong{font-size:20px}
-.stockLogin span{color:#932116}
-.stockLogin input,.stockBar select{font:inherit;color:var(--ink);border-radius:10px;border:1px solid #a8bcb5;background:white;padding:9px;min-width:0}
-.stockLogin button{background:var(--jade);color:white;min-height:44px}
-.stockBar,.stockLock{position:absolute;top:3px;background:#fffefa;border-radius:14px;border:1px solid var(--rim);display:flex;align-items:center;gap:5px;padding:4px;max-width:99%}
-.stockLock{left:6px;font-size:14px;min-height:37px;padding-inline:12px}
+.stockCells{position:absolute;inset:0;display:grid;place-items:center;background:#f2f2eb}
+.stockBar select{font:inherit;color:var(--ink);border-radius:10px;border:1px solid #a8bcb5;background:white;padding:9px;min-width:0}
+.stockBar{position:absolute;top:3px;background:#fffefa;border-radius:14px;border:1px solid var(--rim);display:flex;align-items:center;gap:5px;padding:4px;max-width:99%}
 .stockBar{left:50%;transform:translateX(-50%);width:max-content}
 .stockBar button,.stockBar select{font-size:14px;min-height:38px;padding:5px 8px}
 .stockBar button{color:var(--jade);background:#e2eee9;border-radius:10px}

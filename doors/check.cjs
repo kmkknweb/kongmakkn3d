@@ -65,17 +65,25 @@ async function main(){
  obstructions.push(new T.Box3(new T.Vector3(5.42,.55,6.135),new T.Vector3(8.16,1.26,7.35)))
  const service=all.find(a=>a.userData.motion.id==='service.0')
  const access=all.find(a=>a.userData.motion.id==='access.0')
- assert.equal(service.children.length,3)
+ for(const key of ['service','small','gold','jade']){
+  assert.deepEqual([...ids].filter(k=>k.startsWith(key+'.')),[key+'.0'])
+ }
+ const rack=room.getObjectByName('utilityRack')
+ const rackBox=new T.Box3().setFromObject(rack,true)
+ assert(rackBox.min.x>20.116&&rackBox.max.x<22.65)
+ assert(rackBox.min.z>4.3&&rackBox.max.z<4.96)
+ assert.equal(rack.getObjectByName('white').material.color.getHex(),0xf5f7f4)
+ assert.equal(rack.getObjectByName('blue').material.color.getHex(),0x1453ab)
+ const bound=service.getObjectByName('glass')
+ assert(bound&&service.children.filter(m=>m.name==='glass').length===1)
  for(let k=-90;k<=90;k++){
   const t=k/90
   for(const m of all)pose(m,t)
   room.updateMatrixWorld(true)
-  const stack=service.children.map(p=>new T.Box3().setFromObject(p,true))
-  for(const [i,b] of stack.entries()){
-   assert(b.max.x<22.988&&b.max.z<4.96&&b.min.z>3.234)
-   if(i)assert(!b.intersectsBox(stack[i-1]))
-   if(Math.abs(k)===90)assert(b.min.z>4.59)
-  }
+  const leafBox=new T.Box3().setFromObject(service,true)
+  assert(leafBox.max.x<22.988&&leafBox.max.z<4.96&&leafBox.min.z>3.234)
+  assert(!leafBox.intersectsBox(rackBox))
+  if(Math.abs(k)===90)assert(leafBox.max.z<4.106)
   // Bound the indexed leaf only, excluding unused vertices from the parent mesh.
   access.updateWorldMatrix(true,false)
   const b=new T.Box3(),v=new T.Vector3()
@@ -96,7 +104,7 @@ async function main(){
   return new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(dx,0,dz),0,far).intersectObject(root,true).filter(h=>filter(h.object))
  }
  const open=m=>{for(const a of all)pose(a,m)}
- for(const [id,distance] of [['m14',1.245],['m16',1.245],['access',1.243],['service',.94]]){
+ for(const [id,distance] of [['m14',1.245],['m16',1.245],['access',1.243],['service',.84]]){
   const sliders=all.filter(m=>m.userData.motion.id.startsWith(id+'.'))
   const pair=id.startsWith('m')
   assert.equal(sliders.length,pair?2:1)
@@ -114,6 +122,7 @@ async function main(){
    }
   }
  }
+ for(const n of [0,1,2,3])assert(ray(rack,21.35,.561+.234+.409*n,3.55,0,1,1.25,m=>m.name==='blue').length)
  for(const val of [-1,0,1]){
   open(val)
   // Public entrances must stay clear even with every cubicle door closed.
@@ -123,13 +132,21 @@ async function main(){
     assert.equal(ray(area,24.1,y,7.1+t,1,0,1.08).length,0,'women entrance')
    }
   }
-  for(const x of [3.8,8.8,9.8,13.22,14.1,17.85,18.85])assert.equal(!!ray(room,x,1.5,9,0,-1,2).length,!val)
-  for(const [x,z] of [[5,19.4],[5,20.67],[24,17.2],[24,18.6],[24,27.4],[23,4.12]])assert.equal(!!ray(room,x+1,1.53,z,-1,0,2).length,!val)
+  for(const x of [3.8,8.8,9.8,13.22,14.1,17.99,18.3665,18.68])assert.equal(!!ray(room,x,1.5,9,0,-1,2).length,!val)
+  for(const [x,z] of [[5,19.4],[5,20.67],[24,17.2],[24,18.6],[24,27.4],[23,4.516]])assert.equal(!!ray(room,x+1,1.53,z,-1,0,2).length,!val)
+  for(const z of [4.18,4.48,4.84]){
+   assert.equal(ray(wc,23.71,1.5,z,-1,0,1.15).length,0)
+   assert.equal(!!ray(room,23.71,1.5,z,-1,0,1.15).length,!val)
+  }
   assert.equal(!!ray(wc,23.71,1.4,7.08,-1,0,1.3).length,!val)
   for(let i=0;i<6;i++)assert.equal(!!ray(wc,17.327+i*1.02,1.63,1.98,0,-1,.7).length,!val)
   for(let i=0;i<7;i++)assert.equal(!!ray(wc,26.905,1.63,.571+i*.91,-1,0,.9).length,!val)
-  assert.equal(!!ray(gold,-.1,2.068,8.876,1,0,1.2,o=>o.userData.part==='goldLeaf').length,!val)
-  assert.equal(!!ray(room,29,1.5,9.231,-1,0,1.5).length,!val)
+  // Sample the continuous horizontal rails. A ray between the uprights
+  // at eye level can go through the closed grille by design.
+  for(const z of [8.76,9.231,9.74]){
+   assert.equal(!!ray(gold,-.1,1.676,z,1,0,1.2,o=>o.userData.part==='goldLeaf').length,!val)
+   assert.equal(!!ray(room,29,1.5,z,-1,0,1.5).length,!val)
+  }
  }
  for(const m of wc.children)if(m.isMesh)visible('wc-accessible',m.userData)
  for(const v of views.filter(v=>v.key.startsWith('door-'))){

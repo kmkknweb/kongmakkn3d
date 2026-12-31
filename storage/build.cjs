@@ -1,9 +1,9 @@
-// Generate the private source model outside the web root. Use seal.cjs for distribution.
+// Build rack geometry in a staging directory before compressing it for both quality modes.
 const {box,drum,layer,save,surface,art}=require('../pavilion/studio.cjs')
 const {stones}=require('../pavilion/paint.cjs')
 const {rooms,racks}=require('./layout.cjs')
 const out=process.env.STORE_BUILD
-if(!out||!/^\/(tmp|dev\/shm)\//.test(out))throw Error('Set STORE_BUILD to a private temporary directory')
+if(!out||!/^\/(tmp|dev\/shm)\//.test(out))throw Error('Set STORE_BUILD to a temporary directory')
 const q=Math.PI/2,base=.561,blue='114573',dark='0a2d49',orange='ed6c1b',edge='b54914',steel='b8c7c7'
 const pieces={}
 function place(shape,id,x,z,angle=0){

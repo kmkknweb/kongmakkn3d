@@ -1,19 +1,17 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const sharp=require('sharp'),T=require('three')
-const {openPack}=require('./unlock.cjs')
+const {gunzipSync}=require('node:zlib')
 const {visible,camera,room,active}=require('./scene.cjs')
 const {views}=require('../views.json')
-const {rooms}=require('./layout.cjs')
+const {rooms,racks}=require('./layout.cjs')
 async function run(){
- const bytes=fs.readFileSync('dist/stock-580.bin')
- const pass=fs.readFileSync(process.env.STORE_KEY_FILE,'utf8').trim()
- for(const file of ['index.html','viewer.js','stock-580.bin'])assert(!fs.readFileSync('dist/'+file).includes(pass))
- assert(!fs.existsSync('dist/storage.glb'))
- await assert.rejects(openPack('not-the-code',bytes),{name:'OperationError'})
- const {data,racks}=await openPack(pass,bytes)
+ const bytes=gunzipSync(fs.readFileSync('dist/storage-584.bin'))
+ const data={model:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length)}
+ assert(!fs.existsSync('dist/stock-580.bin'))
+ assert(!/stockLogin|stock-key|stock-580.bin|รหัสผ่าน/.test(fs.readFileSync('dist/viewer.js','utf8')))
  assert.equal(new Set(racks.map(r=>r.id)).size,22)
- for(const [name,b] of Object.entries(data))if(name!=='model'){
-  const m=await sharp(Buffer.from(b)).metadata()
+ for(const name of ['store1-plan','store2-plan','store1-angle','store2-angle','stores-plan']){
+  const m=await sharp('dist/'+name+'-584.webp').metadata()
   assert(m.width>400&&m.height>400)
  }
  global.self=global
@@ -65,6 +63,6 @@ async function run(){
   const parts=all.filter(m=>visible(m.userData,room(v.key),null)&&m.userData.detail==='frame'&&!m.material.map)
   assert.equal(parts.length,v.key==='stores'?22:v.key==='store1'?12:10)
  }
- console.log('22 racks, 352 distinct pick locations, correct labels, clear door swings, 3 pallets, 5 stills, private model loaded')
+ console.log('22 racks, 352 distinct pick locations, correct labels, clear door swings, 3 pallets, 5 stills, public model loaded')
 }
 run()

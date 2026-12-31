@@ -85,11 +85,11 @@ function update(){
  for(const layer of layers)el(layer).setAttribute('aria-checked',String(state[layer]))
  const {index}=state
  const key=views[index].key,night=key.endsWith('-night')
- const {pack,selected,slot}=useStock.getState()
+ const {selected,slot}=useStock.getState()
  const stock=storage.active(key)
  el('world').parentElement!.classList.toggle('stock',stock)
- quickRoot.render(!failed&&ready&&!selected&&(!stock||!!pack)?<DoorShortcuts view={key} go={goStore}/>:null)
- stockRoot.render(<StockBar view={key} go={goStore} fallback={failed} onError={fail}/>)
+ quickRoot.render(!failed&&ready&&!selected?<DoorShortcuts view={key} go={goStore}/>:null)
+ stockRoot.render(<StockBar view={key} go={goStore} fallback={failed}/>)
  el('poleLight').hidden=!['pole-top','pole-lamp','heaven-pole'].includes(poleDay(key))
  el('timeOfDay').setAttribute('aria-checked',String(night))
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
@@ -104,13 +104,14 @@ function update(){
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
- el('hint').textContent=stock&&!pack?'ห้องเก็บพัสดุ · สำหรับผู้ได้รับอนุญาต':
+ el('hint').textContent=
  stock&&selected?selected.id+(slot?'-'+slot+' · ช่องที่ '+slot[0]+' ระดับที่ '+slot[1]:' · เลือกช่องเพื่อดูรหัส'):
  stock&&state.roof?'ปิดหลังคาเพื่อดูชั้นวาง':
  stock&&failed?'เลือกห้องและชั้นวางจากเมนูด้านบน':
  key==='stores'?'แตะห้องเพื่อดูชั้นวาง · ซ้าย S1 ขวา S2':
  stock?views[index].name+' · แตะชั้นวางเพื่อดูรหัส':
  failed?'เปิด 3 มิติไม่สำเร็จ กำลังแสดงภาพนิ่ง':!ready?'กำลังเปิดโมเดล 3 มิติ'+progress() :
+ key==='door-utility'?'ห้องแม่บ้าน · ชั้นเหล็ก 4 ชั้นชิดผนังซ้าย':
  key.startsWith('door-')?views[index].name+' · แตะบานประตูเพื่อเปิดหรือปิด':
  key==='restrooms'&&!state.roof?'แตะห้องน้ำในผังเพื่อดูภายใน':
  wash.active(key)?views[index].name+' · เลือกห้องได้ในรายละเอียด':
@@ -400,15 +401,17 @@ function Model(){
  const view=views[index].key
  const selected=useStock(s=>s.selected)
  const storeSection=!!storage.room(view)&&(!roof||!!selected)
- const section=wash.focus(view)&&!roof||storeSection
+ const utility=view==='door-utility'&&!roof
+ const section=wash.focus(view)&&!roof||storeSection||utility
  useLayoutEffect(()=>{
   const frame=requestAnimationFrame(()=>{if(!failed){ready=true;still.hidden=true;update()}})
   return ()=>cancelAnimationFrame(frame)
  },[courtyard,hall,ceremony,earth,section,index])
  return <>{courtyard&&<Courtyard/>}
    {hall&&(!section||storeSection)&&<Fittings view={roof&&!selected?'building':view} go={goStore}/>}
+  {utility&&<RoomDoors only="service"/>}
   {hall&&(!section||storeSection&&!selected)&&<RoomDoors only={storeSection?storage.room(view).toLowerCase():''}/>}
-  {hall&&!storeSection&&<Washrooms view={roof?'building':view}/>}
+  {hall&&!storeSection&&!utility&&<Washrooms view={roof?'building':view}/>}
   {!section&&(hall||shared(view))&&<Grounds courtyard={courtyard}/>}
   {!section&&hall&&<><Hall/><PassageDoors/><GoldGate/><WestCover/></>}
   {ceremony&&<Annex local={local}/>}{earth&&<Annex local={local} earth/>}</>
@@ -431,7 +434,7 @@ function Rig(){
   control.update(.01)
   camera.updateProjectionMatrix()
   invalidate()
- },[rigView,revision,camera,size.width,size.height,invalidate,stock.mode,stock.selected,stock.pack])
+ },[rigView,revision,camera,size.width,size.height,invalidate,stock.mode,stock.selected])
  return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI-.001} minPolarAngle={.00001} minZoom={1.5} maxZoom={rigView==="pole-lamp"?9000:2600} dollyToCursor smoothTime={.13}/>
 }
 function Lighting(){
@@ -475,10 +478,12 @@ function warmup(){
  const {index,roof}=useView.getState(),view=views[index].key
  const {hall,courtyard,ceremony,earth}=buildings(index)
  const store=!roof&&storage.room(view)
- const section=!roof&&wash.focus(view)||store
+ const utility=view==='door-utility'&&!roof
+ const section=!roof&&wash.focus(view)||store||utility
  const names=[]
  if(hall&&!section)names.push('shrine','passage','gate09','west')
- if(hall&&!store)names.push('washrooms')
+ if(hall&&!store&&!utility)names.push('washrooms')
+ if(hall&&(!section||store))names.push('storage')
  if(!section&&(hall||shared(view)))names.push('grounds')
  if(courtyard)names.push('pavilion')
  if(ceremony)names.push('ceremony')

@@ -18,7 +18,7 @@ class BuildingLoader extends Loader {
    const r=await fetch(url,{signal:controller.signal})
    if(!r.ok)throw Error('Model '+r.status+' '+url)
    const buffer=await r.arrayBuffer()
-   const bytes=hd?buffer:gunzipSync(new Uint8Array(buffer)).buffer
+   const bytes=url.includes('.glb?')?buffer:gunzipSync(new Uint8Array(buffer)).buffer
    return new GLTFLoader().parseAsync(bytes,'./')
   }
   parse().then(model=>{loaded.add(url);done(model)},error).finally(()=>{
@@ -27,7 +27,7 @@ class BuildingLoader extends Loader {
   })
  }
 }
-const path=(name:string)=>hd?'./'+name+'.glb?v=583':'./'+name+'-lite.bin?v=583'
+const path=(name:string)=>name==='storage'?'./storage-584.bin':hd?'./'+name+'.glb?v=583':'./'+name+'-lite.bin?v=583'
 export function useBuilding(name:string){
  return useLoader(BuildingLoader,path(name)) as any
 }
