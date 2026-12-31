@@ -8,7 +8,10 @@ const passage=require('../passage/scene.cjs')
 const tiju=require('../tiju/scene.cjs')
 const ceremony=require('../ceremony/scene.cjs')
 async function read(name,combined=false,base="dist/"){
- const b=fs.readFileSync(base+name+'.glb'),l=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+l))
+ const b=name==='storage'&&base==='dist/'?
+  require('node:zlib').gunzipSync(fs.readFileSync(base+'storage-584.bin')):
+  fs.readFileSync(base+name+'.glb')
+ const l=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+l))
  const images=[]
  for(let im of g.images||[]){
   let src
@@ -153,7 +156,11 @@ async function main(){
    console.log(key)
    continue
   }
-  if(key==='restrooms'||isGate(key)||key==='interior'||key==='building'||key==='top'||key==='plan'||passage.isPassage(key)){
+  if(key==='restrooms'||key.startsWith('door-')){
+   await require('../doors/proofs.cjs').renderRooms([view])
+   continue
+  }
+  if(isGate(key)||key==='interior'||key==='building'||key==='top'||key==='plan'||passage.isPassage(key)){
    hall??=[...await read('shrine'),...await read('washrooms'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
    if(key==='interior'){
     for(const mask of [7,3,2,1,0])await render(hall,{...view,mask},'hall'+mask+'-578.webp')

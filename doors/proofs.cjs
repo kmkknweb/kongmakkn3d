@@ -22,13 +22,11 @@ function bake(filter,open=false){
  }
  return items.sort((a,b)=>b.d.opacity-a.d.opacity)
 }
-module.exports={bake}
-if(require.main===module){
- const {read,render}=require('../pavilion/proofs.cjs')
- const {views}=require('../views.json')
- async function run(){
+async function renderRooms(list){
+  const {read,render}=require('../pavilion/proofs.cjs')
   const hall=(await read('shrine')).filter(o=>!o.d.closeOffset&&!o.d.zone&&!o.d.finish&&!o.d.oldWall)
-  const fixtures=(await read('washrooms')).filter(o=>o.d.detail==='building'||o.d.detail==='lintels'||o.d.part==='wc-accessible')
+  const washParts=await read('washrooms')
+  const fixtures=washParts.filter(o=>o.d.detail==='building'||o.d.detail==='lintels'||o.d.part==='wc-accessible')
   // Remove the superseded utility leaf just as in the interactive scene.
   for(const obj of fixtures.filter(x=>x.d.detail==='building')){
    const {p,idx}=obj,keep=[]
@@ -42,11 +40,19 @@ if(require.main===module){
    for(let i=2;i<p.length;i+=3)p[i]=serviceEdge(p[i])
   }
   const panels=bake()
-  for(const view of views.filter(v=>v.key.startsWith('door-')&&(!process.argv[2]||process.argv.includes(v.key)))){
-   const objects=view.key==='door-utility'?bake(['utilityRack','service','utilityShell']):[...hall,...fixtures,...panels]
+  const {visible}=require('../storage/scene.cjs')
+  const stock=list.some(v=>/^door-s[12]$/.test(v.key))?(await read('storage')).filter(m=>visible(m.d,'',null)):[]
+  for(const view of list){
+   let objects
+   if(view.key==='door-utility')objects=bake(['utilityRack','service','utilityShell'])
+   else if(view.key==='restrooms')objects=[...hall,...washParts,...panels]
+   else objects=[...hall,...fixtures,...stock,...panels]
    await render(objects,view,view.photo)
    console.log(view.key)
   }
- }
- run()
+}
+module.exports={bake,renderRooms}
+if(require.main===module){
+ const {views}=require('../views.json')
+ renderRooms(views.filter(v=>(v.key.startsWith('door-')||v.key==='restrooms')&&(!process.argv[2]||process.argv.includes(v.key))))
 }

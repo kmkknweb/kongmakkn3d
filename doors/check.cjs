@@ -153,6 +153,17 @@ async function main(){
   const m=await sharp('dist/'+v.photo).metadata()
   assert(Math.abs(m.width/m.height-v.cam[5]/v.cam[6])<.005)
  }
+ // Empty previews have no blue uprights (stores) or blue decking (utility room).
+ for(const key of ['door-s1','door-s2','restrooms']){
+  const {photo}=views.find(v=>v.key===key)
+  const pixels=await sharp('dist/'+photo).resize(200).ensureAlpha().raw().toBuffer()
+  let blue=0
+  for(let i=0;i<pixels.length;i+=4){
+   const b=pixels[i+2]
+   if(pixels[i+3]>220&&b-pixels[i]>50&&b-pixels[i+1]>15)blue++
+  }
+  assert(blue>70,key+' preview missing shelving')
+ }
  console.log(ids.size,'independent leaves, reversible poses, 181 bidirectional sweeps, inside slider clearances, open and closed ray checks')
 }
 main()
