@@ -187,3 +187,36 @@ main.stock #world,main.stock #still,.stockCells{top:55px}
  #tools button{width:30px}
  #tools #walk,#tools #sitePlan{padding-inline:4px}
 }
+
+/* Exterior time selector stays the same size in both lighting states. */
+#daylight{position:absolute;left:50%;transform:translateX(-50%);top:4px;display:flex;align-items:center;gap:3px;padding:4px;border:1px solid var(--rim);border-radius:18px;background:#fffefaf5;box-shadow:0 4px 16px #132d4114;z-index:2}
+#daylight button,#lightViews{height:42px;min-height:42px;font:700 14px/1.35 Shrine,sans-serif;color:var(--jade);border:0;border-radius:13px;padding:5px 12px;gap:6px}
+#daylight svg{width:19px;height:19px}
+#daylight #sun[aria-pressed=true]{background:#ffe7ae;color:#734011}
+#lightViews{cursor:pointer;background:#edf4ef;width:116px;padding-inline:8px}
+body.afterDark{background:#080f20}
+.afterDark h1{color:#fff3d9}
+.afterDark #hint{color:#c3cedc}
+.afterDark main.night{background:radial-gradient(ellipse at 50% 56%,#1b2b43 0%,#0c172d 53%,#080f20 87%)}
+.afterDark.walking main.night{background:linear-gradient(#060c1b,#152540 45%,#302735 62%,#080f20)}
+.afterDark #daylight{background:#152339f7;border-color:#41516b}
+.afterDark #daylight button,.afterDark #lightViews{color:#e3ecf8}
+.afterDark #lightViews{background:#273952;color-scheme:dark}
+#daylight #moon[aria-pressed=true]{background:#ffda94;color:#372510}
+.afterDark nav,.afterDark #tools,.afterDark #details{background:#17243a;border-color:#3c4b64}
+.afterDark nav button,.afterDark #tools button,.afterDark #details{color:#e4ecf8}
+.afterDark nav button[aria-pressed=true],.afterDark #tools #walk,.afterDark #leaveWalk,.afterDark #tools #sitePlan[aria-pressed=true]{background:#ffda94;color:#35240b}
+.afterDark nav [aria-checked=true] i{background:#bd8336}
+#photo.waitingNight{filter:brightness(.48) saturate(.7)}
+@media(min-height:521px){
+ body:not(.walking) main:has(#daylight:not([hidden])) :is(#world,#still){top:56px}
+}
+@media(max-width:410px){
+ #daylight button,#lightViews{font-size:13px;padding-inline:8px;gap:4px}
+ #lightViews{width:105px}
+}
+@media(max-width:335px){#daylight svg{display:none}}
+@media(max-height:520px){
+ #daylight{left:8px;transform:none;top:1px}
+ #daylight button,#lightViews{height:34px;min-height:34px;font-size:12px;padding-inline:7px}
+}

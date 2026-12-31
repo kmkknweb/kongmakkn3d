@@ -13,6 +13,7 @@ const places={
  ceremony:['อาคารอเนกประสงค์',6,39.7,-90,.12],
  tiju:['ศาลาตี่จู้เอี๊ยะ',-4.52,31,0,.11],
  front:['หน้าศาลเจ้า',14.5,38,0,.16],
+ outlook:['มองออกสู่ศาลาฟ้าดิน',14.5,30.75,180,.05],
  hall:['ในโถงศาลเจ้า',14.5,23,0,.04],
  passage:['ทางเดินด้านข้าง',6.15,24.8,0,0],
  dining:['ห้องอาหาร',13.895,7.45,0,-.21],
@@ -29,6 +30,9 @@ const places={
  eaststore:['อาคารเก็บของด้านขวา',51,16,0,.09]
 }
 function nearby(key){
+ if(key==='lights'||key==='plaza')return 'front'
+ if(key==='outlook')return 'outlook'
+ if(key==='sanctuary'||key==='altar'||key==='interior')return 'hall'
  if(key==='fence-main'||key==='fence-line')return 'outside'
  if(key==='fence-khru')return 'khruout'
  if(key==='fence-rear')return 'rearout'

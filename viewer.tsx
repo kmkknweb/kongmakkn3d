@@ -33,13 +33,19 @@ import {CameraControls} from '@react-three/drei'
 import * as T from 'three'
 import {create} from 'zustand'
 
+import {available} from './exterior-light.cjs'
+import {bindNight} from './night-material.cjs'
+const globalView=(key:string)=>key.startsWith('fence-')||key==='lights'||key==='plaza'||key==='outlook'
+const inHall=(key:string)=>key==='sanctuary'||key==='altar'
+const nightStills=new Set(['sanctuary','altar','outlook','interior','lights','plaza','exterior','street','ceremony','oct-west','fence-main','khru-yen'])
 const siteIndex=views.findIndex(v=>v.key==='site')
 const first=views.findIndex(v=>v.key==='pavilion')
 const ceremonyIndex=views.findIndex(v=>v.key==='ceremony')
 const tijuIndex=views.findIndex(v=>v.key==='tiju')
 const isSide=(key:string)=>key==='small-store'||dining.focus(key)||key==='floor-steps'||censers.isStone(key)||key.startsWith('door-')||storage.active(key)||wash.active(key)||passage.isPassage(key)||key.startsWith('gate09')
 function buildings(index:number){
- if(views[index].key.startsWith('fence-'))return buildings(0)
+ if(globalView(views[index].key))return buildings(0)
+ if(inHall(views[index].key))return buildings(1)
  const key=views[index].key
  if(key==='small-store'||dining.focus(key)||entrance.focus(key)||censers.detail(key)||court.floorOnly(key))return {hall:false,courtyard:false,ceremony:false,earth:false,local:true}
  const local=key.startsWith('ceremony')||key.startsWith('tiju')
@@ -68,7 +74,8 @@ function walkHash(){
  return key.startsWith('walk-')&&Object.hasOwn(places,key.slice(5))?key.slice(5):''
 }
 let previous=preset(anchor())
-const useView=create(()=>({...previous,revision:0,spot:walkHash()}))
+const useView=create(()=>({...previous,revision:0,spot:walkHash(),night:new URLSearchParams(location.search).get('night')==='1'}))
+const exteriorNight=(s:ReturnType<typeof useView.getState>)=>s.night&&available(views[s.index].key,s.spot)
 function layerOf(data:T.Object3D['userData']):Layer|null{
  if(data.zone==='roof')return 'roof'
  if(data.ceiling)return 'ceiling'
@@ -115,6 +122,13 @@ function update(){
  if(walking)(el('places') as HTMLSelectElement).value=spot
  el('world').setAttribute('aria-label',walking?'ลากเพื่อมองรอบตัว ใช้แป้นทิศทางหรือปุ่ม W A S D เพื่อเดิน':'ลากเพื่อหมุน ใช้สองนิ้วเพื่อเลื่อนและซูม')
  const key=views[index].key,night=key.endsWith('-night')
+ const outdoor=available(key,spot),dark=exteriorNight(state)
+ document.body.classList.toggle('afterDark',dark)
+ el('daylight').hidden=!outdoor
+ el('lightViews').hidden=walking
+ lightViews.value=nightStills.has(key)?key:''
+ el('sun').setAttribute('aria-pressed',String(!dark))
+ el('moon').setAttribute('aria-pressed',String(dark))
  const {selected,slot}=useStock.getState()
  const stock=storage.active(key)
  el('world').parentElement!.classList.toggle('stock',stock)
@@ -123,15 +137,18 @@ function update(){
  el('poleLight').hidden=!['pole-top','pole-lamp','heaven-pole'].includes(poleDay(key))
  el('timeOfDay').setAttribute('aria-checked',String(night))
  el('lampZoom').textContent=poleDay(key)==='pole-lamp'?'ดูหัวมังกร':'ดูตะเกียง'
- el('world').parentElement!.classList.toggle('night',night)
+ el('world').parentElement!.classList.toggle('night',night||dark)
  el('sitePlan').setAttribute('aria-pressed',String(index===siteIndex))
- el('exterior').setAttribute('aria-pressed',String(index===0||key.startsWith('fence-')||['building','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
- el('pavilion').setAttribute('aria-pressed',String(index>=first&&!key.startsWith('fence-')&&!entrance.focus(key)&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
+ el('exterior').setAttribute('aria-pressed',String(index===0||globalView(key)||['building','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
+ el('pavilion').setAttribute('aria-pressed',String(index>=first&&!globalView(key)&&!inHall(key)&&!entrance.focus(key)&&!isSide(key)&&!key.startsWith('tiju')&&!key.startsWith('ceremony')&&!['building','site','east-plan','khru-yen','east-store','west-cover','west-eave','rear-yard'].includes(views[index].key)))
  el('tiju').setAttribute('aria-pressed',String(key.startsWith('tiju')))
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
- el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
+ el('interior').setAttribute('aria-pressed',String(index===1||inHall(key)||isSide(key)))
  if(!ready||failed){
-  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-605.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
+  const stillKey=spot==='hall'?'sanctuary':spot==='outlook'?'outlook':spot==='front'?'lights':key
+  const hasNight=dark&&nightStills.has(stillKey)
+  photo.classList.toggle('waitingNight',dark&&!hasNight)
+  const src=hasNight?stillKey+'-night-606.webp':spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-605.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
   const path=(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
@@ -145,6 +162,7 @@ function update(){
  failed?'เปิด 3 มิติไม่สำเร็จ กำลังแสดงภาพนิ่ง':!ready?'กำลังเปิดโมเดล 3 มิติ'+progress() :
  spot?.startsWith('roll')?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':
  walking?'ลากภาพเพื่อหันมอง · ใช้แป้นกลมหรือ WASD เดิน · แตะประตูเพื่อเปิด':
+ key==='lights'||key==='plaza'||key==='outlook'||inHall(key)?'เลือกกลางวันหรือกลางคืนเพื่อเทียบแสงจากมุมเดิม':
  key==='fence-rear'?'แตะบานสีน้ำตาลเพื่อเลื่อนไปทางขวาหรือปิดกลับ':
  key.startsWith('fence-')?'แตะบานใหญ่หรือบานข้างเพื่อเปิดและปิด':
  rollerView[key]?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':
@@ -202,6 +220,19 @@ function action(id:string){
 }
 for(const layer of layers)el(layer).onclick=()=>toggle(layer)
 for(const id of ['plus','minus','turnLeft','turnRight','reset'])el(id).onclick=()=>action(id)
+for(const id of ['sun','moon']){
+ el(id).onclick=()=>{
+  const night=id==='moon'
+  if(night===useView.getState().night)return
+  const url=new URL(location.href)
+  if(night)url.searchParams.set('night','1')
+  else url.searchParams.delete('night')
+  history.replaceState(null,'',url.href)
+  useView.setState({night})
+ }
+}
+const lightViews=el('lightViews') as HTMLSelectElement
+lightViews.onchange=()=>{goStore(lightViews.value);lightViews.blur()}
 for(const id of ['timeOfDay','lampZoom']){
  el(id).onclick=()=>{
   const key=views[useView.getState().index].key
@@ -218,7 +249,7 @@ for(const id of ['timeOfDay','lampZoom']){
 }
 el('sitePlan').onclick=()=>choose(siteIndex)
 el('exterior').onclick=()=>choose(0)
-el('interior').onclick=()=>choose(1)
+el('interior').onclick=()=>useView.getState().night?goStore('sanctuary'):choose(1)
 el('tiju').onclick=()=>choose(tijuIndex)
 el('ceremony').onclick=()=>choose(ceremonyIndex)
 el('pavilion').onclick=()=>choose(first)
@@ -282,6 +313,7 @@ function CourtSurface({stairs}:{stairs:boolean}){
  </mesh>
 }
 function Courtyard(){
+ const dark=useView(exteriorNight)
  const {scene}=useBuilding('pavilion')
  const {index,roof,ceiling,beams}=useView()
  const invalidate=useThree(s=>s.invalidate)
@@ -293,7 +325,7 @@ function Courtyard(){
    const part=o.userData.part
    if(part==='court'){o.visible=false;return}
    if(o.userData.lamp==='lampBulb'){
-    o.material.emissive.set(view.endsWith('-night')?'#ffda86':'#000000')
+    o.material.emissive.set(dark||view.endsWith('-night')?'#ffda86':'#000000')
     o.material.emissiveIntensity=1.8
    }
    if(o.userData.lamp==='lampGlass')o.material.depthWrite=false
@@ -307,7 +339,7 @@ function Courtyard(){
    if(poleDay(view)==='heaven-pole'&&part!=='mast'&&part!=='court')o.visible=false
   })
   invalidate()
- },[scene,index,roof,ceiling,beams,invalidate])
+ },[scene,index,roof,ceiling,beams,invalidate,dark])
  return <primitive object={scene} position={[14.5,0,46.096]}/>
 }
 function PassageDoors(){
@@ -560,7 +592,7 @@ function Model(){
  const index=useView(s=>s.index)
  const {hall,courtyard,ceremony,earth,local}=buildings(index)
  const roof=useView(s=>s.roof)
- const view=views[index].key.startsWith('fence-')?'exterior':views[index].key
+ const view=globalView(views[index].key)?'exterior':views[index].key
  const selected=useStock(s=>s.selected)
  const storeSection=!!storage.room(view)&&(!roof||!!selected)
  const utility=view==='door-utility'&&!roof
@@ -593,7 +625,7 @@ function CameraMode(){
  const {spot,revision,index}=useView()
  if(spot)return <Walk spot={spot} revision={revision}/>
  const view=views[index]
- return ['fence-main','fence-khru'].includes(view.key)?<StreetRig revision={revision} cam={view.cam}/>:<Rig/>
+ return ['fence-main','fence-khru','lights','sanctuary','altar','outlook'].includes(view.key)?<StreetRig revision={revision} cam={view.cam}/>:<Rig/>
 }
 // The eye-level gate view needs perspective so the paving stays below
 // the threshold and the courtyard recedes through the open doors.
@@ -646,7 +678,22 @@ function Rig(){
  },[rigView,revision,camera,size.width,size.height,invalidate,stock.mode,stock.selected])
  return <CameraControls makeDefault ref={ref} maxPolarAngle={Math.PI/2} minPolarAngle={.00001} minZoom={1.5} maxZoom={rigView==="pole-lamp"?9000:2600} dollyToCursor smoothTime={.13}/>
 }
+// Bind after the model commits, so newly loaded and reused materials share
+// one site light field. Restore the original materials on leaving the exterior.
+function ExteriorLighting(){
+ const {scene,invalidate}=useThree()
+ const key=useView(s=>exteriorNight(s)?views[s.index].key:'')
+ const roof=useView(s=>s.roof)
+ useLayoutEffect(()=>{
+  if(!key)return
+  const restore=bindNight(scene,key)
+  invalidate()
+  return ()=>{restore();invalidate()}
+ },[key,roof,scene,invalidate])
+ return null
+}
 function Lighting(){
+ const dark=useView(exteriorNight)
  const night=useView(s=>views[s.index].key.endsWith('-night'))
  const glow=useMemo(()=>{
   const c=document.createElement('canvas')
@@ -662,6 +709,11 @@ function Lighting(){
   return new T.CanvasTexture(c)
  },[])
  React.useEffect(()=>()=>glow.dispose(),[glow])
+ if(dark)return <>
+  <hemisphereLight intensity={.148} color="#a9c8ff" groundColor="#6b6a87"/>
+  <directionalLight position={[-26,42,18]} color="#afcaff" intensity={.18}/>
+  <directionalLight position={[14,12,-19]} color="#bfceff" intensity={.09}/>
+ </>
  if(night)return <>
   <hemisphereLight intensity={.46} color="#bfd4ff" groundColor="#91809c"/>
   <directionalLight position={[15,20,10]} color="#adcaff" intensity={.69}/>
@@ -684,7 +736,7 @@ class Catch extends React.Component{
  render(){return this.state.failed?null:this.props.children}
 }
 function warmup(){
- const {index,roof}=useView.getState(),view=views[index].key.startsWith('fence-')?'exterior':views[index].key
+ const {index,roof}=useView.getState(),view=globalView(views[index].key)?'exterior':views[index].key
  const {hall,courtyard,ceremony,earth}=buildings(index)
  const store=!roof&&storage.room(view)
  const utility=view==='door-utility'&&!roof
@@ -702,10 +754,10 @@ function warmup(){
 if(!document.createElement('canvas').getContext('webgl2'))fail()
 else {
  warmup()
- useView.subscribe(warmup)
+ useView.subscribe((s,prev)=>{if(s.index!==prev.index||s.roof!==prev.roof)warmup()})
  createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,density(innerWidth,innerHeight,hd)]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
  <Lighting/>
- <Suspense fallback={null}><Model/><CameraMode/>{!hd&&<AdaptiveDetail/>}</Suspense>
+ <Suspense fallback={null}><Model/><ExteriorLighting/><CameraMode/>{!hd&&<AdaptiveDetail/>}</Suspense>
  <mesh rotation={[-Math.PI/2,0,0]} receiveShadow position={[15,-.02,13]}><planeGeometry args={[360,360]}/><shadowMaterial opacity={.18} transparent/></mesh>
 </Canvas></Catch>)
 }

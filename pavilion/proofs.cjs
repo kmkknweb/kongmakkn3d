@@ -61,12 +61,17 @@ async function read(name,combined=false,base="dist/"){
  })
 }
 function render(objects,view,out,base="dist/"){
+ if(process.env.NIGHT_PROOF){
+  view={...view,dusk:true}
+  out=view.key+'-night-606.webp'
+ }
  const near=(view.key.startsWith('door-')||isGate(view.key)||passage.isPassage(view.key))?Math.hypot(...view.cam.slice(0,3))-.1:Infinity
+ const irradiance=view.dusk&&require('./night-proof.cjs')(view.key)
  const night=view.key.endsWith('-night')
  const lamp=views.find(v=>v.key==='pole-lamp').cam
  const center=vec(lamp[7],10.327,lamp[3])
  let [i,j,k,z,h,w,d,x]=view.cam
- const perspective=['fence-main','fence-khru'].includes(view.key)
+ const perspective=['fence-main','fence-khru','lights','sanctuary','altar','outlook'].includes(view.key)
  const radius=Math.hypot(i,j,k)
  let W=Math.round(2150*w/Math.max(w,d)),H=Math.round(2150*d/Math.max(w,d)),scale=W/w
  let ez=vec(i,j,k).normalize(),ex=vec().crossVectors(vec(0,1,0),ez).normalize(),ey=vec().crossVectors(ez,ex)
@@ -87,7 +92,7 @@ function render(objects,view,out,base="dist/"){
   let part=props.part,key=view.key
   if(part==='court'&&!props.surface)continue
   if(props.washroom&&!wash.visible(key,props))continue
-  if(part==='court-extension'&&!ceremony.shared(key))continue
+  if(part==='court-extension'&&!ceremony.shared(key)&&!['lights','plaza','outlook'].includes(key))continue
   if(!gate09.visible(key,part))continue
   if(key.startsWith('tiju')&&!tiju.visible(key,part))continue
   if(part==='lintel'&&!(view.mask&1))continue
@@ -99,6 +104,26 @@ function render(objects,view,out,base="dist/"){
   if(key.startsWith('corner-')&&part==='mast')continue
   if(key==='paint'&&['mast','base','court','columns','offerings'].includes(part))continue
   if(key.includes('pole')&&part!=='mast'&&part!=='court')continue
+  // The courtyard surface is a single quad extending behind the new eye point.
+  // Trim its far pair of vertices and UVs to a plane just ahead of the camera.
+  if(key==='outlook'&&props.surface){
+   p=p.slice();uv=uv.slice()
+   for(const n of [0,3]){
+    const a=n===0?1:2
+    const cut=z+k+.25,ratio=(cut-p[3*a+2])/(p[3*n+2]-p[3*a+2])
+    p[3*n+2]=cut
+    uv[2*n+1]=uv[2*a+1]+ratio*(uv[2*n+1]-uv[2*a+1])
+   }
+  }
+  if(key==='lights'&&props.surface){
+   p=p.slice();uv=uv.slice()
+   for(const n of [1,2]){
+    const a=n===1?0:3
+    const cut=z+k-.25,ratio=(cut-p[3*a+2])/(p[3*n+2]-p[3*a+2])
+    p[3*n+2]=cut
+    uv[2*n+1]=uv[2*a+1]+ratio*(uv[2*n+1]-uv[2*a+1])
+   }
+  }
   let a=new Float32Array(p.length)
   for(let n=0;n<p.length;n+=3){
    let u=p[n]-x,v=p[n+1]-h,t=p[n+2]-z
@@ -138,7 +163,13 @@ function render(objects,view,out,base="dist/"){
      let xx=(f*uv[U]+g*uv[V]+t*uv[Q])*(tw-1),yy=(f*uv[U+1]+g*uv[V+1]+t*uv[Q+1])*(th-1)
      ptr=((yy|0)*tw+(xx|0))*3
     }
-    for(let q=0;q<3;q++)bitmap[o*4+q]=Math.min(255,(tex?tex[ptr+q]:255)*(f*colors[A+q]+g*colors[B+q]+t*colors[C+q]))
+    if(irradiance){
+     const light=irradiance(f*p[A]+g*p[B]+t*p[C],f*p[A+1]+g*p[B+1]+t*p[C+1],f*p[A+2]+g*p[B+2]+t*p[C+2])
+     for(let q=0;q<3;q++){
+      const base=(tex?tex[ptr+q]:255)*(f*colors[A+q]+g*colors[B+q]+t*colors[C+q])
+      bitmap[o*4+q]=Math.min(255,Math.hypot(base*light[q],Math.sqrt(light[3])*[255,100,36][q]))
+     }
+    }else for(let q=0;q<3;q++)bitmap[o*4+q]=Math.min(255,(tex?tex[ptr+q]:255)*(f*colors[A+q]+g*colors[B+q]+t*colors[C+q]))
     bitmap[o*4+3]=255
    }
   }
@@ -153,6 +184,12 @@ function render(objects,view,out,base="dist/"){
     for(let c=0;c<3;c++)bitmap[o+c]=Math.min(255,(bitmap[o+c]*a+g*[255,156,33][c])/Math.min(1,a+g))
     bitmap[o+3]=Math.min(255,255*(a+g))
    }
+ }
+ if(['sanctuary','altar','outlook','interior'].includes(view.key)&&(view.dusk||view.key!=='interior')){
+  return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*.46)).webp({quality:79}).toFile(base+out)
+ }
+ if(view.dusk||['lights','plaza'].includes(view.key)){
+  return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*.59)).webp({quality:84}).toFile(base+out)
  }
  if(view.photo?.endsWith('-593.webp')){
   return sharp(bitmap,{raw:{width:W,height:H,channels:4}}).resize(Math.round(W*(view.key==='entrance'?.66:.433))).webp({quality:81}).toFile(base+out)
@@ -193,7 +230,7 @@ async function main(){
    await render(await require('../entrance/proofs.cjs').objects(key),view,view.photo)
    continue
   }
-  const focusedGate=key.startsWith('fence-')
+  const focusedGate=key.startsWith('fence-')||['plaza','lights','outlook'].includes(key)
   if(focusedGate)key='exterior'
   if(key==='rear-yard'||view?.photo.endsWith('-591.webp')||court.overview(key)||['site','court','exterior','east-plan','khru-yen','east-store'].includes(key)){
    const items=await require('../entrance/proofs.cjs').objects(key)
@@ -216,7 +253,7 @@ async function main(){
    }
    if(require('../grounds/east.cjs').active(key))items.push(...await require('../grounds/east-proofs.cjs').objects())
    if(require('../grounds/gates.cjs').active(key))items.push(...(fencing??=await require('../grounds/gate-proofs.cjs').objects()))
-   if(key==='exterior'&&!focusedGate){
+   if(key==='exterior'&&!focusedGate&&!process.env.NIGHT_PROOF){
     for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-605.webp')
    }else await render(items,view,view.photo)
    console.log(key)
@@ -235,9 +272,9 @@ async function main(){
    await require('../doors/proofs.cjs').renderRooms([view])
    continue
   }
-  if(isGate(key)||key==='interior'||key==='building'||key==='top'||key==='plan'||passage.isPassage(key)){
+  if(isGate(key)||key==='sanctuary'||key==='altar'||key==='interior'||key==='building'||key==='top'||key==='plan'||passage.isPassage(key)){
    hall??=[...await read('shrine'),...await read('washrooms'),...await read('passage'),...await read('west'),...await read('gate09'),...await read('grounds')]
-   if(key==='interior'){
+   if(key==='interior'&&!process.env.NIGHT_PROOF){
     for(const mask of [7,3,2,1,0])await render(hall,{...view,mask},'hall'+mask+'-578.webp')
    }else await render(hall,view,view.photo)
    console.log(key)
