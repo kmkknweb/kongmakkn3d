@@ -55,7 +55,7 @@ async function run(lite){
    return ray.intersectObject(gates).find(h=>{for(let m=h.object;m;m=m.parent)if(m===panel)return true})
   }
   const tap=()=>{const h=hit();assert(h,id);assert(hitDoor({object:h.object,delta:0,stopPropagation(){}}));tick()}
-  const initiallyOpen=id.startsWith('shrineGate.')
+  const initiallyOpen=id.startsWith('shrineGate.')||id.startsWith('khruGate.')
   if(initiallyOpen){assert(Math.abs(panel.rotation.y)>1.56);tap()}
   const closed=center()
   tap()

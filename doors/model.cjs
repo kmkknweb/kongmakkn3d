@@ -6,7 +6,7 @@ const {rollers,shutter,annex,finishes,lift,depth,setback,height}=require('./shut
 const catalog=[
  ['ประตูรั้ว',[
   ['shrineGate','ศาลเจ้า · บานใหญ่',2,1],['shrineWicket','ศาลเจ้า · ช่องข้าง',2],
-  ['khruGate','ปู่ครูเย็น · บานใหญ่',2],['khruWicket','ปู่ครูเย็น · ช่องข้าง',2],
+  ['khruGate','ปู่ครูเย็น · บานใหญ่',2,1],['khruWicket','ปู่ครูเย็น · ช่องข้าง',2],
   ['rearGate','หลังห้องเก็บของ · เลื่อนขวา',1]]],
  ['ประตูม้วนห้องเก็บของ',rollers],
  ['ห้องด้านหลัง',[

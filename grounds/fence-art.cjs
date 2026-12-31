@@ -16,7 +16,8 @@ async function create(){
   tiles.push({left:x,top:y,input:Buffer.from('<svg width="'+w+'" height="'+h+'" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#d3a384"/><polygon points="'+pts+'" stroke="#63312a" stroke-width="7" fill="'+(x||thai?'#824631':'#975d51')+'"/><polygon points="'+pts+'" stroke="#f2c69a" stroke-width="2" fill="none"/>'+labels+'</svg>')})
  }
  sign('門德神聖',0,0,1536,184)
- sign('ศาลเจ้าปู่ครูเย็น',0,192,1536,184,true)
+ const plaque='<svg width="1536" height="184" xmlns="http://www.w3.org/2000/svg"><rect width="1536" height="184" fill="#b72119"/><path d="M12 92 L142 6 H1394 L1524 92 1394 178 H142 Z" stroke="#ffcd65" stroke-width="9" fill="#a91d17"/><path d="M42 92 L152 18 H1384 L1494 92 1384 166 H152 Z" fill="none" stroke="#ffe39c" stroke-width="3"/><text x="768" y="131" font-family="Noto Serif Thai" font-weight="bold" font-size="115" fill="#ffe191" text-anchor="middle">ศาลเจ้าปู่ครูเย็น</text></svg>'
+ tiles.push({left:0,top:192,input:Buffer.from(plaque)})
  sign('ศาลเจ้าพ่อ',320,1024,450,144,true)
  sign('安民',780,1024,360,144)
  sign('泰國',1150,1024,360,144)
@@ -62,6 +63,6 @@ async function create(){
   const [left,top,width,height]=art[key]
   tiles.push({left:768+(i%2)*384,top:384+Math.floor(i/2)*158,input:await sharp('dist/entrance-art-593.webp').extract({left,top,width,height}).resize(380,154,{fit:'fill'}).png().toBuffer()})
  }
- await sharp({create:{width:1536,height:1536,channels:3,background:'#fffcf0'}}).composite(tiles).webp({quality:93}).toFile('dist/fence-art-604.webp')
+ await sharp({create:{width:1536,height:1536,channels:3,background:'#fffcf0'}}).composite(tiles).webp({quality:93}).toFile('dist/fence-art-605.webp')
 }
 create()

@@ -66,7 +66,7 @@ function render(objects,view,out,base="dist/"){
  const lamp=views.find(v=>v.key==='pole-lamp').cam
  const center=vec(lamp[7],10.327,lamp[3])
  let [i,j,k,z,h,w,d,x]=view.cam
- const perspective=view.key==='fence-main'
+ const perspective=['fence-main','fence-khru'].includes(view.key)
  const radius=Math.hypot(i,j,k)
  let W=Math.round(2150*w/Math.max(w,d)),H=Math.round(2150*d/Math.max(w,d)),scale=W/w
  let ez=vec(i,j,k).normalize(),ex=vec().crossVectors(vec(0,1,0),ez).normalize(),ey=vec().crossVectors(ez,ex)
@@ -217,7 +217,7 @@ async function main(){
    if(require('../grounds/east.cjs').active(key))items.push(...await require('../grounds/east-proofs.cjs').objects())
    if(require('../grounds/gates.cjs').active(key))items.push(...(fencing??=await require('../grounds/gate-proofs.cjs').objects()))
    if(key==='exterior'&&!focusedGate){
-    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-604.webp')
+    for(const mask of [7,3,2,1,0])await render(items,{...view,mask},'exterior-'+mask+'-605.webp')
    }else await render(items,view,view.photo)
    console.log(key)
    continue

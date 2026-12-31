@@ -131,7 +131,7 @@ function update(){
  el('ceremony').setAttribute('aria-pressed',String(key.startsWith('ceremony')))
  el('interior').setAttribute('aria-pressed',String(index===1||isSide(key)))
  if(!ready||failed){
-  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-604.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
+  const src=spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-605.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
   const path=(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
@@ -592,11 +592,12 @@ function AdaptiveDetail(){
 function CameraMode(){
  const {spot,revision,index}=useView()
  if(spot)return <Walk spot={spot} revision={revision}/>
- return views[index].key==='fence-main'?<StreetRig revision={revision}/>:<Rig/>
+ const view=views[index]
+ return ['fence-main','fence-khru'].includes(view.key)?<StreetRig revision={revision} cam={view.cam}/>:<Rig/>
 }
 // The eye-level gate view needs perspective so the paving stays below
 // the threshold and the courtyard recedes through the open doors.
-function StreetRig({revision}:{revision:number}){
+function StreetRig({revision,cam}:{revision:number,cam:number[]}){
  const {size,get,set,invalidate}=useThree()
  const camera=useMemo(()=>new T.PerspectiveCamera(50,1,.06,240),[])
  const ref=useRef<any>(null)
@@ -608,7 +609,6 @@ function StreetRig({revision}:{revision:number}){
  useLayoutEffect(()=>{
   control=ref.current
   if(!control)return
-  const cam=views.find(v=>v.key==='fence-main')!.cam
   const [i,j,k,,,w,d]=cam
   const radius=Math.hypot(i,j,k)
   camera.aspect=size.width/size.height
@@ -622,7 +622,7 @@ function StreetRig({revision}:{revision:number}){
   control.zoomTo(1,false)
   control.update(.01)
   invalidate()
- },[revision,camera,size.width,size.height,invalidate])
+ },[revision,cam,camera,size.width,size.height,invalidate])
  return <CameraControls makeDefault camera={camera} ref={ref} minPolarAngle={.00001} minZoom={.5} maxZoom={40} smoothTime={.13}/>
 }
 function Rig(){

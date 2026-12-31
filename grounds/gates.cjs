@@ -6,12 +6,13 @@ const {left,right,boundary}=require('./frontage.cjs')
 const {outline}=require('./east.cjs')
 const {fence,rear}=require('../west/roof.cjs')
 const {sin,cos,PI,hypot}=Math
-const art='fence-art-604.webp'
+const art='fence-art-605.webp'
+const khruPortal=require('./khru-portal.cjs')
 const slope=Math.atan2(right[1]-left[1],right[0]-left[0])
 const scale=1/cos(slope)
 const gates=[
  {x:14.5,w:6,side:1.94,pier:.60,id:'shrineGate',small:'shrineWicket'},
- {x:33.1,w:4.89,side:1.28,pier:.52,id:'khruGate',small:'khruWicket',thai:true}
+ {x:33.1,w:4.89,side:2.04,pier:.79,id:'khruGate',small:'khruWicket',thai:true}
 ]
 const [a,b,c]=outline
 // The boundary bends at the shed. Align the rail with the longer wall so
@@ -152,7 +153,8 @@ function lattice(B,x,y,w,h,frame=true){
 }
 function opening(parent,id,i,hinge,dir,w,h,twin){
  const g=new T.Group(),B=batch(),x=dir*w/2
- lattice(B,x,.074+h/2,w-.032,h)
+ if(id.startsWith('khru'))khruPortal.grille(B,x,w-.032,h)
+ else lattice(B,x,.074+h/2,w-.032,h)
  if(id.startsWith('shrine')){
   for(const sign of [-1,1]){
    const y=.074+h/2+sign*.173
@@ -188,8 +190,6 @@ function opening(parent,id,i,hinge,dir,w,h,twin){
   }
   for(let i=0;i<8;i++)B.disk(x+.076*Math.cos(i*PI/4),h+.75+.076*Math.sin(i*PI/4),0,.04,gold,7)
   B.disk(x,h+.75,.01,.052,lemon)
- }else{
-  for(let j=-4;j<=4;j++)B.leaf(x+j*w*.09,h+.064,0,.072,.246-.025*Math.abs(j),gold)
  }
  B.finish(g,'alloy',true)
  // A transparent pick surface makes taps through the open fretwork reliable.
@@ -223,67 +223,15 @@ function fenceBays(B,a,b){
   for(const s of [-1,1])seal(B,m,1.575,s*.065)
  }
 }
-function thaiGable(B,x,y,w,h,d){
- const {box,poly,band,leaf,disk}=B
- box(x,y-.09,0,2*w,.2,2*d,ox)
- for(const s of [-1,1]){
-  const z=s*d
-  poly(ox,[[x-w,y,z],[x+w,y,z],[x,y+h,z]])
-  for(const f of [-1,1]){
-   const t=x+f*w
-   poly(0xa53428,[[t,y,z],[x,y+h,z],[x,y+h,0],[t,y,0]])
-   for(let j=1;j<=10;j++){
-    const u=j/11,X=t*(1-u)+x*u
-    box(X,y+h*u,s*d/2,.048,.038,d,0xdb6552)
-   }
-   band(t,y,x,y+h,z+s*.01,.132,gold)
-   band(t,y+.062,x,y+h+.062,z+s*.02,.045,lemon)
-   band(t,y,t+f*.11,y+.261,z,.072,gold)
-   leaf(t+f*.11,y+.265,z,.051,.14,lemon)
-   for(let j=0;j<10;j++)leaf(t+(x-t)*(j+.5)/10,y+h*(j+.5)/10+.066,z+s*.025,.04,.09,gold)
-  }
-  for(let j=1;j<=5;j++){
-   const k=5-j
-   for(let i=-k;i<=k;i++)leaf(x+i*w*.166,y+j*h*.146,z+s*.013,w*.069,h*.076,gold)
-  }
-  disk(x,y+.336*h,z+s*.021,w*.192,ochre)
-  leaf(x,y+.336*h,z+s*.027,w*.128,h*.247,lemon)
-  leaf(x,y+h+.126,z,.077,.312,gold)
- }
- box(x,y+h,0,.09,.1,d*2,gold)
-}
-function thai(B,g){
- const {box,panel,leaf}=B
- for(const s of [-1,1]){
-  const u=s*(g.w/2+g.pier+g.side/2)
-  box(u,3.03,0,2.02,.41,.79,cream)
-  thaiGable(B,u,3.32,1.218,1.51,.77)
-  box(s*2.62,4.969,0,.81,.352,1.26,cream)
-  box(s*2.62,5.172,0,.87,.13,1.33,gold)
- }
- box(0,4.61,0,5.71,.99,.906,ivory)
- box(0,4.65,0,5.331,.743,.94,ochre)
- panel(0,4.533,.478,4.86,.537,9)
- for(const y of [4.038,4.203,5.09])box(0,y,0,5.98,.093,1.064,gold)
- for(let j=-15;j<=15;j++)leaf(j*.172,4.11,.538,.07,.115,gold)
- thaiGable(B,0,5.371,3.159,1.41,1.11)
- for(let j=0;j<2;j++)thaiGable(B,0,6.04+.389*j,1.92-.281*j,2.053-.12*j,1.199-j*.263)
- for(let i=0;i<6;i++)box(0,8.35+i*.156,0,.45-i*.072,.162,.45-i*.072,i%2?lemon:gold)
-}
 function portal(root,g){
  const {w,side,pier,thai:t,id,small}=g,B=batch(),group=new T.Group()
  group.position.set(g.x,0,boundary(g.x));group.rotation.y=-slope;group.name=id;root.add(group)
  for(const s of [-1,1]){
   const x=w/2+pier/2,X=x+side+pier
-  if(t)for(const [u,h] of [[x,5.12],[X,3.47]]){
-   B.box(s*u,h/2,0,pier,h,.762,ivory)
-   for(const [v,d,l,c] of [[.121,.241,.15,cream],[.267,.07,.19,gold],[h-.33,.145,.126,gold],[h-.094,.154,.204,ox]])
-    B.box(s*u,v,0,pier+l,d,.793+l,c)
-  }
-  opening(group,id,s===-1?0:1,s*(w/2-.04),-s,w/2-.04,t?2.358:2.726,!t)
-  opening(group,small,s===-1?0:1,s*(X-pier/2-.044),-s,side-.086,t?2.28:1.97,false)
+  opening(group,id,s===-1?0:1,s*(w/2-.04),-s,w/2-.04,t?2.62:2.726,!t)
+  opening(group,small,s===-1?0:1,s*(X-pier/2-.044),-s,side-.086,t?2.54:1.97,false)
  }
- if(t)thai(B,g);else require('./paifang.cjs')(B,g)
+ if(t)khruPortal.build(B,g);else require('./paifang.cjs')(B,g)
  B.finish(group,'masonry')
 }
 function build(){
