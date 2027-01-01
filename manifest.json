@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "ศาลเจ้าปึงเถ่ากงม่าขอนแก่น 3D",
+  "short_name": "ศาลเจ้า 3D",
+  "lang": "th",
+  "start_url": "./dist/index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f7f2",
+  "theme_color": "#791e2b",
+  "icons": [
+    {
+      "src": "./dist/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
