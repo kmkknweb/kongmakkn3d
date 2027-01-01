@@ -1,3 +1,4 @@
+import {Utilities,embedded} from './Utilities'
 import {Detail} from './Detail'
 import {maps,tag,density} from './detail.cjs'
 import * as perimeter from './grounds/gates.cjs'
@@ -220,6 +221,23 @@ function action(id:string){
  }else{
   control.rotate((id==='turnLeft'?-1:1)*Math.PI/8,0,animate)
  }
+}
+if(embedded)document.body.classList.add('utilities')
+function utilityCommand(cmd:string,p?:{x:number,z:number,height:number}){
+ if(cmd==='home'||cmd==='orbit'){
+  const state=useView.getState()
+  choose(cmd==='home'?siteIndex:0)
+  useView.setState({roof:state.roof,ceiling:state.ceiling})
+ }else if(cmd==='roof'){
+  const show=!useView.getState().roof
+  useView.setState({roof:show,ceiling:show})
+ }else if(cmd==='focus'&&p&&control){
+  const {x,z,height:h}=p
+  const size=el('world').getBoundingClientRect()
+  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  control.setLookAt(x+6,h+11,z+12,x,h,z,animate)
+  control.zoomTo(Math.min(size.width,size.height)/13,animate)
+ }else if(cmd==='plus'||cmd==='minus')action(cmd)
 }
 for(const layer of layers)el(layer).onclick=()=>toggle(layer)
 for(const id of ['plus','minus','turnLeft','turnRight','reset'])el(id).onclick=()=>action(id)
@@ -768,7 +786,7 @@ else {
  useView.subscribe((s,prev)=>{if(s.index!==prev.index||s.roof!==prev.roof)warmup()})
  createRoot(el('world')).render(<Catch><Canvas orthographic shadows={{type:T.PCFShadowMap}} flat frameloop="demand" dpr={[1,density(innerWidth,innerHeight,hd)]} camera={{position:[35,50,60],near:.1,far:240,zoom:12}} gl={{antialias:true,alpha:true}} onCreated={({gl})=>gl.domElement.addEventListener('webglcontextlost',fail)}>
  <Lighting/>
- <Suspense fallback={null}><Model/><ExteriorLighting/><CameraMode/>{!hd&&<AdaptiveDetail/>}</Suspense>
+ <Suspense fallback={null}><Model/>{embedded&&<Utilities command={utilityCommand}/>}<ExteriorLighting/><CameraMode/>{!hd&&<AdaptiveDetail/>}</Suspense>
  <mesh rotation={[-Math.PI/2,0,0]} receiveShadow position={[15,-.02,13]}><planeGeometry args={[360,360]}/><shadowMaterial opacity={.18} transparent/></mesh>
 </Canvas></Catch>)
 }

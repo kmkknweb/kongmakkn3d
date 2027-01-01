@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ</title>
 <meta name="description" content="หมุนชมอาคารศาลเจ้าปึงเถ่ากงม่าขอนแก่น ศาลาฟ้าดิน ศาลาตี่จู้เอี๊ยะ และอาคารอเนกประสงค์ เลือกแสดงหลังคา เพดาน หรือคานโถงแยกกัน">
-<meta name="version" content="M6.0.23">
+<meta name="version" content="M6.0.24">
 <meta property="og:locale" content="th_TH"><meta property="og:type" content="website">
 <meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ">
 <meta property="og:url" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/">
@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#f8f7f2">
 <link rel="icon" href="icon.svg?v=416a">
 <link rel="stylesheet" href="main.css?v=606">
-<script defer src="viewer.js?v=M6.0.23"></script>
+<script defer src="viewer.js?v=M6.0.24"></script>
 <style>
 :root{--jade:#791e2b;--ink:#39332c;--rim:#ded5c7}
 body:not(.afterDark){background:radial-gradient(ellipse at 50% 40%,#fffefa,#f0ece4)}
@@ -174,12 +174,28 @@ nav button{min-height:36px;padding:3px 4px}
 @keyframes startupSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#startupLoading .spinner{animation-duration:3s}}
 </style>
-</head>
+<style>
+#utilities{font:inherit;font-weight:bold;font-size:14px;color:#741e2b;text-decoration:none;border:1px solid #ceb68d;border-radius:10px;padding:9px;display:flex;align-items:center;gap:5px;white-space:nowrap;margin-left:auto}
+#utilities svg{width:18px;height:18px}
+#utilities+#refresh{margin-left:0}
+.afterDark #utilities{color:#ffe2ad}
+@media(max-width:720px){#utilities{flex:none;min-width:40px;min-height:40px;justify-content:center;padding:5px;flex-direction:column;gap:1px;font-size:11px}}
+@media(max-width:435px){header h1{font-size:14px}#refresh{flex-direction:column;gap:0;padding:2px 6px;font-size:11px;flex:none}}
+@media(max-width:380px){header h1{font-size:12px}#utilities{font-size:10px;padding-inline:2px}}
+body.utilities{grid-template-rows:minmax(0,1fr)}
+.utilities header,.utilities footer,.utilities #daylight,.utilities #panel{display:none!important}
+#assetLayer{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.assetPin{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:pointer;border-radius:10px;color:white;border:2px solid white;min-width:31px;min-height:28px;font:bold 13px Shrine,sans-serif;padding:2px;box-shadow:0 1px 6px #241b2390;user-select:none}
+.assetPin[hidden]{display:none}
+.assetPin:after{content:'';position:absolute;left:50%;top:50%;height:2px;background:#5c4027;width:max(0px,calc(var(--line) - 15px));transform-origin:left;transform:rotate(var(--angle)) translateX(15px);z-index:-1}
+.assetPin[aria-pressed=true]{outline:3px solid #ffbe31;box-shadow:0 0 0 5px #42281a;cursor:grab}
+</style></head>
 <body>
 <div id="startupLoading" role="status" aria-live="polite">
 <div class="loadCard"><img src="icon.svg?v=416a" alt=""><h2 id="startupTitle">กำลังโหลดโมเดล 3 มิติ</h2><div class="spinner" aria-hidden="true"></div><p id="startupMessage">กรุณารอสักครู่ ระบบกำลังเตรียมแบบจำลองศาลเจ้า</p><div id="startupActions" hidden><button type="button" id="startupRetry">ลองใหม่</button><button type="button" id="startupDismiss">ปิดข้อความ</button></div></div>
 </div>
 <header><img src="icon.svg?v=416a" alt=""><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1>
+<a id="utilities" href="/webportal/isms-staging.html?view=3d" title="เข้าสู่ระบบสาธารณูปโภค"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg>สาธารณูปโภค</a>
 <button id="refresh" type="button" title="โหลดหน้าโมเดลใหม่" aria-label="รีเฟรชหน้าโมเดล">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M20 10a8.3 8.3 0 0 0-14.9-3M4 14a8.3 8.3 0 0 0 14.9 3"/></svg>รีเฟรช</button>
 <button id="details" type="button" aria-expanded="false" aria-controls="panel">
@@ -187,6 +203,7 @@ nav button{min-height:36px;padding:3px 4px}
 </header>
 <main aria-label="แบบจำลองศาลเจ้า 3 มิติ">
 <div id="world" aria-label="ลากเพื่อหมุน ใช้สองนิ้วเพื่อเลื่อนและซูม"></div>
+<div id="assetLayer"></div>
 <div id="still"><img id="photo" src="exterior-7-605.webp?v=623" alt="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น"></div>
 <div id="daylight" hidden role="group" aria-label="ช่วงเวลาและมุมชมแสง">
 <button type="button" id="sun" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>กลางวัน</button>
