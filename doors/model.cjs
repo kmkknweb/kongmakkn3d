@@ -1,6 +1,7 @@
 // All dimensions in metres in the shrine coordinate frame. Local +Z faces the corridor.
 const T=require('three')
 const {mergeGeometries}=require('three/addons/utils/BufferGeometryUtils.js')
+const meeting=require('./meeting.cjs')
 const half=Math.PI/2
 const {rollers,shutter,annex,finishes,lift,depth,setback,height}=require('./shutter.cjs')
 const catalog=[
@@ -50,6 +51,7 @@ function materials(){
 function kit(palette){
  const parts={}
  const add=(type,geo,x,y,z,rz=0,rx=0)=>{
+  if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i))
   geo.rotateX(rx).rotateZ(rz).translate(x,y,z)
   ;(parts[type]??=[]).push(geo)
  }
@@ -222,7 +224,9 @@ function glazed(){
  // origin is centre of opening, hinge swings towards local -Z.
  function door(name,x,z,yaw,width,pair=false,slide=0){
   const track=slide ? -.149 : 0
-  const frame=kit(palette)
+  const conference=name==='m14'||name==='m16'
+  const finish=conference?meeting.palette(palette):palette
+  const frame=kit(finish)
   const group=new T.Group()
   group.name=name
   group.position.set(x,.567,z);group.rotation.y=yaw
@@ -248,12 +252,13 @@ function glazed(){
    group.add(frame.group(),panel)
    return
   }
+  if(conference)meeting.facade(group,frame)
   if(slide)rail(width+2*slide,0,track)
   group.add(frame.group())
   const L=span/(pair?2:1)-.021
   for(let i=0;i<(pair?2:1);i++){
    const dir=pair?(i===0?1:-1):-1
-   const part=leaf(palette,L,dir,track)
+   const part=leaf(finish,L,dir,track)
    const id=name+'.'+i
    swing(part,id,-dir*(span/2-.016),track,0,slide?0:dir*half,-dir*slide)
    pose(part,+defaults[id]);group.add(part)

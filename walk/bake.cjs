@@ -67,7 +67,7 @@ function bake({p,idx,d={}}){
   if(cells[i]!==14)continue
   for(const d of [1,w])if(cells[i-d]>=64&&cells[i-d]<=66&&cells[i+d]>=64&&cells[i+d]<=66)cells[i]=65
  }
- for(const [left,back,right,front] of [...require('./dining.cjs').build().userData.obstacles,...require('./cabinets.cjs').obstacles]){
+ for(const [left,back,right,front] of [...require('./dining.cjs').build().userData.obstacles,...require('./cabinets.cjs').obstacles,...require('../doors/meeting.cjs').rackBounds]){
   for(let z=Math.floor((back-z0)*scale);z<(front-z0)*scale;z++)
    for(let x=Math.floor((left-x0)*scale);x<(right-x0)*scale;x++)cells[x+w*z]=255
  }

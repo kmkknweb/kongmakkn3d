@@ -1,6 +1,6 @@
 const T=require('three')
 const {glazed,pose,serviceEdge,oldUtilityPanel}=require('./model.cjs')
-function bake(filter,open=false){
+function bake(filter,open=false,art){
  const root=glazed(),items=[]
  root.traverse(g=>{if(g.userData.motion)pose(g,+open)})
  root.updateMatrixWorld(true)
@@ -17,7 +17,8 @@ function bake(filter,open=false){
     const l=.47+.68*Math.max(0,.25*v.x+.71*v.y+.67*v.z)+.25*Math.max(0,-v.x)
     mat.color.toArray().forEach((c,k)=>colors[3*i+k]=(c*l)**.4545)
    }
-   items.push({p,colors,idx:m.geometry.index.array,d:{opacity:mat.opacity}})
+   const tx=m.name==='meeting-inscription'?art:null
+   items.push({p,colors,idx:m.geometry.index.array,tx,uv:tx?m.geometry.attributes.uv.array:null,d:{opacity:mat.opacity}})
   })
  }
  return items.sort((a,b)=>b.d.opacity-a.d.opacity)
@@ -39,7 +40,8 @@ async function renderRooms(list){
   for(const {p,d} of fixtures)if(d.detail==='building'||d.detail==='lintels'){
    for(let i=2;i<p.length;i+=3)p[i]=serviceEdge(p[i])
   }
-  const panels=bake()
+  const art=await require('sharp')('dist/'+require('./meeting.cjs').art).removeAlpha().raw().toBuffer({resolveWithObject:true})
+  const panels=bake(null,false,art)
   const {visible}=require('../storage/scene.cjs')
   const stock=list.some(v=>/^door-s[12]$/.test(v.key))?(await read('storage')).filter(m=>visible(m.d,'',null)):[]
   for(const view of list){

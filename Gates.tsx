@@ -1,6 +1,8 @@
 import React,{useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {create} from 'zustand'
-import {useThree,useFrame} from '@react-three/fiber'
+import {TextureLoader,SRGBColorSpace} from 'three'
+import {art as meetingArt} from './doors/meeting.cjs'
+import {useThree,useFrame,useLoader} from '@react-three/fiber'
 import type {Object3D} from 'three'
 import {catalog,defaults,entries,keys,glazed,pose,isSlider} from './doors/model.cjs'
 
@@ -70,7 +72,15 @@ export function useGateMotion(model:Object3D){
  })
 }
 export function RoomDoors({only}:{only:string}){
- const scene=useMemo(()=>glazed(),[])
+ const plaques=useLoader(TextureLoader,meetingArt)
+ const scene=useMemo(()=>{
+  const model=glazed()
+  plaques.flipY=false;plaques.colorSpace=SRGBColorSpace;plaques.anisotropy=8;plaques.needsUpdate=true
+  model.getObjectByName('m14').traverse((m:any)=>{
+   if(m.name==='meeting-inscription')m.material.map=plaques
+  })
+  return model
+ },[plaques])
  useGateMotion(scene)
  const invalidate=useThree(s=>s.invalidate)
  useLayoutEffect(()=>{

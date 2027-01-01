@@ -17,6 +17,8 @@ const places={
  outlook:['มองออกสู่ศาลาฟ้าดิน',14.5,30.75,180,.05],
  hall:['ในโถงศาลเจ้า',14.5,23,0,.04],
  passage:['ทางเดินด้านข้าง',6.15,24.8,0,0],
+ meeting14:['หน้าห้องประชุม 14',6.94,25.82,-34,.028],
+ meeting16:['หน้าห้องประชุม 16',22.06,12.18,146,.028],
  dining:['ห้องอาหาร',13.5,7.45,0,-.21],
  sink:['ซิงก์และตู้แช่',13.25,1.68,92,-.31],
  small:['ห้องเก็บของเล็ก',17.39,7.48,19,-.195],
@@ -38,6 +40,8 @@ function nearby(key){
  if(key.startsWith('fence-')&&!['fence-khru','fence-centre','fence-pair','fence-rear'].includes(key))return 'outside'
  if(key==='fence-khru'||key==='fence-centre'||key==='fence-pair')return 'khruout'
  if(key==='fence-rear')return 'rearout'
+ if(key==='door-meeting')return 'meeting14'
+ if(key==='door-meeting-r')return 'meeting16'
  if(key==='door-annex')return 'rollrear'
  if(key==='ceremony-store-wide')return 'rollwide'
  if(key==='ceremony-store-narrow')return 'rollnarrow'

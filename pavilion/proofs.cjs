@@ -34,6 +34,20 @@ async function read(name,combined=false,base="dist/"){
  return g.nodes.flatMap((node,i)=>{
   if(name==='shrine'&&wash.replaced(i))return []
   if(node.mesh==null)return []
+  // Use the same wall openings for room previews. The walk grid keeps
+  // the original continuous obstacle along the fixed glazing.
+  if(name==='shrine'&&!combined){
+   const g=require('../doors/meeting.cjs').wall(i)
+   if(g){
+    const a=g.attributes.position,n=g.attributes.normal,colors=new Float32Array(a.array.length)
+    const c=new T.Color(0xf2e4d2).toArray()
+    for(let j=0;j<a.count;j++){
+     const light=.86+.12*n.getY(j)+.035*n.getX(j)
+     for(let k=0;k<3;k++)colors[3*j+k]=(c[k]*light)**.4545
+    }
+    return [{p:a.array,colors,idx:g.index?.array??Uint32Array.from({length:a.count},(_,k)=>k),d:node.extras||{}}]
+   }
+  }
   let tr=new T.Matrix4().compose(vec(...(node.translation||[0,0,0])),new T.Quaternion(...(node.rotation||[0,0,0,1])),vec(...(node.scale||[1,1,1])))
   if(node.matrix)tr.fromArray(node.matrix)
   if(name==='ceremony'&&combined)tr.premultiply(new T.Matrix4().makeRotationY(Math.PI/2).setPosition(...ceremony.placement))
