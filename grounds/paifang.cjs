@@ -6,8 +6,14 @@ const {PI,sin,cos}=Math
 const sand=0xe6b888,brick=0x9c5140,russet=0x69372a,red=0xc53223,coral=0xf35937,
  emerald=0x12845a,jade=0x25b575,leaf=0x68bc29,pine=0x215a45,blue=0x155598,
  sky=0x28aed2,gold=0xf2b53b,ivory=0xfff2c5,pink=0xe45686,black=0x271d24
-module.exports=function paifang(B,g){
- const {box,panel,poly,surface}=B
+module.exports=function paifang(B,g,detail){
+ const {box,poly,surface}=B
+ const paint=require('./gate-detail.cjs').painter(detail)
+ const panel=(x,y,z,w,h,key)=>B.panel(x,y,z,w,h,key,false,[1])
+ function tablet(key,x,y,z,w,h,a=0,b=1){
+  const l=x-Math.sign(z)*w/2,r=2*x-l
+  paint(key,[[l,y-h/2,z],[r,y-h/2,z],[r,y+h/2,z],[l,y+h/2,z]],a,b)
+ }
  const signs=[-1,1]
  function orb(x,y,z,w,h,d,c,n=8,m=5){
   surface(n,m,(i,a)=>{
@@ -100,10 +106,14 @@ module.exports=function paifang(B,g){
      const v=j/5,t=v+.2
      poly((j+i)%3?0xe4864a:0xf09e5c,[P(a,v,f),P(b,v,f),P(b,t,f),P(a,t,f)])
     }
-    for(const [l,h,c] of [[0,-.1,red],[-.1,-.126,ivory],[-.126,-.21,blue],[-.21,-.24,coral]]){
-     poly(c,[offset(A,l),offset(D,l),offset(D,h),offset(A,h)])
-    }
-    B.leaf((A[0]+D[0])/2,(A[1]+D[1])/2-.164,A[2]+f*.004,.117,.041,i%2?sky:ivory)
+    // Rolled tile ends, pointed green drip tiles and painted fascia.
+    poly(red,[A,D,offset(D,-.26),offset(A,-.26)])
+    poly(pine,[A,offset(D,-.01),[(A[0]+D[0])/2,(A[1]+D[1])/2-.12,A[2]+f*.023]])
+    const segment=main?6:4
+    paint('scroll',[offset(A,-.241,f*.009),offset(D,-.241,f*.009),offset(D,-.112,f*.009),offset(A,-.112,f*.009)],(i%segment)/segment,(1+i%segment)/segment)
+    // A pitched, continuous painted ceiling runs into the raised corners.
+    const eave=(u,v)=>[x+(u-.5)*(w-.68*v),y-.26+lift(u)*(1-.42*v)+.33*v,f*d*(1-v)]
+    paint('sky',[eave(a,0),eave(b,0),eave(b,1),eave(a,1)],a,b,f<0?0:1,.5)
     const C=P(a,1,f),E=P(b,1,f)
     for(const [l,h,c] of [[-.058,.017,red],[.017,.19,blue],[.19,.24,gold]])
      poly(c,[offset(C,l,.083*f),offset(E,l,.083*f),offset(E,h,.083*f),offset(C,h,.083*f)])
@@ -113,10 +123,9 @@ module.exports=function paifang(B,g){
     const u=s>0?1:0,A=P(u,0,f)
     for(let j=0;j<6;j++){
      const C=P(u,j/6,f),D=P(u,(j+1)/6,f)
-     poly(red,[C,D,[D[0],y-.23,D[2]],[C[0],y-.23,C[2]]])
+     const underside=(point,v)=>[point[0],y-.26+lift(u)*(1-.42*v)+.33*v,point[2]]
+     poly(red,[C,D,underside(D,(j+1)/6),underside(C,j/6)])
     }
-    // Close the underside of the flared corner back to the soffit.
-    poly(red,[[A[0],y-.23,A[2]],[A[0]-s*.34,y-.23,0],[A[0]-s*.34,y-.23,A[2]]])
     const [X,Y,Z]=A
     for(const [h,c] of [[0,emerald],[.08,ivory],[.147,red]])
      tube([[X-s*.71,Y-.32+h,Z],[X-s*.21,Y-.09+h,Z],[X+s*.115,Y+.286+h,Z]],.041,c)
@@ -146,8 +155,8 @@ module.exports=function paifang(B,g){
     spray(X,Y,0,f,.64)
    }else spray(X,Y,.017,f,.76)
   }
-  box(x,y-.242,0,w-.694,.156,2*d-.064,red)
-  box(x,y-.328,0,w-1.12,.055,2*d-.15,pine)
+  tube([[x-w/2+.4,y-.089,0],[x+w/2-.4,y-.089,0]],.194,0xd82121,12,2)
+  box(x,y+.016,0,w-.79,.105,.205,0xd82121)
   box(x,y+rise+.074,0,w-.72,.22,.155,blue)
   if(main){
    orb(0,9.345,0,.175,.175,.172,red,12,8)
@@ -158,19 +167,93 @@ module.exports=function paifang(B,g){
    }
   }
  }
- const picture=i=>[320+i%3*404,1180+Math.floor(i/3)*176,394,166]
- function mosaic(x,y,height){
-  for(const f of signs){
-   const corners=[[x-.27,y-height/2],[x+.27,y-height/2],[x+.27,y+height/2],[x-.27,y+height/2]]
-   poly(0xffffff,corners.map(([u,v])=>[u,v,.346*f]),[[.002,.565],[.002,.66],[.278,.66],[.278,.565]])
+ // Cantilever ends are independent of the ridge dragons. Their jaws look
+ // away from the lintel on each face, with a swept mane down both cheeks.
+ function dragonEnd(x,y,z,f){
+  const pt=(a,b,c)=>[x+a,y+b,z+f*c]
+  orb(...pt(0,.032,0),.158,.122,.123,gold,10,6)
+  orb(...pt(0,.024,.09),.139,.046,.081,0xfdd252)
+  orb(...pt(0,-.042,.091),.131,.053,.073,0xb81420)
+  orb(...pt(0,-.092,.074),.136,.031,.098,gold)
+  for(const side of signs){
+   const p=(a,b,c)=>pt(side*a,b,c)
+   orb(...p(.117,.083,.065),.045,.044,.045,ivory)
+   orb(...p(.14,.086,.086),.024,.027,.023,black)
+   orb(...p(.061,.057,.148),.024,.014,.014,russet)
+   tube([p(.064,.104,.123),p(.127,.138,.051),p(.154,.16,-.087)],t=>.026*(1-t*.8),0x087043,5,3)
+   tube([p(.108,.004,.134),p(.104,-.058,.144)],t=>.018*(1-t),ivory,5,2)
+   for(let i=0;i<5;i++){
+    const h=.061-i*.046
+    tube([p(.138,h,-.011),p(.19,h-.028,-.097),p(.186,h-.029,-.24),p(.169,h+.02,-.363+.013*i)],t=>.033*(1-t*t),[pine,emerald,0x0ab24d,leaf,emerald][i],5,5)
+   }
+  }
+  for(let i=-3;i<=3;i++){
+   const u=i*.031
+   tube([pt(u,-.098,.105),pt(u*1.3,-.155,.057),pt(u*1.55,-.19,-.055)],t=>.027*(1-t*t),i%2?emerald:leaf,5,3)
+   orb(...pt(u,-.021,.158),.014,.016,.009,ivory,5,3)
   }
  }
- function brace(x,y,s){
+ function bracket(x,roofY,d,seed){
+  const top=roofY-.493
   for(const f of signs){
-   const z=.18*f
-   poly(sand,[[x,y,z],[x+s*.57,y,z],[x+s*.29,y-.139,z],[x,y-.495,z]])
-   B.band(x,y-.454,x+.406*s,y,z+.004*f,.063,brick)
-   flower(x+.122*s,y-.127,z+.009*f,.094,emerald)
+   const end=d-.097
+   box(x,top-.149,f*end/2,.318,.298,end,0xd71a21)
+   dragonEnd(x,top-.142,f*end,f)
+   const cap=k=>.58-.33*k/d
+   const rim=(a,b)=>[x+a,top+b,f*end]
+   poly(0xc51e20,[rim(-.142,0),rim(.142,0),rim(.142,cap(end)),rim(-.142,cap(end))])
+   tablet('scroll',x,top+cap(end)*.5,f*(end+.008),.285,cap(end)-.025,.07,.27)
+   // Trapezoidal bird panels on both sides of the red beams.
+   for(const side of signs){
+    const point=(k,v,r)=>[x+side*r,top+v,f*k]
+    const quad=(pad,r)=>{
+     const a=.336+pad,b=end-pad
+     return [point(a,0,r),point(b,0,r),point(b,cap(b)-pad,r),point(a,cap(a)-pad,r)]
+    }
+    poly(0x182544,quad(0,.142))
+    const face=quad(.024,.145)
+    face[0][1]+=.023;face[1][1]+=.023
+    paint('bird'+((seed+(f<0?2:0)+(side>0?0:1))%4),face)
+   }
+  }
+ }
+ const picture=i=>[320+i%3*404,1180+Math.floor(i/3)*176,394,166]
+ function mosaic(x,y,height){
+  const corners=[[x-.27,y-height/2],[x+.27,y-height/2],[x+.27,y+height/2],[x-.27,y+height/2]]
+  poly(0xffffff,corners.map(([u,v])=>[u,v,.346]),[[.002,.565],[.002,.66],[.278,.66],[.278,.565]])
+ }
+ function brace(x,y,s){
+  const edge=[[0,-.49],[.095,-.477],[.137,-.366],[.2,-.355],[.247,-.255],[.347,-.222],[.374,-.152],[.505,-.11],[.56,0]]
+  const pt=([a,b],z)=>[x+s*a,y+b,z]
+  for(let j=1;j<edge.length;j++){
+   const A=edge[j-1],D=edge[j]
+   poly(ivory,[pt(A,.177),pt(D,.177),pt(D,-.177),pt(A,-.177)])
+   for(const f of signs)poly(0xf4d4a0,[pt([0,0],.177*f),pt(A,.177*f),pt(D,.177*f)])
+  }
+  for(const f of signs){
+   const z=.183*f
+   tube([[x+.047*s,y-.392,z],[x+.082*s,y-.276,z],[x+.197*s,y-.178,z],[x+.363*s,y-.069,z],[x+.485*s,y-.062,z]],.012,pine,4,8)
+   for(let i=0;i<3;i++)B.leaf(x+s*(.051+i*.086),y-.277+.089*i,z,.04,.082,i===1?sky:emerald)
+   flower(x+.117*s,y-.112,z,.086,brick)
+   flower(x+.327*s,y-.072,z,.051,0xb85159)
+  }
+ }
+ function cartouche(x,y,h,scene,frame){
+  for(const side of signs){
+   const a=side<0?0:.788
+   tablet(frame,x+.761*side,y,.266,.405,h,a,a+.212)
+  }
+  // Narrow curved caps keep the painted corners visible.
+  const corners=(a,extra,z)=>{
+   const X=x+1.164*(a-.5)
+   const r=h*(.41-.182*Math.pow(Math.abs(2*a-1),10))+extra
+   return [[X,y-r,z],[X,y+r,z]]
+  }
+  for(let j=0;j<20;j++){
+   const a=j/20,b=(j+1)/20
+   const slice=(e,z)=>{const A=corners(a,e,z),B=corners(b,e,z);return [A[0],B[0],B[1],A[1]]}
+   poly(black,slice(.009,.27))
+   paint('bird'+scene,slice(0,.274),a,b)
   }
  }
  function beam(x,y,w,h,art,span,depth=.49){
@@ -179,15 +262,19 @@ module.exports=function paifang(B,g){
    box(x,y+s*(h/2-.025),0,w,.048,depth+.027,russet)
    box(x,y+s*(h/2-.058),0,w,.016,depth+.03,sand)
   }
-  if(art)panel(x,y,depth/2+.009,span,h-.092,art)
+  if(art)panel(x,y,depth/2+.019,span,h-.092,art)
  }
  // Main transom, inset tablet and upper fascia with paired paintings.
  beam(0,5.63,6,.5,null)
- for(let i=0;i<3;i++)panel((i-1)*1.769,5.63,.256,1.775,.357,picture(i))
+ for(let i=0;i<3;i++)panel((i-1)*1.769,5.63,.265,1.775,.357,picture(i))
  beam(0,6.338,6,.921,8,5.894,.536)
  beam(0,7.083,6,.579,[320,1024,450,144],1.764)
+ // Read right to left from the court: 合境平安. No Thai or couplets here.
+ tablet('peace',0,6.338,-.29,5.965,.856)
+ tablet('peony',0,7.083,-.268,5.97,.501)
+ tablet('lotus',0,5.63,-.268,5.97,.44)
  for(const s of signs){
-  panel(s*1.875,7.083,.255,1.775,.39,picture(s<0?4:5))
+  panel(s*1.875,7.083,.265,1.775,.39,picture(s<0?4:5))
   const u=g.w/2+g.pier+g.side/2
   for(const outer of [false,true]){
    const x=s*(outer?u+g.side/2+g.pier/2:3.30)
@@ -198,21 +285,27 @@ module.exports=function paifang(B,g){
     (s<0?[100,1024,26,400]:[150,1024,24,358]):
     (s<0?[0,1024,38,481]:[50,1024,40,497]))
    mosaic(x,top+.653,1.303)
-   for(const dx of signs)box(x+dx*.245,(foot+top)/2,0,.018,top-foot,.699,0xb07755)
-   box(x,H-.047,0,.656,.197,1.59,red)
-   box(x,H-.174,0,.643,.062,.989,gold)
-   for(const f of signs){
-    box(x,H-.283,f*.75,.323,.303,.818,red)
-    box(x,H-.398,f*.756,.327,.093,.693,pine)
-    flower(x,H-.255,f*1.164,.149,jade)
-   }
+   for(const dx of signs)box(x+dx*.245,(foot+top)/2,.341,.018,top-foot,.018,0xb07755)
+   box(x,H+.136,0,g.pier,.281,.682,sand)
+   bracket(x,outer?5.562:7.83,outer?1.149:1.436,outer?(s>0?3:1):2)
   }
+  bracket(s*3.53,5.562,1.149,s>0?1:2)
   brace(s*3,5.38,-s)
   brace(s*3.6,3.83,s)
   brace(s*(3.6+g.side),3.83,-s)
-  beam(s*u,4.064,g.side,.468,picture(s<0?2:3),1.674)
+  beam(s*u,4.064,g.side,.468,null)
   beam(s*u,4.556,g.side,.524,[s<0?780:1150,1024,360,144],1.905)
-  beam(s*u,5.004,g.side,.379,picture(s<0?1:5),1.658)
+  beam(s*u,5.004,g.side,.379,null)
+  const i=s>0?0:1
+  tablet('court'+i,s*u,5.004,-.267,1.93,.36)
+  tablet('court'+(i+2),s*u,4.556,-.267,1.87,.492)
+  tablet('court'+(i+4),s*u,4.064,-.267,1.93,.433)
+  // Retain the street inscriptions 安民 / 泰國 between painted cartouches.
+  for(const upper of [false,true]){
+   const h=upper?.356:.43,y=upper?5.004:4.064
+   const scene=upper?(s>0?5:3):(s>0?4:1)
+   cartouche(s*u,y,h,scene,'court'+(4+i))
+  }
   roof(s*(u+.439),5.562,3.427,1.149,.807,1)
   const m=s*(3+2*g.pier+g.side+1.373)
   box(m,1.562,0,2.80,3.124,.358,sand)

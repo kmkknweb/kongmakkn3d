@@ -149,7 +149,7 @@ function update(){
   const hasNight=dark&&nightStills.has(stillKey)
   photo.classList.toggle('waitingNight',dark&&!hasNight)
   const src=hasNight?stillKey+'-night-606.webp':spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-605.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
-  const path=/^(exterior-|site-605|fence-|east-plan-|entrance-|street-|plaza-|outlook-|lights-)/.test(src)?src+'?v=620':/^(heaven-pole-|pole-|court-577|pavilion-)/.test(src)?src+'?v=619':(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
+  const path=/^(exterior-|site-605|fence-|east-plan-|entrance-|street-|plaza-|outlook-|lights-)/.test(src)?src+'?v=621':/^(heaven-pole-|pole-|court-577|pavilion-)/.test(src)?src+'?v=619':(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }
@@ -164,6 +164,7 @@ function update(){
  walking?'ลากภาพเพื่อหันมอง · ใช้แป้นกลมหรือ WASD เดิน · แตะประตูเพื่อเปิด':
  key==='lights'||key==='plaza'||key==='outlook'||inHall(key)?'เลือกกลางวันหรือกลางคืนเพื่อเทียบแสงจากมุมเดิม':
  ['fence-pair','fence-west','fence-centre','fence-phoenix','fence-dragon'].includes(key)?'ซูมดูลายรั้ว · ใช้สองนิ้วเลื่อนตามแนวรั้ว':
+ key.startsWith('fence-inner-')||key==='fence-eaves'?'ใช้สองนิ้วเลื่อนและซูมดูลายใต้ชายคา':
  key==='fence-rear'?'แตะบานสีน้ำตาลเพื่อเลื่อนไปทางขวาหรือปิดกลับ':
  key.startsWith('fence-')?'แตะบานใหญ่หรือบานข้างเพื่อเปิดและปิด':
  rollerView[key]?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':
@@ -574,19 +575,20 @@ function EastYard(){
  </>
 }
 function Perimeter(){
- const [map,murals]=useLoader(T.TextureLoader,[perimeter.art,perimeter.muralArt])
+ const [map,murals,paint]=useLoader(T.TextureLoader,[perimeter.art,perimeter.muralArt,perimeter.gateDetail])
  const model=useMemo(()=>{
-  for(const texture of [map,murals]){
+  for(const texture of [map,murals,paint]){
    texture.colorSpace=T.SRGBColorSpace
    texture.flipY=false;texture.anisotropy=8;texture.needsUpdate=true
   }
   const m=perimeter.build()
   m.traverse((o:any)=>{
    if(o.name==='masonry')o.material.map=map
+   if(o.name==='gate-detail')o.material.map=paint
    if(o.name==='street-paintings')o.material.map=murals
   })
   return m
- },[map,murals])
+ },[map,murals,paint])
  useGateMotion(model)
  return <primitive object={model} onClick={hitDoor}/>
 }
@@ -627,7 +629,7 @@ function CameraMode(){
  const {spot,revision,index}=useView()
  if(spot)return <Walk spot={spot} revision={revision}/>
  const view=views[index]
- return ['fence-main','fence-khru','lights','sanctuary','altar','outlook'].includes(view.key)?<StreetRig revision={revision} cam={view.cam}/>:<Rig/>
+ return ['fence-main','fence-inside','fence-inner-left','fence-inner-right','fence-eaves','fence-khru','lights','sanctuary','altar','outlook'].includes(view.key)?<StreetRig revision={revision} cam={view.cam}/>:<Rig/>
 }
 // The eye-level gate view needs perspective so the paving stays below
 // the threshold and the courtyard recedes through the open doors.

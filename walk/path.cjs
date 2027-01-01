@@ -2,6 +2,7 @@ const {gunzipSync}=require('three/addons/libs/fflate.module.js')
 const {data,w,h,x0,z0,scale}=require('./terrain.json')
 const {centres:{kiln},kilnYaw}=require('../entrance/model.cjs')
 const places={
+ insidegate:['ประตูใหญ่จากในลาน',14.5,56,180,.32],
  outside:['หน้าประตูศาลเจ้า',14.5,70.98,0,.245],
  khruout:['หน้าประตูปู่ครูเย็น',33.29,77.234,11.1,.264],
  rearout:['ประตูเลื่อนหลังห้องเก็บของ',35.21,1.14,-8.38,.005],
@@ -33,6 +34,7 @@ function nearby(key){
  if(key==='lights'||key==='plaza')return 'front'
  if(key==='outlook')return 'outlook'
  if(key==='sanctuary'||key==='altar'||key==='interior')return 'hall'
+ if(key==='fence-inside'||key.startsWith('fence-inner-'))return 'insidegate'
  if(key.startsWith('fence-')&&!['fence-khru','fence-centre','fence-pair','fence-rear'].includes(key))return 'outside'
  if(key==='fence-khru'||key==='fence-centre'||key==='fence-pair')return 'khruout'
  if(key==='fence-rear')return 'rearout'

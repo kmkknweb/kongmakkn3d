@@ -125,7 +125,7 @@ export function GateBar(){
   </section>)}
  </div>
 }
-const quick:Record<string,string>={'fence-main':'shrineGate','fence-khru':'khruGate','fence-rear':'rearGate',...rollerView,store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-17':'room17','door-service':'service','door-utility':'service','door-access':'access',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
+const quick:Record<string,string>={'fence-main':'shrineGate','fence-inside':'shrineGate','fence-inner-left':'shrineWicket','fence-inner-right':'shrineWicket','fence-eaves':'shrineWicket','fence-khru':'khruGate','fence-rear':'rearGate',...rollerView,store1:'s1',store2:'s2','door-s1':'s1','door-s2':'s2','door-dining':'meal','door-small':'small','door-meeting':'m14','door-meeting-r':'m16','door-17':'room17','door-service':'service','door-utility':'service','door-access':'access',gate09:'gold','gate09-leaf':'gold',eastgate48:'jade',leftgate:'g11',rightgate:'g12',doors:'g13',inside:'g13','wc-accessible':'access'}
 export function DoorShortcuts({view,go}:{view:string,go:(key:string)=>void}){
  const flags=useDoors(s=>s.flags)
  const row=entries.find((e:any)=>e[0]===quick[view])

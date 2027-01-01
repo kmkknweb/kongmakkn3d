@@ -7,6 +7,7 @@ const {outline}=require('./east.cjs')
 const {fence,rear}=require('../west/roof.cjs')
 const {sin,cos,PI,hypot}=Math
 const {bays,painting,muralArt}=require('./street.cjs')
+const gateDetail='gate-detail-621.webp'
 const art='fence-art-605.webp'
 const khruPortal=require('./khru-portal.cjs')
 const [a,b,c]=outline
@@ -15,7 +16,7 @@ const [a,b,c]=outline
 const yaw=Math.atan2(b[1]-c[1],c[0]-b[0])
 const endZ=a[1]-(b[0]-a[0])*Math.tan(yaw)
 const track={x:(a[0]+b[0])/2,z:(a[1]+endZ)/2,yaw,span:(b[0]-a[0])/cos(yaw)}
-const views={'fence-main':'shrineGate','fence-khru':'khruGate','fence-rear':'rearGate','fence-line':'','fence-pair':'','fence-west':'','fence-centre':'','fence-phoenix':'','fence-dragon':''}
+const views={'fence-main':'shrineGate','fence-inside':'shrineGate','fence-inner-left':'shrineWicket','fence-inner-right':'shrineWicket','fence-eaves':'shrineWicket','fence-khru':'khruGate','fence-rear':'rearGate','fence-line':'','fence-pair':'','fence-west':'','fence-centre':'','fence-phoenix':'','fence-dragon':''}
 const active=key=>Object.hasOwn(views,key)||['site','exterior','street','east-plan','east-store','khru-yen','rear-yard'].includes(key)
 const green=0x09523f,pine=0x06392e,jade=0x1b856c,red=0xb32b25,ox=0x74251c,
  ochre=0xbb682b,gold=0xe6af42,lemon=0xffdf80,ivory=0xfff6dd,cream=0xffe4be,peach=0xdfaf82,
@@ -42,12 +43,12 @@ function batch(){
   poly(color,[a,b,c,d0]);poly(color,[f,e,h0,g]);poly(color,[e,a,d0,h0])
   poly(color,[b,f,g,c]);poly(color,[d0,c,g,h0]);poly(color,[e,f,b,a])
  }
- function panel(x,y,z,w,h,key,flip=false){
+ function panel(x,y,z,w,h,key,flip=false,faces=[-1,1]){
   const [u,v,W,H]=Array.isArray(key)?key:key<0?[0,384,760,470]:key>7?[0,(key-8)*192,1536,184]:[768+key%2*384,384+Math.floor(key/2)*158,380,154]
   let l=(u+2)/1536,r=(u+W-2)/1536
   if(flip)[l,r]=[r,l]
   const t=(v+2)/1536,b=(v+H-2)/1536
-  for(const s of [-1,1]){
+  for(const s of faces){
    const X=x+s*w/2,L=x-s*w/2,Y=y+h/2,B=y-h/2
    poly(0xffffff,[[L,B,s*z],[X,B,s*z],[X,Y,s*z],[L,Y,s*z]],[[l,b],[r,b],[r,t],[l,t]])
   }
@@ -96,26 +97,31 @@ function dragon(B,s,origin,y,k,z,paint){
  const path=[[.24,.56],[.44,.57],[.62,.36],[.77,.19],[.98,.18],[1.24,.39],[1.48,.48],[1.71,.37],[1.9,.21],[2.1,.15],[2.31,.25]]
  for(let j=1;j<path.length;j++){
   const a=path[j-1],b=path[j],w=.26-.014*j
-  line(a,b,w,ochre);line(a,b,w*.77,paint,.002)
-  disk(...P(...b,.003),w*.39*k,paint)
-  for(const f of [.25,.75]){
-   const x=a[0]+(b[0]-a[0])*f,h=a[1]+(b[1]-a[1])*f
-   poly(paint,[P(x-.045,h+.03),P(x+.09,h+.21-j*.008),P(x+.06,h+.03)])
-   ring(...P(x,h,.005),k*.043,k*.012,lemon,7)
+  line(a,b,w,ochre)
+  for(const sign of [-1,1]){
+   line(a,b,w*.81,paint,.002*sign)
+   disk(...P(...b,.003*sign),w*.4*k,paint)
+   for(const f of [.25,.75]){
+    const x=a[0]+(b[0]-a[0])*f,h=a[1]+(b[1]-a[1])*f
+    poly(j%3?jade:green,[P(x-.045,h+.03,.004*sign),P(x+.09,h+.21-j*.008,.004*sign),P(x+.06,h+.03,.004*sign)])
+    ring(...P(x,h,.005*sign),k*.043,k*.012,lemon,7)
+   }
   }
  }
- for(const h of [.07,.23,.4])poly(paint,[P(2.14,.17),P(2.68,h+.1),P(2.34,h)])
+ for(const h of [.07,.23,.4])poly(jade,[P(2.14,.17),P(2.68,h+.1),P(2.34,h)])
  for(const x of [.68,1.48]){
   line([x,.32],[x-.13,.12],.06,paint)
   for(const t of [-1,0,1])line([x-.13,.12],[x-.19+t*.073,.024],.032,paint)
  }
- for(const h of [.45,.58,.69,.8])poly(paint,[P(.38,.56),P(.79,h+.08),P(.55,h-.088)])
- disk(...P(.4,.56,.009),.153*k,paint)
- line([.19,.49],[.43,.53],.123,paint,.012)
- line([.2,.45],[.42,.48],.022,ox,.016)
+ for(const h of [.45,.58,.69,.8])poly(jade,[P(.38,.56),P(.79,h+.08),P(.55,h-.088)])
  for(const x of [.33,.44])line([x,.64],[x+.16,.87],.04,lemon)
- disk(...P(.341,.6,.017),.052*k,ivory)
- disk(...P(.336,.599,.02),.031*k,pine)
+ for(const sign of [-1,1]){
+  disk(...P(.4,.56,.009*sign),.153*k,paint)
+  line([.19,.49],[.43,.53],.123,paint,.012*sign)
+  line([.2,.45],[.42,.48],.022,ox,.016*sign)
+  disk(...P(.341,.6,.017*sign),.052*k,ivory)
+  disk(...P(.336,.599,.02*sign),.031*k,pine)
+ }
 }
 function lattice(B,x,y,w,h,frame=true){
  const {box,band,leaf}=B
@@ -204,7 +210,11 @@ function portal(root,g){
   opening(group,id,s===-1?0:1,s*(w/2-.04),-s,w/2-.04,t?2.62:2.726,!t)
   opening(group,small,s===-1?0:1,s*(X-pier/2-.044),-s,side-.086,t?2.54:1.97,false)
  }
- if(t)khruPortal.build(B,g);else require('./paifang.cjs')(B,g)
+ if(t)khruPortal.build(B,g);else {
+  const detail=batch()
+  require('./paifang.cjs')(B,g,detail)
+  detail.finish(group,'gate-detail')
+ }
  B.finish(group,'masonry')
 }
 function build(){
@@ -283,4 +293,4 @@ function build(){
  root.updateMatrixWorld(true)
  return root
 }
-module.exports={build,art,muralArt,views,active,gates,track}
+module.exports={build,art,muralArt,gateDetail,views,active,gates,track}

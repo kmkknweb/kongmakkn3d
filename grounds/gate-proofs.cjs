@@ -1,8 +1,9 @@
-const {build,art,muralArt}=require('./gates.cjs')
+const {build,art,muralArt,gateDetail}=require('./gates.cjs')
 const T=require('three'),sharp=require('sharp')
 async function objects(fixed=false){
  const tx=fixed?null:await sharp('dist/'+art).removeAlpha().raw().toBuffer({resolveWithObject:true})
  const murals=fixed?null:await sharp('dist/'+muralArt).removeAlpha().raw().toBuffer({resolveWithObject:true})
+ const paint=fixed?null:await sharp('dist/'+gateDetail).removeAlpha().raw().toBuffer({resolveWithObject:true})
  const result=[],root=build()
  root.traverse(m=>{
   if(!m.geometry||!m.material.visible||fixed&&(m.userData.motion||m.parent.userData.motion))return
@@ -13,7 +14,7 @@ async function objects(fixed=false){
    const light=.56+.51*Math.abs(-.31*x+.74*y+.61*z)+.1*y
    for(let a=3*i;a<3*i+3;a++)color.array[a]=Math.pow(color.array[a]*light,.4545)
   }
-  result.push({p:position.array,idx:g.index.array,colors:color.array,uv:uv.array,tx:m.name==='street-paintings'?murals:m.name==='masonry'?tx:null,d:{part:'perimeter'}})
+  result.push({p:position.array,idx:g.index.array,colors:color.array,uv:uv.array,tx:m.name==='gate-detail'?paint:m.name==='street-paintings'?murals:m.name==='masonry'?tx:null,d:{part:'perimeter'}})
  })
  return result
 }
