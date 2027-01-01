@@ -1,3 +1,4 @@
+import {gates as siteGates} from './grounds/frontage.cjs'
 import {Utilities,embedded} from './Utilities'
 import {Detail} from './Detail'
 import {maps,tag,density} from './detail.cjs'
@@ -231,6 +232,13 @@ function utilityCommand(cmd:string,p?:{x:number,z:number,height:number}){
  }else if(cmd==='roof'){
   const show=!useView.getState().roof
   useView.setState({roof:show,ceiling:show})
+ }else if(cmd==='gate'&&control){
+  const g=siteGates.find(g=>g.id==='khruGate')
+  const size=el('world').getBoundingClientRect()
+  control.stop()
+  control.setLookAt(g.x-16*Math.sin(g.angle),4,g.z+16*Math.cos(g.angle),g.x,3.4,g.z,false)
+  control.zoomTo(Math.min(size.width/14,size.height/10),false)
+  control.update(.016);control.camera.updateProjectionMatrix();control.camera.updateMatrixWorld()
  }else if(cmd==='focus'&&p&&control){
   const {x,z,height:h}=p
   const size=el('world').getBoundingClientRect()

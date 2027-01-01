@@ -5,36 +5,92 @@ import {useFrame,useThree} from '@react-three/fiber'
 import * as T from 'three'
 
 export const embedded=window.parent!==window&&new URLSearchParams(location.search).get('utilities')==='1'
-type Pin={key:number,label:string,color:string,x:number,z:number,height:number,yaw:number,tilt:number,camera:boolean}
-type Model={items:Pin[],active:number}
+import {gates} from './grounds/frontage.cjs'
+type Normal=[number,number,number]
+type Pin={normal?:Normal,key:number,label:string,color:string,x:number,z:number,height:number,yaw:number,tilt:number,camera:boolean}
+type Model={items:Pin[],active:number,moving:boolean}
 const send=(data:object)=>parent.postMessage({channel:'isms-view-1',...data},location.origin)
+const standOff=.41
+function center(p:Pin){
+ const v=new T.Vector3(p.x,p.height,p.z)
+ return p.normal?v.addScaledVector(new T.Vector3(...p.normal),standOff):v
+}
+// Cast only on release. Exclude overlays, moving door leaves and hidden
+// geometry so an attachment cannot follow an opened gate or another pin.
+function mountAt(scene:T.Scene,ray:T.Raycaster,key:number,gate=false){
+ const candidates:T.Mesh[]=[]
+ scene.traverseVisible(o=>{
+  if(!(o instanceof T.Mesh))return
+  let inGate=false
+  for(let n:T.Object3D|null=o;n;n=n.parent){
+   if(n.userData.instrument||n.userData.motion||n.userData.control)return
+   if(n.name==='khruGate')inGate=true
+  }
+  if(!gate||inGate)candidates.push(o)
+ })
+ const hit=ray.intersectObjects(candidates,false).find(h=>{
+  const m=h.object as T.Mesh,mat=Array.isArray(m.material)?m.material[h.face?.materialIndex||0]:m.material
+  return h.face&&mat?.visible&&mat.opacity>.25&&!(mat instanceof T.ShadowMaterial)
+ })
+ if(!hit?.face||hit.point.y<.5||hit.point.y>30){
+  send({kind:'miss',key});return
+ }
+ const matrix=hit.object.matrixWorld.clone()
+ if(hit.object instanceof T.InstancedMesh&&hit.instanceId!=null){
+  const instance=new T.Matrix4()
+  hit.object.getMatrixAt(hit.instanceId,instance);matrix.multiply(instance)
+ }
+ const n=hit.face.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(matrix))
+ if(n.dot(ray.ray.direction)>0)n.negate()
+ const {x,y:height,z}=hit.point
+ send({kind:'mount',key,x,height,z,normal:n.toArray(),gate})
+}
+function gatePost(scene:T.Scene,key:number,side:number){
+ const g=gates.find(g=>g.id==='khruGate')
+ // Approach the fixed masonry from the street. The decorative relief
+ // determines the actual contact depth on each side.
+ const origin=new T.Vector3(side*(g.w+g.pier)/2,3.15,2)
+ const direction=new T.Vector3(0,0,-1)
+ const up=new T.Vector3(0,1,0)
+ origin.applyAxisAngle(up,-g.angle).add(new T.Vector3(g.x,0,g.z))
+ direction.applyAxisAngle(up,-g.angle)
+ mountAt(scene,new T.Raycaster(origin,direction,0,3),key,true)
+}
 function Instrument({p,selected}:{p:Pin,selected:boolean}){
  const r=T.MathUtils.degToRad
- return <group position={[p.x,p.height,p.z]}>
-  <mesh position={[0,-.22,0]}><cylinderGeometry args={[.045,.065,.42,8]}/><meshStandardMaterial color="#626873"/></mesh>
+ const arm=p.normal&&new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...p.normal))
+ if(!arm&&!selected)return null
+ return <group position={center(p)} userData={{instrument:true}}>
+  {arm&&<group quaternion={arm}>
+  <mesh position={[0,-standOff/2,0]}><cylinderGeometry args={[.045,.065,.42,8]}/><meshStandardMaterial color="#626873"/></mesh>
+   <mesh position={[0,-standOff,0]}><cylinderGeometry args={[.12,.12,.04,16]}/><meshStandardMaterial color="#cccaca"/></mesh>
+  </group>}
   {p.camera?<group rotation={[0,-r(p.yaw),0]}>
    <group rotation={[-r(p.tilt),0,0]}>
+    {arm&&<>
     <mesh><boxGeometry args={[.33,.31,.58]}/><meshStandardMaterial color="#f6f4ec"/></mesh>
     <mesh position={[0,0,-.3]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.129,.129,.08,20]}/><meshStandardMaterial color="#192a33"/></mesh>
     <mesh position={[0,0,-.345]}><circleGeometry args={[.072,16]}/><meshBasicMaterial color="#429bc7" side={T.DoubleSide}/></mesh>
+    </>}
     {selected&&<mesh position={[0,0,-3.3]} rotation={[Math.PI/2,0,0]} renderOrder={90}>
      <coneGeometry args={[2.5,6,36]}/><meshBasicMaterial transparent opacity={.21} depthWrite={false} depthTest={false} side={T.DoubleSide} color={p.color}/>
     </mesh>}
    </group>
-  </group>:<mesh><boxGeometry args={[.45,.5,.35]}/><meshStandardMaterial color={p.color}/></mesh>}
+  </group>:arm&&<mesh><boxGeometry args={[.45,.5,.35]}/><meshStandardMaterial color={p.color}/></mesh>}
  </group>
 }
-function badge(pin:Pin){
+function badge(pin:Pin,drop:(key:number,x:number,y:number)=>void){
  const b=document.createElement('button')
  b.type='button';b.className='assetPin';b.textContent=pin.label
  b.style.backgroundColor=pin.color
  b.setAttribute('aria-label',(pin.camera?'กล้อง ':'อุปกรณ์ ')+pin.label)
- let drag:null|{x:number,y:number,id:number,yaw:number,tilt:number}=null
+ let drag:null|{x:number,y:number,id:number,yaw:number,tilt:number,move:boolean}=null
  let moved=false
  b.onpointerdown=e=>{
   moved=false
-  if(!e.isPrimary||!pin.camera||b.getAttribute('aria-pressed')!=='true')return
-  drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw:pin.yaw,tilt:pin.tilt}
+  const move=b.classList.contains('moving')
+  if(!e.isPrimary||(!pin.camera&&!move)||b.getAttribute('aria-pressed')!=='true')return
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw:pin.yaw,tilt:pin.tilt,move}
   b.setPointerCapture(e.pointerId)
  }
  b.onpointermove=e=>{
@@ -42,21 +98,54 @@ function badge(pin:Pin){
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
   if(!moved&&Math.hypot(dx,dy)<3)return
   moved=true
+  if(drag.move){
+   b.style.translate=dx+'px '+dy+'px'
+   b.classList.add('dragging')
+   return
+  }
   send({kind:'rotate',key:pin.key,yaw:Math.round(drag.yaw+dx),tilt:Math.round(drag.tilt+dy*.55)})
  }
- b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{drag=null}
+ const reset=()=>{drag=null;b.style.translate='';b.classList.remove('dragging')}
+ b.onlostpointercapture=b.onpointercancel=reset
+ b.onpointerup=e=>{
+  if(drag?.move&&moved&&drag.id===e.pointerId)drop(pin.key,e.clientX,e.clientY)
+  reset()
+ }
  b.onclick=e=>{if(!moved||!e.detail)send({kind:'select',key:pin.key})}
  return b
 }
 export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
- const [model,setModel]=useState<Model>({items:[],active:-1})
+ const [model,setModel]=useState<Model>({items:[],active:-1,moving:false})
  const pins=useRef(new Map<number,{p:Pin,el:HTMLButtonElement}>())
  const invalidate=useThree(s=>s.invalidate)
+ const get=useThree(s=>s.get)
  useLayoutEffect(()=>{
+  let moving=-1,down:number[]=[]
+  const canvas=get().gl.domElement
+  function drop(key:number,x:number,y:number){
+   if(key!==moving)return
+   const rect=canvas.getBoundingClientRect()
+   const uv=new T.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2)
+   if(Math.abs(uv.x)>1||Math.abs(uv.y)>1){send({kind:'miss',key});return}
+   const ray=new T.Raycaster()
+   ray.setFromCamera(uv,get().camera)
+   mountAt(get().scene,ray,key)
+  }
+  // Tap to place even if the active pin is outside this close-up.
+  const start=(e:PointerEvent)=>{down=e.isPrimary?[e.clientX,e.clientY]:[]}
+  const tap=(e:MouseEvent)=>{
+   if(moving<0)return
+   e.stopImmediatePropagation()
+   if(down.length&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5)drop(moving,e.clientX,e.clientY)
+   down=[]
+  }
+  canvas.addEventListener('pointerdown',start,true)
+  canvas.addEventListener('click',tap,true)
   const receive=(event:MessageEvent)=>{
    if(event.source!==parent||event.origin!==location.origin||event.data?.channel!=='isms-plan-1')return
    const {kind,items,active}=event.data
    if(kind==='draw'&&Array.isArray(items)){
+    moving=event.data.moving&&Number.isInteger(active)?active:-1
     const all=pins.current,host=document.getElementById('assetLayer')!
     const next:Pin[]=items.filter(p=>Number.isInteger(p.key)&&[p.x,p.z,p.height,p.yaw,p.tilt].every(Number.isFinite))
     const present=new Set(next.map(p=>p.key))
@@ -64,28 +153,32 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
     for(const p of next){
      // Keep the same DOM node during a drag so pointer capture survives.
      if(!all.has(p.key)){
-      const el=badge(p);all.set(p.key,{p,el});host.append(el)
+      const el=badge(p,drop);all.set(p.key,{p,el});host.append(el)
      }
      const b=all.get(p.key)!
      Object.assign(b.p,p)
+     b.el.classList.toggle('moving',moving===p.key)
+     b.el.classList.toggle('estimated',!p.normal)
      b.el.setAttribute('aria-pressed',String(p.key===active))
     }
-    setModel({items:next,active});invalidate()
-   }else if(['home','focus','roof','plus','minus','orbit'].includes(kind)){command(kind,pins.current.get(active)?.p);invalidate()}
+    setModel({items:next,active,moving:moving>=0});invalidate()
+   }else if(kind==='gatePost'&&active===moving&&moving>=0&&[-1,1].includes(event.data.side)){
+    gatePost(get().scene,active,event.data.side)
+   }else if(['home','focus','gate','roof','plus','minus','orbit'].includes(kind)){command(kind,pins.current.get(active)?.p);invalidate()}
   }
   window.addEventListener('message',receive)
   send({kind:'ready'})
-  return ()=>{window.removeEventListener('message',receive);for(const b of pins.current.values())b.el.remove();pins.current.clear()}
- },[invalidate,command])
+  return ()=>{canvas.removeEventListener('pointerdown',start,true);canvas.removeEventListener('click',tap,true);window.removeEventListener('message',receive);for(const b of pins.current.values())b.el.remove();pins.current.clear()}
+ },[invalidate,command,get])
  useFrame(({camera,size})=>{
   const pt=new T.Vector3(),placed:number[][]=[]
   for(const [key,{p,el}] of pins.current){
-   pt.set(p.x,p.height,p.z).project(camera)
+   pt.copy(center(p)).project(camera)
    el.hidden=Math.abs(pt.x)>1||Math.abs(pt.y)>1||Math.abs(pt.z)>1
    if(el.hidden)continue
    const x=(pt.x+1)*size.width/2,y=(1-pt.y)*size.height/2
    // Leave the instrument visible when inspecting its orientation up close.
-   let xx=x,yy=camera.zoom>18?T.MathUtils.clamp(y-30-camera.zoom*.4,17,size.height-17):y
+   let xx=x,yy=model.moving&&model.active===key?y:camera.zoom>18?T.MathUtils.clamp(y-30-camera.zoom*.4,17,size.height-17):y
    for(let i=0;i<20&&placed.some(([u,v])=>Math.abs(xx-u)<32&&Math.abs(yy-v)<29);i++){
     const a=i*2.4,d=31+Math.floor(i/6)*29
     xx=T.MathUtils.clamp(x+d*Math.cos(a),17,size.width-17)
