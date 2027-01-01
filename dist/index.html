@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ</title>
 <meta name="description" content="หมุนชมอาคารศาลเจ้าปึงเถ่ากงม่าขอนแก่น ศาลาฟ้าดิน ศาลาตี่จู้เอี๊ยะ และอาคารอเนกประสงค์ เลือกแสดงหลังคา เพดาน หรือคานโถงแยกกัน">
-<meta name="version" content="M6.0.16">
+<meta name="version" content="M6.0.17">
 <meta property="og:locale" content="th_TH"><meta property="og:type" content="website">
 <meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ">
 <meta property="og:url" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/">
@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#f8f7f2">
 <link rel="icon" href="icon.svg?v=416a">
 <link rel="stylesheet" href="main.css?v=606">
-<script defer src="viewer.js?v=M6.0.16"></script>
+<script defer src="viewer.js?v=M6.0.17"></script>
 <style>
 :root{--jade:#791e2b;--ink:#39332c;--rim:#ded5c7}
 body:not(.afterDark){background:radial-gradient(ellipse at 50% 40%,#fffefa,#f0ece4)}
@@ -85,6 +85,40 @@ nav button{min-height:36px;padding:3px 4px}
 .panel-head{padding-bottom:3px;margin-bottom:4px}
 #buildingPicker{min-height:34px;padding:4px 8px}
 }
+#refresh{margin-left:auto;min-height:44px;min-width:44px;padding:6px 11px;border:1px solid #c9b48e;color:var(--jade);font-size:15px;gap:6px;border-radius:10px}
+#refresh svg{width:20px;height:20px;stroke-width:2}
+#details{margin-left:0}
+#tools #reset{width:auto;gap:5px;padding:0 10px;color:#791e2b;background:#f5ebdb;font-size:14px;margin-left:2px}
+#reset:before{display:none}
+.afterDark #refresh,.afterDark #tools #reset{background:#273952;color:#ffda94;border-color:#52617a}
+@media(hover:hover){
+ #refresh:hover,#tools #reset:hover{background:#ead7b8;color:#54131e}
+ #details:hover[aria-expanded=false]{background:#621724;color:#fff}
+}
+@media(max-width:540px){
+ header{gap:6px}
+ header img{display:none}
+ header h1{line-height:1.27}
+ #refresh,#details{font-size:13px;gap:4px;padding:5px 8px}
+ #refresh svg{width:17px;height:17px}
+ #details svg{display:none}
+ #tools #reset{font-size:13px;gap:2px;padding-inline:6px}
+}
+@media(max-width:500px){
+ #tools #reset svg,#tools #walk svg,#tools #sitePlan svg{display:none}
+}
+@media(max-width:375px){
+ #tools button{width:34px}
+ #tools #reset,#tools #walk,#tools #sitePlan{padding-inline:5px;font-size:13px}
+ #refresh{flex-direction:column;gap:0;padding:2px 6px;font-size:11px}
+ #details{font-size:12px;padding-inline:6px}
+ header h1{font-size:14px}
+}
+@media(max-height:520px) and (min-width:690px) and (max-width:1120px){
+ #tools #reset svg,#tools #walk svg,#tools #sitePlan svg{display:none}
+ #tools #reset,#tools #walk,#tools #sitePlan{padding-inline:6px;font-size:13px}
+ #tools button{width:34px}
+}
 </style>
 <link rel="manifest" href="../manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -108,6 +142,8 @@ nav button{min-height:36px;padding:3px 4px}
 <div class="loadCard"><img src="icon.svg?v=416a" alt=""><h2 id="startupTitle">กำลังโหลดโมเดล 3 มิติ</h2><div class="spinner" aria-hidden="true"></div><p id="startupMessage">กรุณารอสักครู่ ระบบกำลังเตรียมแบบจำลองศาลเจ้า</p><div id="startupActions" hidden><button type="button" id="startupRetry">ลองใหม่</button><button type="button" id="startupDismiss">ปิดข้อความ</button></div></div>
 </div>
 <header><img src="icon.svg?v=416a" alt=""><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1>
+<button id="refresh" type="button" title="โหลดหน้าโมเดลใหม่" aria-label="รีเฟรชหน้าโมเดล">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M20 10a8.3 8.3 0 0 0-14.9-3M4 14a8.3 8.3 0 0 0 14.9 3"/></svg>รีเฟรช</button>
 <button id="details" type="button" aria-expanded="false" aria-controls="panel">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></svg>รายละเอียด</button>
 </header>
@@ -156,7 +192,7 @@ nav button{min-height:36px;padding:3px 4px}
 <button id="turnRight" aria-label="หมุนขวา" title="หมุนขวา"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6m6 0a8.5 8.5 0 1 0-2.2 8.5"/></svg></button>
 <button id="minus" aria-label="ซูมออก" title="ซูมออก"><svg viewBox="0 0 24 24"><path d="M4.5 12h15"/></svg></button>
 <button id="plus" aria-label="ซูมเข้า" title="ซูมเข้า"><svg viewBox="0 0 24 24"><path d="M4.5 12h15M12 4.5v15"/></svg></button>
-<button id="reset" aria-label="คืนมุมมอง" title="คืนมุมมอง"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+<button id="reset" type="button" aria-label="รีเซ็ตมุมมอง" title="คืนมุมและระยะซูมเริ่มต้นของจุดนี้"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg>รีเซ็ต</button>
 <button id="sitePlan" type="button" aria-pressed="false" aria-controls="world" title="ดูผังรวมจากด้านบน">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 14h9V3m0 6h9M8 14v7m7-6h3v3h-3z"/></svg>ผังรวม</button>
 <button id="walk" type="button" aria-controls="world" title="เดินชมในระดับสายตา">
@@ -187,6 +223,8 @@ nav button{min-height:36px;padding:3px 4px}
 </nav>
 </footer>
 <script>
+// Keep refresh available even when the model bundle fails to start.
+document.getElementById('refresh').addEventListener('click',()=>location.reload())
 setTimeout(function(){
  const still=document.getElementById('still'), retry=document.getElementById('retry')
  if(!still.hidden && !retry.onclick){
