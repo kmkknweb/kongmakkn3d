@@ -7,7 +7,7 @@ import * as T from 'three'
 export const embedded=window.parent!==window&&new URLSearchParams(location.search).get('utilities')==='1'
 type Normal=[number,number,number]
 type Pin={manual?:boolean,normal?:Normal,key:number,label:string,color:string,x:number,z:number,height:number,yaw:number,tilt:number,camera:boolean}
-type Model={items:Pin[],active:number,moving:boolean}
+type Model={items:Pin[],active:number,moving:boolean,aiming:boolean,icons:boolean}
 const send=(data:object)=>parent.postMessage({channel:'isms-view-1',...data},location.origin)
 const standOff=.41
 function center(p:Pin){
@@ -71,6 +71,14 @@ function badge(pin:Pin,drop:(key:number,x:number,y:number)=>void,handle=false){
  if(handle){
   b.className='instrumentHandle'
   b.tabIndex=-1;b.textContent='';b.setAttribute('aria-hidden','true')
+ }else if(pin.camera){
+  // The foot of the camera symbol marks the projected housing centre.
+  b.classList.add('cctv')
+  b.style.color=pin.color
+  b.innerHTML='<svg viewBox="0 0 38 34" aria-hidden="true" fill="currentColor" stroke="white" stroke-width="1.7" stroke-linejoin="round"><path d="M12 19h6l-3 5h6v7h-4v-3H7z"/><path d="M23 8l13-5v17l-13-5z"/><rect x="2" y="2" width="25" height="19" rx="4"/><circle cx="19" cy="31" r="2.1"/></svg>'
+  const num=document.createElement('span')
+  num.textContent=pin.label
+  b.append(num)
  }else b.style.backgroundColor=pin.color
  b.setAttribute('aria-label',(pin.camera?'กล้อง ':'อุปกรณ์ ')+pin.label)
  let drag:null|{x:number,y:number,id:number,yaw:number,tilt:number,move:boolean}=null
@@ -78,7 +86,7 @@ function badge(pin:Pin,drop:(key:number,x:number,y:number)=>void,handle=false){
  b.onpointerdown=e=>{
   moved=false
   const move=b.classList.contains('moving')
-  if(!e.isPrimary||(!pin.camera&&!move)||b.getAttribute('aria-pressed')!=='true')return
+  if(!e.isPrimary||(!move&&!b.classList.contains('aiming'))||b.getAttribute('aria-pressed')!=='true')return
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,yaw:pin.yaw,tilt:pin.tilt,move}
   b.setPointerCapture(e.pointerId)
  }
@@ -104,7 +112,7 @@ function badge(pin:Pin,drop:(key:number,x:number,y:number)=>void,handle=false){
  return b
 }
 export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
- const [model,setModel]=useState<Model>({items:[],active:-1,moving:false})
+ const [model,setModel]=useState<Model>({items:[],active:-1,moving:false,aiming:false,icons:true})
  const pins=useRef(new Map<number,{p:Pin,el:HTMLButtonElement,handle:HTMLButtonElement}>())
  const invalidate=useThree(s=>s.invalidate)
  const get=useThree(s=>s.get)
@@ -164,12 +172,15 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
      Object.assign(b.p,p)
      // Neighbouring pins must not intercept a drop on the underlying wall.
      b.el.style.pointerEvents=moving>=0&&p.key!==moving?'none':'auto'
+     const aiming=event.data.aiming===true&&active===p.key&&p.camera&&moving<0
      b.el.classList.toggle('moving',moving===p.key)
+     b.el.classList.toggle('aiming',aiming)
+     b.handle.classList.toggle('aiming',aiming)
      b.handle.setAttribute('aria-pressed',String(p.key===active))
      b.el.classList.toggle('estimated',!p.normal&&!p.manual)
      b.el.setAttribute('aria-pressed',String(p.key===active))
     }
-    setModel({items:next,active,moving:moving>=0});invalidate()
+    setModel({items:next,active,moving:moving>=0,aiming:event.data.aiming===true,icons:event.data.icons!==false});invalidate()
    }else if(['home','focus','front','roof','plus','minus','orbit'].includes(kind)){command(kind,pins.current.get(active)?.p);invalidate()}
   }
   window.addEventListener('message',receive)
@@ -177,25 +188,21 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
   return ()=>{canvas.removeEventListener('pointerdown',start,true);canvas.removeEventListener('click',tap,true);canvas.removeEventListener('pointermove',track,true);canvas.removeEventListener('pointerup',end,true);window.removeEventListener('message',receive);for(const b of pins.current.values()){b.el.remove();b.handle.remove()}pins.current.clear()}
  },[invalidate,command,get])
  useFrame(({camera,size})=>{
-  const pt=new T.Vector3(),placed:number[][]=[]
+  // CameraControls updates the view before this callback. Use the same
+  // matrix as WebGL, including the last frame of a damping animation.
+  camera.updateMatrixWorld()
   for(const [key,{p,el,handle}] of pins.current){
-   pt.copy(center(p)).project(camera)
-   el.hidden=Math.abs(pt.x)>1||Math.abs(pt.y)>1||Math.abs(pt.z)>1
-   handle.hidden=el.hidden||model.moving||!p.camera||key!==model.active||(!p.normal&&!p.manual)||camera.zoom<=18
-   if(el.hidden)continue
-   const x=(pt.x+1)*size.width/2,y=(1-pt.y)*size.height/2
-   if(!handle.hidden)handle.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
-   // Leave the instrument visible when inspecting its orientation up close.
-   let xx=x,yy=model.moving&&model.active===key?y:camera.zoom>18?T.MathUtils.clamp(y-30-camera.zoom*.4,17,size.height-17):y
-   for(let i=0;i<20&&placed.some(([u,v])=>Math.abs(xx-u)<32&&Math.abs(yy-v)<29);i++){
-    const a=i*2.4,d=31+Math.floor(i/6)*29
-    xx=T.MathUtils.clamp(x+d*Math.cos(a),17,size.width-17)
-    yy=T.MathUtils.clamp(y+d*Math.sin(a),16,size.height-16)
-   }
-   placed.push([xx,yy])
-   el.style.transform='translate('+Math.round(xx)+'px,'+Math.round(yy)+'px) translate(-50%,-50%)'
-   el.style.setProperty('--line',Math.hypot(x-xx,y-yy)+'px')
-   el.style.setProperty('--angle',Math.atan2(y-yy,x-xx)+'rad')
+   const pt=center(p).project(camera)
+   const clipped=Math.abs(pt.x)>1||Math.abs(pt.y)>1||Math.abs(pt.z)>1
+   const selected=key===model.active
+   el.hidden=clipped||(model.moving?!selected:!model.icons)
+   handle.hidden=clipped||model.moving||!model.aiming||!p.camera||!selected||(!p.normal&&!p.manual)
+   if(el.hidden&&handle.hidden)continue
+   // A single fixed screen anchor for every view. Never separate overlapping
+   // labels by moving them away from their devices. Use the list instead.
+   const anchor='translate3d('+((pt.x+1)*size.width/2)+'px,'+((1-pt.y)*size.height/2)+'px,0)'
+   if(!handle.hidden)handle.style.transform=anchor+' translate(-50%,-50%)'
+   el.style.transform=anchor+(p.camera?' translate(-50%,-91.17647%)':' translate(-50%,-50%)')
    el.style.zIndex=key===model.active?'2':'1'
   }
  })
