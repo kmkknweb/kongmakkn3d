@@ -1,10 +1,12 @@
 // Looking in from the street. The single bay to the right of Khru Yen
-// repeats the adjoining left panel in reverse. Keep the original atlas layout.
+// repeats the adjoining left panel in reverse. The gate wings occupy the first row.
 const west=['peach','lotus','sages','lions','music','river','scholar']
-const middle=['court','plum','birds']
+const middle=['court','carp','qilin']
 const runs=[west,middle,[middle[middle.length-1]]]
 const muralTiles=[...west,...middle]
-const muralArt='street-paintings-615.webp'
+const muralArt='street-paintings-616.webp'
+const cell=896,row=300
+const layout={cell,row,width:2*cell,height:cell+row*Math.ceil(muralTiles.length/2)}
 const green=0x209346,pine=0x187737,gold=0xf2b44e,light=0xffd57b
 function grille(B,x,w){
  const y=1.627,H=.952,r=.361
@@ -64,10 +66,11 @@ function grille(B,x,w){
 // their native resolution. Gutters isolate neighbouring scenes at minification.
 function painting(M,x,y,z,w,h,key,mirror=false){
  const i=muralTiles.indexOf(key),wing=i<0
- const left=wing?(key==='phoenix'?0:1024):i%2*1024
- const top=wing?0:1024+256*Math.floor(i/2)
- const u=(left+(mirror?1021:3))/2048,U=(left+(mirror?3:1021))/2048
- const v=(top+3)/2560,V=(top+(wing?1021:253))/2560
+ const {width,height}=layout
+ const left=wing?(key==='phoenix'?0:cell):(i%2)*cell
+ const top=wing?0:cell+row*Math.floor(i/2)
+ const u=(left+(mirror?cell-3:3))/width,U=(left+(mirror?3:cell-3))/width
+ const v=(top+3)/height,V=(top+(wing?cell:row)-3)/height
  for(const s of [-1,1]){
   const a=x-s*w/2,b=x+s*w/2,l=y-h/2,t=y+h/2
   M.poly(0xffffff,[[a,l,s*z],[b,l,s*z],[b,t,s*z],[a,t,s*z]],[[u,V],[U,V],[U,v],[u,v]])
@@ -97,4 +100,4 @@ function bays(B,M,a,b,run){
   grille(B,m,w-.096)
  }
 }
-module.exports={runs,bays,painting,muralArt,muralTiles}
+module.exports={runs,bays,painting,muralArt,muralTiles,layout}
