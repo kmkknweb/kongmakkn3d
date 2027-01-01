@@ -6,7 +6,10 @@ const {views}=require('./views.json')
 const pick=require('./pavilion/night-proof.cjs')
 const {nearby}=require('./walk/path.cjs')
 const html=fs.readFileSync('dist/index.html','utf8')
-const options=[...html.matchAll(/<option value="([a-z-]+)">/g)].map(m=>m[1])
+// Only the lighting menu refers to night preview keys. Building filters
+// and starting points for walking have their own independent option IDs.
+const lightMenu=html.match(/<select id="lightViews"[^>]*>([\s\S]*?)<\/select>/)[1]
+const options=[...lightMenu.matchAll(/<option value="([a-z-]+)">/g)].map(m=>m[1])
 assert(options.includes('sanctuary')&&options.includes('lights'))
 for(const key of options){
  const view=views.find(v=>v.key===key)

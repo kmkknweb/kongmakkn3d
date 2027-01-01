@@ -217,7 +217,6 @@ module.exports=function paifang(B,g){
   box(m,1.562,0,2.80,3.124,.358,sand)
   box(m,1.464,0,2.59,2.55,.38,russet)
   box(m,1.464,0,2.51,2.47,.406,ivory)
-  panel(m,1.464,.211,2.405,2.34,-1,s>0)
   roof(m,3.405,3.2,.758,.385,0)
   // Orange and white driveway edging stops at the curved pavement.
   for(let j=0;j<11;j++)box(s*3.12,.064,.6+j*.528,.244,.128,.528,j%2?0xf29c37:0xfffaf1)

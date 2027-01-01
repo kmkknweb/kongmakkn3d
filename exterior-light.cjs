@@ -105,7 +105,7 @@ function field(){
  wash(10.91,7.48,46.07,1.47,5.23,1.5,1.23,warm)
  wash(10.91,10.34,46.07,.64,.83,.62,2.46,ivory,.71)
  // Approach, illuminated boards, lantern returns, dragon crest, mural niches.
- for(const x of [14.5,33.1]){
+ for(const x of [14.5,34.9]){
   const main=x===14.5,z=boundary(x)
   wash(x,main?6.27:5.81,z,4.12,.96,1.16,1.94,warm,.075)
   wash(x,main?8.64:8.24,z,4.9,2.33,2.12,1.39,ivory)

@@ -3,7 +3,7 @@ const {data,w,h,x0,z0,scale}=require('./terrain.json')
 const {centres:{kiln},kilnYaw}=require('../entrance/model.cjs')
 const places={
  outside:['หน้าประตูศาลเจ้า',13.34,70.98,11.1,.245],
- khruout:['หน้าประตูปู่ครูเย็น',31.49,76.88,11.1,.264],
+ khruout:['หน้าประตูปู่ครูเย็น',33.29,77.234,11.1,.264],
  rearout:['ประตูเลื่อนหลังห้องเก็บของ',35.21,1.14,-8.38,.005],
  entry:['ทางเข้าลาน',14.5,60,0,.105],
  west:['ศาลาแปดเหลี่ยม 1',2.2,54.9,-90,.16],
@@ -33,8 +33,8 @@ function nearby(key){
  if(key==='lights'||key==='plaza')return 'front'
  if(key==='outlook')return 'outlook'
  if(key==='sanctuary'||key==='altar'||key==='interior')return 'hall'
- if(key==='fence-main'||key==='fence-line')return 'outside'
- if(key==='fence-khru')return 'khruout'
+ if(key.startsWith('fence-')&&!['fence-khru','fence-centre','fence-rear'].includes(key))return 'outside'
+ if(key==='fence-khru'||key==='fence-centre')return 'khruout'
  if(key==='fence-rear')return 'rearout'
  if(key==='door-annex')return 'rollrear'
  if(key==='ceremony-store-wide')return 'rollwide'

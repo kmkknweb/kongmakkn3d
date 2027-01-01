@@ -6,13 +6,14 @@ const {left,right,boundary}=require('./frontage.cjs')
 const {outline}=require('./east.cjs')
 const {fence,rear}=require('../west/roof.cjs')
 const {sin,cos,PI,hypot}=Math
+const {bays,painting,muralArt}=require('./street.cjs')
 const art='fence-art-605.webp'
 const khruPortal=require('./khru-portal.cjs')
 const slope=Math.atan2(right[1]-left[1],right[0]-left[0])
 const scale=1/cos(slope)
 const gates=[
  {x:14.5,w:6,side:1.94,pier:.60,id:'shrineGate',small:'shrineWicket'},
- {x:33.1,w:4.89,side:2.04,pier:.79,id:'khruGate',small:'khruWicket',thai:true}
+ {x:34.9,w:4.89,side:1.80,pier:.79,id:'khruGate',small:'khruWicket',thai:true}
 ]
 const [a,b,c]=outline
 // The boundary bends at the shed. Align the rail with the longer wall so
@@ -20,7 +21,7 @@ const [a,b,c]=outline
 const yaw=Math.atan2(b[1]-c[1],c[0]-b[0])
 const endZ=a[1]-(b[0]-a[0])*Math.tan(yaw)
 const track={x:(a[0]+b[0])/2,z:(a[1]+endZ)/2,yaw,span:(b[0]-a[0])/cos(yaw)}
-const views={'fence-main':'shrineGate','fence-khru':'khruGate','fence-rear':'rearGate','fence-line':''}
+const views={'fence-main':'shrineGate','fence-khru':'khruGate','fence-rear':'rearGate','fence-line':'','fence-west':'','fence-centre':'','fence-phoenix':'','fence-dragon':''}
 const active=key=>Object.hasOwn(views,key)||['site','exterior','street','east-plan','east-store','khru-yen','rear-yard'].includes(key)
 const green=0x09523f,pine=0x06392e,jade=0x1b856c,red=0xb32b25,ox=0x74251c,
  ochre=0xbb682b,gold=0xe6af42,lemon=0xffdf80,ivory=0xfff6dd,cream=0xffe4be,peach=0xdfaf82,
@@ -198,31 +199,6 @@ function opening(parent,id,i,hinge,dir,w,h,twin){
  parent.add(swing(g,id+'.'+i,hinge,0,0,dir*PI/2))
  pose(g,defaults[id+'.'+i])
 }
-function seal(B,x,y,z){
- const r=.435
- B.ring(x,y,z,r,.045,lemon,36)
- B.ring(x,y,z,r-.055,.013,gold,36)
- const line=(a,b,c,d)=>B.band(x+a,y+b,x+c,y+d,z,.038,lemon)
- for(const [v,w] of [[.232,.196],[.119,.27],[0,.314],[-.113,.28],[-.232,.187]])line(-w,v,w,v)
- line(0,.336,0,.12);line(-.22,.12,-.22,0);line(.22,.12,.22,0)
- line(-.16,-.116,-.16,-.23);line(.02,-.116,.02,-.23);line(.154,-.016,.154,-.295)
-}
-function fenceBays(B,a,b){
- const n=Math.round((b-a)/2.72),w=(b-a)/n
- for(let j=0;j<=n;j++){
-  const x=a+w*j
-  B.box(x,1.11,0,.235,2.22,.32,peach)
-  B.box(x,2.22,0,.27,.063,.37,cream)
-  if(j===n)break
-  const m=x+w/2
-  B.box(m,.502,0,w-.19,1.004,.238,peach)
-  B.box(m,.369,0,w-.346,.543,.25,ox)
-  B.panel(m,.369,.129,w-.4,.493,j%6)
-  B.box(m,.837,0,w-.2,.265,.265,0xa86257)
-  lattice(B,m,1.574,w-.215,1.18)
-  for(const s of [-1,1])seal(B,m,1.575,s*.065)
- }
-}
 function portal(root,g){
  const {w,side,pier,thai:t,id,small}=g,B=batch(),group=new T.Group()
  group.position.set(g.x,0,boundary(g.x));group.rotation.y=-slope;group.name=id;root.add(group)
@@ -237,16 +213,19 @@ function portal(root,g){
 function build(){
  const root=new T.Group()
  root.name='perimeter'
- const line=new T.Group(),B=batch()
+ const line=new T.Group(),B=batch(),M=batch()
  line.position.set(0,0,boundary(0));line.rotation.y=-slope
  let start=left[0]*scale
- for(const gate of gates){
+ for(const [i,gate] of gates.entries()){
   portal(root,gate)
   const half=gate.w/2+2*gate.pier+gate.side+(gate.thai?0:2.773)
   const x=gate.x*scale
-  fenceBays(B,start,x-half);start=x+half
+  bays(B,M,start,x-half,i);start=x+half
+  if(!gate.thai)for(const s of [-1,1])
+   painting(M,x+s*(half-1.4),1.464,.213,2.405,2.34,s<0?'phoenix':'dragons')
  }
- fenceBays(B,start,right[0]*scale)
+ bays(B,M,start,right[0]*scale,2)
+ M.finish(line,'street-paintings')
  B.finish(line,'street-fence')
  root.add(line)
  const wall=batch()
@@ -308,4 +287,4 @@ function build(){
  root.updateMatrixWorld(true)
  return root
 }
-module.exports={build,art,views,active,gates,track,slope}
+module.exports={build,art,muralArt,views,active,gates,track,slope}

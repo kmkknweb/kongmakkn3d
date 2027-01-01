@@ -83,7 +83,7 @@ async function run(){
  assert.equal(cam.position.z,7.45)
  assert(Math.abs(cam.position.y-2.15)<1e-6)
  const {pose}=require('../doors/model.cjs')
- for(const [place,name,limit] of [['outside','shrineGate',65.11],['khruout','khruGate',68.76],['rearout','rearGate',-5.65]]){
+ for(const [place,name,limit] of [['outside','shrineGate',65.11],['khruout','khruGate',69.1176],['rearout','rearGate',-5.65]]){
   const door=perimeter.getObjectByName(name)
   door.traverse(m=>{if(m.userData.motion)pose(m,0)})
   perimeter.updateMatrixWorld(true)
