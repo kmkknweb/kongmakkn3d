@@ -2,8 +2,10 @@
 const T=require('three')
 const {RoundedBoxGeometry}=require('three/addons/geometries/RoundedBoxGeometry.js')
 const {mergeGeometries}=require('three/addons/utils/BufferGeometryUtils.js')
-const rows=[12.57,15.22],stations=[3,4.21,5.42]
-const sink=[11.5,13.86],cooler=[14.86,15.54]
+// M6.0.11 layout. Along the right wall, local X runs from the back
+// towards the entry (+Z), and the fixtures face into the room (-X).
+const rows=[12.35,14.65],stations=[3.15,4.36,5.57]
+const wall=16.68,sink=[.15,2.51],cooler=[2.72,3.40]
 const floor=.55
 const focus=k=>k==='dining'||k==='dining-sink'
 function build(section=false){
@@ -113,8 +115,7 @@ function build(section=false){
   }
  }
  function fridge(){
-  const x=(cooler[0]+cooler[1])/2
-  matrix.makeTranslation(x,0,.465)
+  matrix.makeRotationY(-Math.PI/2).setPosition(wall-.465,0,(cooler[0]+cooler[1])/2)
   for(const s of [-1,1])for(const t of [-1,1])line([.277*s,0,.27*t],[.277*s,.07,.27*t],.027,dark)
   box(0,.187,0,.68,.284,.687,white,.016)
   box(0,1.86,0,.68,.291,.687,white,.017)
@@ -152,16 +153,20 @@ function build(section=false){
  if(section){
   box(13.895,-.045,4,5.45,.09,7.84,0xdac6ae)
   box(13.895,1.36,.014,5.45,2.72,.132,0xf4e6cd)
-  for(const x of [11.11,16.68])box(x,.18,4,.12,.36,7.84,0xe7d3b0)
+  box(11.11,.18,4,.12,.36,7.84,0xe7d3b0)
+  // Keep the right wall cut down for the seating plan. Show the full
+  // backing behind the fixtures only in the dedicated detail view.
+  const height=section==='sink'?2.72:.36
+  box(wall,height/2,4,.12,height,7.84,0xe7d3b0)
  }
  if(section!=='sink')for(const x of rows)for(const z of stations){
   table(x,z)
   for(const sign of [-1,1])for(const offset of [-.29,.29])chair(x+sign*.558,z+offset,-sign)
   obstacles.push([x-.84,z-.6,x+.84,z+.6])
  }
- matrix.identity()
+ matrix.makeRotationY(-Math.PI/2).setPosition(wall,0,0)
  counter();fridge()
- obstacles.push([sink[0],.08,sink[1],.798],[cooler[0],.08,cooler[1],.89])
+ obstacles.push([wall-.798,sink[0],wall-.08,sink[1]],[wall-.89,cooler[0],wall-.08,cooler[1]])
  for(const [kind,gs] of batches){
   const g=mergeGeometries(gs)
   const glass=kind==='glass'

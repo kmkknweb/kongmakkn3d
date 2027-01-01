@@ -32,8 +32,22 @@ assert(clear(17.16,6.25,.55))
 assert(!clear(19.34,6.25,.55))
 assert(!clear(17.16,3.73,.55))
 const food=require('./dining.cjs')
-assert.equal(food.cooler[0]-food.sink[1],1)
-assert.equal(food.build().userData.obstacles.length,8)
+const obstacles=food.build().userData.obstacles
+assert.equal(obstacles.length,8)
+const [sink,cooler]=obstacles.slice(-2)
+assert(sink[3]<cooler[1]&&sink[2]===cooler[2])
+for(const [x,z,X,Z] of [sink,cooler]){
+ assert(x>15.7&&X<=16.62)
+ assert(!clear((x+X)/2,(z+Z)/2,.55))
+ assert(obstacles.slice(0,6).every(([a,b,c,d])=>c<x||Z<b||d<z))
+}
+assert(clear(12.68,.55,.55)&&clear(15.2,.55,.55),'old rear wall clear')
+assert(go('sink',2).x<15.9,'cannot walk into the sink')
+const detail=food.build('sink')
+for(const name of ['stone','glass']){
+ const bounds=new T.Box3().setFromObject(detail.getObjectByName('dining-'+name))
+ assert(bounds.min.x>15.7&&bounds.max.x<16.62,name+' along right wall')
+}
 const obj=class extends EventTarget{
  setPointerCapture(){}
  clientWidth=390;clientHeight=600;style={};hidden=true
