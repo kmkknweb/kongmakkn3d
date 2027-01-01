@@ -237,7 +237,8 @@ function utilityCommand(cmd:string,p?:{x:number,z:number,height:number}){
   const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
   control.setLookAt(x+6,h+11,z+12,x,h,z,animate)
   control.zoomTo(Math.min(size.width,size.height)/13,animate)
- }else if(cmd==='plus'||cmd==='minus')action(cmd)
+  control.update(.016);control.camera.updateProjectionMatrix();control.camera.updateMatrixWorld()
+ }else if(cmd==='plus'||cmd==='minus'){action(cmd);control?.update(.016)}
 }
 for(const layer of layers)el(layer).onclick=()=>toggle(layer)
 for(const id of ['plus','minus','turnLeft','turnRight','reset'])el(id).onclick=()=>action(id)

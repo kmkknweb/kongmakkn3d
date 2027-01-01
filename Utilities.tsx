@@ -71,7 +71,7 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
      b.el.setAttribute('aria-pressed',String(p.key===active))
     }
     setModel({items:next,active});invalidate()
-   }else if(['home','focus','roof','plus','minus','orbit'].includes(kind))command(kind,pins.current.get(active)?.p)
+   }else if(['home','focus','roof','plus','minus','orbit'].includes(kind)){command(kind,pins.current.get(active)?.p);invalidate()}
   }
   window.addEventListener('message',receive)
   send({kind:'ready'})
