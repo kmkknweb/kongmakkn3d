@@ -21,7 +21,7 @@ const [a,b,c]=outline
 const yaw=Math.atan2(b[1]-c[1],c[0]-b[0])
 const endZ=a[1]-(b[0]-a[0])*Math.tan(yaw)
 const track={x:(a[0]+b[0])/2,z:(a[1]+endZ)/2,yaw,span:(b[0]-a[0])/cos(yaw)}
-const views={'fence-main':'shrineGate','fence-khru':'khruGate','fence-rear':'rearGate','fence-line':'','fence-west':'','fence-centre':'','fence-phoenix':'','fence-dragon':''}
+const views={'fence-main':'shrineGate','fence-khru':'khruGate','fence-rear':'rearGate','fence-line':'','fence-pair':'','fence-west':'','fence-centre':'','fence-phoenix':'','fence-dragon':''}
 const active=key=>Object.hasOwn(views,key)||['site','exterior','street','east-plan','east-store','khru-yen','rear-yard'].includes(key)
 const green=0x09523f,pine=0x06392e,jade=0x1b856c,red=0xb32b25,ox=0x74251c,
  ochre=0xbb682b,gold=0xe6af42,lemon=0xffdf80,ivory=0xfff6dd,cream=0xffe4be,peach=0xdfaf82,

@@ -163,7 +163,7 @@ function update(){
  spot?.startsWith('roll')?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':
  walking?'ลากภาพเพื่อหันมอง · ใช้แป้นกลมหรือ WASD เดิน · แตะประตูเพื่อเปิด':
  key==='lights'||key==='plaza'||key==='outlook'||inHall(key)?'เลือกกลางวันหรือกลางคืนเพื่อเทียบแสงจากมุมเดิม':
- ['fence-west','fence-centre','fence-phoenix','fence-dragon'].includes(key)?'ซูมดูลายรั้ว · ใช้สองนิ้วเลื่อนตามแนวรั้ว':
+ ['fence-pair','fence-west','fence-centre','fence-phoenix','fence-dragon'].includes(key)?'ซูมดูลายรั้ว · ใช้สองนิ้วเลื่อนตามแนวรั้ว':
  key==='fence-rear'?'แตะบานสีน้ำตาลเพื่อเลื่อนไปทางขวาหรือปิดกลับ':
  key.startsWith('fence-')?'แตะบานใหญ่หรือบานข้างเพื่อเปิดและปิด':
  rollerView[key]?'แตะบานเพื่อเปิด · แตะแถบสีเขียวด้านบนเพื่อปิด':

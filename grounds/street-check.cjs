@@ -6,7 +6,8 @@ const {boundary}=require('./frontage.cjs')
 const {clear}=require('../walk/path.cjs')
 const root=build()
 const {position:p,uv}=root.getObjectByName('street-paintings').geometry.attributes
-const count=[0,0,0],tiles=new Set()
+const tiles=new Set()
+const bays=[[],[],[]]
 let wings=0
 for(let i=0;i<p.count;i+=8){
  const x=(p.getX(i)+p.getX(i+1))*.5*Math.cos(slope)
@@ -17,19 +18,27 @@ for(let i=0;i<p.count;i+=8){
   assert.equal(uv.getX(i+k),uv.getX(i+4+k))
   assert.equal(uv.getY(i+k),uv.getY(i+4+k))
  }
- tiles.add(uv.getX(i)+','+uv.getY(i))
+ tiles.add(Math.min(uv.getX(i),uv.getX(i+1))+','+uv.getY(i))
  if(p.getY(i+2)>2)wings++
- else count[gates.filter(g=>g.x<x).length]++
+ else bays[gates.filter(g=>g.x<x).length].push(i)
  assert(!clear(x,boundary(x),0),'walking obstacle at '+x)
 }
-assert.deepEqual(count,[7,3,1])
+assert.deepEqual(bays.map(run=>run.length),[7,3,1])
+const left=bays[1][2],right=bays[2][0]
+for(const face of [0,4])for(let corner=0;corner<4;corner++){
+ const a=left+face+corner,b=right+face+(corner^1)
+ assert.equal(uv.getX(a),uv.getX(b),'opposite horizontal corner')
+ assert.equal(uv.getY(a),uv.getY(b),'same vertical level')
+}
+assert(uv.getX(left+4)<uv.getX(left+5))
+assert(uv.getX(right+4)>uv.getX(right+5))
 assert.equal(wings,2)
-assert.equal(tiles.size,13)
+assert.equal(tiles.size,12)
 for(const g of gates)assert(clear(g.x,boundary(g.x),0))
-for(const key of ['fence-west','fence-centre','fence-phoenix','fence-dragon']){
+for(const key of ['fence-pair','fence-west','fence-centre','fence-phoenix','fence-dragon']){
  const i=views.findIndex(v=>v.key===key)
  assert(active(key)&&groups['รั้วและประตูทางเข้า'].includes(i))
  assert(fs.statSync('dist/'+views[i].photo).size>10000)
 }
 assert(fs.statSync('dist/'+muralArt).size<1500000)
-console.log('7 + 3 + 1 street bays, 2 wing paintings, 13 unique UV regions on both faces, walk mesh and detail views OK')
+console.log('7 + 3 + 1 street bays, 2 wing paintings, mirrored Khru Yen pair on both faces, walk mesh and detail views OK')

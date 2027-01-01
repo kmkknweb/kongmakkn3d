@@ -1,7 +1,7 @@
 // Original linework, based on the order and subject matter seen from
 // the street. No photos or UI overlays are embedded in the texture.
 const sharp=require('sharp')
-const {runs,muralArt}=require('./street.cjs')
+const {muralTiles,muralArt}=require('./street.cjs')
 const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const ink='#694434',rust='#c85d40',clay='#dc8d5b',ochre='#e5b05d',pine='#486952',
  moss='#849657',jade='#529788',blue='#759bb0',paper='#fff9e7',rose='#d47670'
@@ -62,7 +62,7 @@ const scenes={
  scholar:people(751,413,347)+put(505,194,.45,blossom),
  court:people(320,545,813)+put(201,142,.67,blossom),
  plum:repeat(2,i=>put(80+i*902,208,1,p('M0 0Q105 -89 364 -171L77 -37L102 -115L9 -9Z',ink)+repeat(9,j=>put(42+j*37,-37-j*13,.53,foliage)),0,i?-1:1))+repeat(5,i=>put(179+i*154,132+39*Math.sin(i*2.31),.99,koi,i*12-27,i%2?-1:1)),
- birds:put(502,152,.92,dragon(jade,rust),-3)+repeat(6,i=>put(100+i*161,70+i*57%109,.5,cloud(i%2?rose:ochre))),
+ birds:put(466,127,.81,dragon(jade,rust,53),-5)+repeat(6,i=>put(100+i*161,70+i*57%109,.5,cloud(i%2?rose:ochre))),
  bamboo:landscape()+repeat(7,i=>put(94+i*137,227,.77+i%3*.11,bamboo))
 }
 function phoenix(c,d){
@@ -74,16 +74,17 @@ function phoenix(c,d){
  repeat(5,i=>repeat(5,j=>e(-55+i*14+j*4,j*7+i*4,6,5,i%2?d:c)))+
  p('M69 -12L31 -39L72 -25L58 -49L94 -21L103 -4L140 18L97 10L73 19L83 9Z',d)+e(90,-5,5,5,ink)
 }
-function dragon(c,d){
+function dragon(c,d,wave=120){
+ const rise=wave/120
  const pattern=repeat(51,i=>{
-  const a=i/50,x=-316+a*572,y=-120*Math.sin(a*5.75)
+  const a=i/50,x=-316+a*572,y=-wave*Math.sin(a*5.75)
   return put(x,y,.45+.55*Math.min(1,a*3),
    p('M-18 -21L-43 -66L5 -49L23 -22Z',d)+e(0,0,28,35,c)+p('M1 -30Q-24 3 4 30','none',ochre,4)+
-   p('M13 -22q-22 3 0 14q-21 4 0 13q-18 6 0 17','none',ink,2),Math.atan(-1.206*Math.cos(a*5.75))*57.296)
+   p('M13 -22q-22 3 0 14q-21 4 0 13q-18 6 0 17','none',ink,2),Math.atan(-1.206*rise*Math.cos(a*5.75))*57.296)
  })
  const leg=p('M-6 -7L-53 49L-20 108L-53 140L-19 130L-16 157L-4 124L19 140L-3 99L-24 48L21 0Z',c)
- return pattern+put(-106,-70,.78,leg,35)+put(147,109,.83,leg,-16)+
- put(249,68,1.07,
+ return pattern+put(-106,-70*rise,.78*rise,leg,35)+put(147,109*rise,.83*rise,leg,-16)+
+ put(249,68*rise,wave<120?.86:1.07,
  repeat(12,i=>put(0,0,1,p('M0 0Q-95 23 -150 -30Q-91 -16 -33 -40Z',i%2?rust:d),i*10-40))+
  p('M0 18L-114 -112L-69 -89L-66 -127L24 -38Z',ochre)+
  p('M-54 18Q-54 -47 -3 -49L35 -35L51 0L106 4L98 47L35 31L11 73L80 67L51 92L-23 71Z',c)+
@@ -106,7 +107,7 @@ function framed(body,h){
 }
 async function build(){
  const images=[]
- for(const [i,name] of ['phoenix','dragons',...runs.flat()].entries()){
+ for(const [i,name] of ['phoenix','dragons',...muralTiles].entries()){
   const svg=framed(i===0?phoenixPair:i===1?dragons:scenes[name],i<2?1024:256)
   const input=await sharp(Buffer.from(svg),{density:144}).resize(1024).png().toBuffer()
   images.push({input,left:i%2*1024,top:i<2?0:1024+256*Math.floor((i-2)/2)})

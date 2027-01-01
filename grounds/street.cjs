@@ -1,11 +1,10 @@
-// Outside looking in. Counts come from the continuous frontage and two
-// overlapping street elevations. The short return beyond Khru Yen is inferred.
-const runs=[
- ['peach','lotus','sages','lions','music','river','scholar'],
- ['court','plum','birds'],
- ['bamboo']
-]
-const muralArt='street-paintings-614.webp'
+// Looking in from the street. The single bay to the right of Khru Yen
+// repeats the adjoining left panel in reverse. Keep the original atlas layout.
+const west=['peach','lotus','sages','lions','music','river','scholar']
+const middle=['court','plum','birds']
+const runs=[west,middle,[middle[middle.length-1]]]
+const muralTiles=[...west,...middle]
+const muralArt='street-paintings-615.webp'
 const green=0x209346,pine=0x187737,gold=0xf2b44e,light=0xffd57b
 function grille(B,x,w){
  const y=1.627,H=.952,r=.361
@@ -63,11 +62,12 @@ function grille(B,x,w){
 }
 // Independent UV sheet on both sides. Leave the gate inscriptions at
 // their native resolution. Gutters isolate neighbouring scenes at minification.
-function painting(M,x,y,z,w,h,key){
- const i=runs.flat().indexOf(key),wing=i<0
+function painting(M,x,y,z,w,h,key,mirror=false){
+ const i=muralTiles.indexOf(key),wing=i<0
  const left=wing?(key==='phoenix'?0:1024):i%2*1024
  const top=wing?0:1024+256*Math.floor(i/2)
- const u=(left+3)/2048,U=(left+1021)/2048,v=(top+3)/2560,V=(top+(wing?1021:253))/2560
+ const u=(left+(mirror?1021:3))/2048,U=(left+(mirror?3:1021))/2048
+ const v=(top+3)/2560,V=(top+(wing?1021:253))/2560
  for(const s of [-1,1]){
   const a=x-s*w/2,b=x+s*w/2,l=y-h/2,t=y+h/2
   M.poly(0xffffff,[[a,l,s*z],[b,l,s*z],[b,t,s*z],[a,t,s*z]],[[u,V],[U,V],[U,v],[u,v]])
@@ -91,10 +91,10 @@ function bays(B,M,a,b,run){
   B.box(m,.535,0,w,1.07,.224,0xe6b586)
   B.box(m,.045,0,w,.09,.286,0xbf7969)
   B.box(m,.467,0,w-.012,.755,.232,0x97a082)
-  painting(M,m,.463,.119,w-.036,.727,labels[j])
+  painting(M,m,.463,.119,w-.036,.727,labels[j],run===2)
   B.box(m,.828,0,w*.45,.076,.245,0xa24635)
   B.box(m,.966,0,w,.239,.278,0xcd796b)
   grille(B,m,w-.096)
  }
 }
-module.exports={runs,bays,painting,muralArt}
+module.exports={runs,bays,painting,muralArt,muralTiles}
