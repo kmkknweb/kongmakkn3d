@@ -2,7 +2,7 @@ const {gunzipSync}=require('three/addons/libs/fflate.module.js')
 const {data,w,h,x0,z0,scale}=require('./terrain.json')
 const {centres:{kiln},kilnYaw}=require('../entrance/model.cjs')
 const places={
- outside:['หน้าประตูศาลเจ้า',13.34,70.98,11.1,.245],
+ outside:['หน้าประตูศาลเจ้า',14.5,70.98,0,.245],
  khruout:['หน้าประตูปู่ครูเย็น',33.29,77.234,11.1,.264],
  rearout:['ประตูเลื่อนหลังห้องเก็บของ',35.21,1.14,-8.38,.005],
  entry:['ทางเข้าลาน',14.5,60,0,.105],

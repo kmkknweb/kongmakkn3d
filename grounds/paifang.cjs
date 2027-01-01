@@ -1,6 +1,7 @@
 // Street elevation. Origin at the centre of the six metre opening.
 // The posts, tablets and each pair of eaves are separate depth layers.
 const T=require('three')
+const {curbZ}=require('./frontage.cjs')
 const {PI,sin,cos}=Math
 const sand=0xe6b888,brick=0x9c5140,russet=0x69372a,red=0xc53223,coral=0xf35937,
  emerald=0x12845a,jade=0x25b575,leaf=0x68bc29,pine=0x215a45,blue=0x155598,
@@ -218,8 +219,25 @@ module.exports=function paifang(B,g){
   box(m,1.464,0,2.59,2.55,.38,russet)
   box(m,1.464,0,2.51,2.47,.406,ivory)
   roof(m,3.405,3.2,.758,.385,0)
-  // Orange and white driveway edging stops at the curved pavement.
-  for(let j=0;j<11;j++)box(s*3.12,.064,.6+j*.528,.244,.128,.528,j%2?0xf29c37:0xfffaf1)
+ }
+ // Straight throat on the court axis. Only the last section splays
+ // to meet the existing curved curb, which is farther away on the right.
+ function edge(s,t,y,offset=0){
+  const half=g.w/2+.12,flare=1.14
+  const x=s*(half+flare*t**8+offset)
+  const end=curbZ(g.x+s*(half+flare+offset))-g.z-.055
+  return [x,y,.342+(end-.342)*t]
+ }
+ for(let j=0;j<16;j++){
+  const t=j/16,T=(j+1)/16
+  poly(0xb9afa1,[edge(-1,t,.015),edge(-1,T,.015),edge(1,T,.015),edge(1,t,.015)])
+  for(const s of signs){
+   const c=j%2?0xf29c37:0xfffaf1
+   const corner=(v,k,y=.128)=>edge(s,v,y,k*.12)
+   poly(c,[corner(t,-1),corner(T,-1),corner(T,1),corner(t,1)])
+   for(const k of signs)poly(c,[corner(t,k),corner(T,k),corner(T,k,0),corner(t,k,0)])
+   if(j===15)poly(c,[corner(T,-1),corner(T,1),corner(T,1,0),corner(T,-1,0)])
+  }
  }
  roof(0,7.83,10.2,1.436,.672,2)
 }

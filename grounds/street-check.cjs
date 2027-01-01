@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
-const {build,gates,slope,active,muralArt}=require('./gates.cjs')
+const {build,gates,active,muralArt}=require('./gates.cjs')
 const {views,groups}=require('../views.json')
 const {boundary}=require('./frontage.cjs')
 const {clear}=require('../walk/path.cjs')
@@ -10,11 +10,16 @@ const tiles=new Set()
 const bays=[[],[],[]]
 let wings=0
 for(let i=0;i<p.count;i+=8){
- const x=(p.getX(i)+p.getX(i+1))*.5*Math.cos(slope)
- const w=Math.abs(p.getX(i+1)-p.getX(i))
+ const x=(p.getX(i)+p.getX(i+1)+p.getX(i+4)+p.getX(i+5))/4
+ const z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+4)+p.getZ(i+5))/4
+ const w=Math.hypot(p.getX(i+1)-p.getX(i),p.getZ(i+1)-p.getZ(i))
+ assert(Math.abs(z-boundary(x))<.00001,'mural centre off fence at '+x)
  assert(w>1.6&&w<2.6,'mural width at x='+x)
  for(let k=0;k<4;k++){
-  assert.equal(p.getZ(i+k),-p.getZ(i+4+k))
+  // The mural faces sit equally far from the local fence centreline.
+  const X=(p.getX(i+k)+p.getX(i+4+k))*.5
+  const Z=(p.getZ(i+k)+p.getZ(i+4+k))*.5
+  assert(Math.abs(X-x)<.00001&&Math.abs(Z-z)<.00001)
   assert.equal(uv.getX(i+k),uv.getX(i+4+k))
   assert.equal(uv.getY(i+k),uv.getY(i+4+k))
  }

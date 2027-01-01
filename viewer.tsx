@@ -149,7 +149,7 @@ function update(){
   const hasNight=dark&&nightStills.has(stillKey)
   photo.classList.toggle('waitingNight',dark&&!hasNight)
   const src=hasNight?stillKey+'-night-606.webp':spot==='small'?'small-store-595.webp':spot==='dining'?'dining-594.webp':spot==='sink'?'dining-sink-594.webp':stockPhoto(key)||(wash.active(key)&&state.roof?'wc-roof-578.webp':index===0&&!state.roof?'exterior-'+previewKey(state)+'-605.webp':index===1?'hall'+previewKey(state)+'-578.webp':views[index].photo)
-  const path=/^(exterior-|site-605|fence-main-|heaven-pole-|pole-|court-577|pavilion-|street-|plaza-|outlook-|lights-)/.test(src)?src+'?v=619':(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
+  const path=/^(exterior-|site-605|fence-|east-plan-|entrance-|street-|plaza-|outlook-|lights-)/.test(src)?src+'?v=620':/^(heaven-pole-|pole-|court-577|pavilion-)/.test(src)?src+'?v=619':(src.endsWith('-591.webp')||entrance.shared(key)||key.startsWith('kiln'))?src+'?v=597':src
   if(photo.getAttribute('src')!==path)photo.src=path
   photo.alt='ศาลเจ้าปึงเถ่ากงม่าขอนแก่น '+views[index].name
  }

@@ -26,7 +26,7 @@ const site=pick('exterior')
 const power=(x,y,z)=>site(x,y,z)[0]
 assert(power(14.5,0,39.026)>2*power(20,0,39.026))
 assert(power(14.5,2.25,11.7)>power(9.95,2.25,11.7))
-assert(power(14.5,6.3,65.11)>power(14.5,1,65.11))
+assert(power(14.5,6.3,64.1)>power(14.5,1,64.1))
 for(const key of ['ceremony','tiju']){
  const [x,y,z]=localFrame(key)
  const v=key==='ceremony'?3.5:2.7

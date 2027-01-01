@@ -326,7 +326,7 @@ function build(id,fine){
  function forecourt(){
   layer('ground')
   // Match the paved edge, then follow the skew boundary by the street.
-  const pts=[[require('../west/roof.cjs').fence(54.096),54.096],[29,54.096],frontage.join,frontage.left]
+  const pts=[[require('../west/roof.cjs').fence(54.096),54.096],[29,54.096],frontage.join,frontage.east,frontage.west,frontage.left]
   const shape=new T.Shape(pts.map(p=>new T.Vector2(...p)))
   const floor=new T.ShapeGeometry(shape)
   const a=floor.attributes.position

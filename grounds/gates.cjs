@@ -1,20 +1,14 @@
-// Metres in A-05, +Z towards the street. The two portals share a baseline,
+// Metres in A-05, +Z towards the street. The two portals have independent axes,
 // with a separate track along the oblique north edge of the open shed.
 const T=require('three')
 const {swing,pose,defaults}=require('../doors/model.cjs')
-const {left,right,boundary}=require('./frontage.cjs')
+const {left,right,gates,runs}=require('./frontage.cjs')
 const {outline}=require('./east.cjs')
 const {fence,rear}=require('../west/roof.cjs')
 const {sin,cos,PI,hypot}=Math
 const {bays,painting,muralArt}=require('./street.cjs')
 const art='fence-art-605.webp'
 const khruPortal=require('./khru-portal.cjs')
-const slope=Math.atan2(right[1]-left[1],right[0]-left[0])
-const scale=1/cos(slope)
-const gates=[
- {x:14.5,w:6,side:1.94,pier:.60,id:'shrineGate',small:'shrineWicket'},
- {x:34.9,w:4.89,side:1.80,pier:.79,id:'khruGate',small:'khruWicket',thai:true}
-]
 const [a,b,c]=outline
 // The boundary bends at the shed. Align the rail with the longer wall so
 // the entire panel parks inside the property, clear of the shed's apron.
@@ -29,11 +23,14 @@ const green=0x09523f,pine=0x06392e,jade=0x1b856c,red=0xb32b25,ox=0x74251c,
 const colors=new Map()
 function batch(){
  const p=[],idx=[],c=[],uv=[]
+ let originX=0,originZ=0,dx=1,dz=0
+ function frame(x,z,u,v){originX=x;originZ=z;dx=u;dz=v}
  function poly(color,verts,tex){
   const start=p.length/3
   if(!colors.has(color))colors.set(color,new T.Color(color).toArray())
   for(let i=0;i<verts.length;i++){
-   p.push(...verts[i]);c.push(...colors.get(color))
+   const [x,y,z]=verts[i]
+   p.push(originX+dx*x-dz*z,y,originZ+dz*x+dx*z);c.push(...colors.get(color))
    uv.push(...(tex?tex[i]:[.39,.615]))
    if(i>=2)idx.push(start,start+i-1,start+i)
   }
@@ -89,7 +86,7 @@ function batch(){
   parent.add(m)
   return m
  }
- return {poly,box,panel,band,ring,disk,leaf,surface,finish}
+ return {frame,poly,box,panel,band,ring,disk,leaf,surface,finish}
 }
 // Twin serpentine dragons, each tied to its own leaf at the centre seam.
 function dragon(B,s,origin,y,k,z,paint){
@@ -201,7 +198,7 @@ function opening(parent,id,i,hinge,dir,w,h,twin){
 }
 function portal(root,g){
  const {w,side,pier,thai:t,id,small}=g,B=batch(),group=new T.Group()
- group.position.set(g.x,0,boundary(g.x));group.rotation.y=-slope;group.name=id;root.add(group)
+ group.position.set(g.x,0,g.z);group.rotation.y=-g.angle;group.name=id;root.add(group)
  for(const s of [-1,1]){
   const x=w/2+pier/2,X=x+side+pier
   opening(group,id,s===-1?0:1,s*(w/2-.04),-s,w/2-.04,t?2.62:2.726,!t)
@@ -213,21 +210,20 @@ function portal(root,g){
 function build(){
  const root=new T.Group()
  root.name='perimeter'
- const line=new T.Group(),B=batch(),M=batch()
- line.position.set(0,0,boundary(0));line.rotation.y=-slope
- let start=left[0]*scale
- for(const [i,gate] of gates.entries()){
-  portal(root,gate)
-  const half=gate.w/2+2*gate.pier+gate.side+(gate.thai?0:2.773)
-  const x=gate.x*scale
-  bays(B,M,start,x-half,i);start=x+half
-  if(!gate.thai)for(const s of [-1,1])
-   painting(M,x+s*(half-1.4),1.464,.213,2.405,2.34,s<0?'phoenix':'dragons')
+ const B=batch(),M=batch()
+ for(const gate of gates)portal(root,gate)
+ // Bake each straight run into the same two meshes. Work in metres along
+ // the run, preserving mural widths and matching both sides at the piers.
+ for(const [i,[[x,z],[X,Z]]] of runs.entries()){
+  const length=hypot(X-x,Z-z),dx=(X-x)/length,dz=(Z-z)/length
+  B.frame(x,z,dx,dz);M.frame(x,z,dx,dz)
+  bays(B,M,i===0?0:-.065,i===2?length:length+.065,i)
  }
- bays(B,M,start,right[0]*scale,2)
- M.finish(line,'street-paintings')
- B.finish(line,'street-fence')
- root.add(line)
+ const main=gates[0]
+ M.frame(main.x,main.z,1,0)
+ for(const s of [-1,1])painting(M,s*(main.w/2+main.side+2*main.pier+main.wing-1.4),1.464,.213,2.405,2.34,s<0?'phoenix':'dragons')
+ M.finish(root,'street-paintings')
+ B.finish(root,'street-fence')
  const wall=batch()
  // Extrude along each boundary segment in world space, maintaining the
  // skew along the store return and leaving the complete rear span open.
@@ -252,7 +248,7 @@ function build(){
   }
  }
  const west=[a,[fence(rear),rear],...[30.096,32.096,54.096].map(z=>[fence(z),z]),left]
- for(const chain of [west,outline.slice(1,-1)])for(let i=1;i<chain.length;i++)segment(chain[i-1],chain[i])
+ for(const chain of [west,outline.slice(1,outline.indexOf(right)+1)])for(let i=1;i<chain.length;i++)segment(chain[i-1],chain[i])
  segment(b,[b[0],endZ])
  wall.finish(root,'walls')
  const rearGroup=new T.Group(),D=batch(),F=batch()
@@ -287,4 +283,4 @@ function build(){
  root.updateMatrixWorld(true)
  return root
 }
-module.exports={build,art,muralArt,views,active,gates,track,slope}
+module.exports={build,art,muralArt,views,active,gates,track}
