@@ -162,4 +162,18 @@ function save(target,version="M5.4.5",instances={}){
  let file=Buffer.concat([ints(0x46546c67,2,28+js.length+bytes,js.length,0x4E4F534A),js,ints(bytes,0x004E4942),...blocks])
  fs.writeFileSync(target,file);console.log('bytes',file.length)
 }
-module.exports={add,layer,box,orb,drum,lathe,rim,surface,path,art,save}
+// IMG_1457: the short posts flank the shaft across the court. Turn the
+// finished mast -90 degrees about Y, including reliefs, enamel and lamp.
+function orientMast(x,z){
+ for(const {p,n,part} of parts.values()){
+  if(part!=='mast'&&!part.startsWith('lamp'))continue
+  for(let j=0;j<p.length;j+=3){
+   const dx=p[j]-x,dz=p[j+2]-z,nx=n[j]
+   p[j]=x-dz
+   p[j+2]=z+dx
+   n[j]=-n[j+2]
+   n[j+2]=nx
+  }
+ }
+}
+module.exports={orientMast,add,layer,box,orb,drum,lathe,rim,surface,path,art,save}

@@ -407,7 +407,7 @@ function furnishings(){
 }
 function mast(){
  layer('mast')
- let X=-3.78,H=11.04,D=.98
+ const X=-4.18,H=11.04,D=.98
  box([X,.073,D],[1.33,.143,2.88],'995550')
  box([X,.163,D],[1.216,.057,2.76],'d8b576')
  floor(X,.195,D,1.055,2.589,'stone')
@@ -455,10 +455,10 @@ function mast(){
    }
   }
  }
- // Azimuth to the hall's main entrance in the site frame. Ease the last
- // turn into the new neck direction without moving the shaft or lower coils.
+ // Aim in the original workshop frame. Compensate for the quarter turn
+ // of the complete assembly so the muzzle and lamp still face the hall.
  const door=require('../views.json').views.find(v=>v.key==='doors').cam
- const yaw=Math.atan2(46.096+D-door[3],door[7]-(14.5+X))
+ const yaw=Math.atan2(46.096+D-door[3],door[7]-(14.5+X))+half
  const turn=yaw-.42
  function winding(u){
   const q=Math.max(0,(u-.91)/.09)
@@ -490,6 +490,7 @@ function mast(){
  require('./pole-lamp.cjs')(head(1.049,-.80),yaw)
  drum([X,H,D],.27,.27,.091,gold)
  orb([X,H+.078,D],[.244,.258,.244],gold)
+ require('./studio.cjs').orientMast(X,D)
 }
 async function build(){
  await require('./paint.cjs')()

@@ -74,6 +74,21 @@ async function verify(){
  }
  // Check the exported muzzle direction using the two bronze nostrils.
  const mast=scene.getObjectByName('mast').geometry.attributes
+ // Check the actual plinth and short-post positions in the exported mesh.
+ const foot=new T.Box3(),posts=[new T.Box3(),new T.Box3()]
+ for(let i=0;i<mast.position.count;i++){
+  const p=new T.Vector3().fromBufferAttribute(mast.position,i)
+  if(p.y<.15)foot.expandByPoint(p)
+  if(p.y>2.4&&p.y<2.8&&Math.abs(p.x+4.18)>.7)posts[Number(p.x>-4.18)].expandByPoint(p)
+ }
+ const shaft=foot.getCenter(new T.Vector3())
+ assert(Math.abs(shaft.x+4.18)<.001&&Math.abs(shaft.z-.98)<.001)
+ assert(Math.abs(foot.max.x-foot.min.x-2.88)<.001)
+ assert(foot.max.x+.22<new T.Box3().setFromObject(scene.getObjectByName('base')).min.x)
+ for(const [i,post] of posts.entries()){
+  const axis=post.getCenter(new T.Vector3())
+  assert(Math.abs(axis.x-shaft.x-(i?1:-1)*.934)<.01&&Math.abs(axis.z-shaft.z)<.01)
+ }
  const nose=new T.Box3()
  const bronze=new T.Color('#bb5422').toArray().map(v=>Math.round(v*255))
  for(let i=0;i<mast.position.count;i++){
@@ -82,9 +97,9 @@ async function verify(){
  }
  assert(!nose.isEmpty())
  const doors=views.find(v=>v.key==='doors').cam
- const aim=new T.Vector2(doors[7]-10.72,doors[3]-47.076).normalize()
+ const aim=new T.Vector2(doors[7]-14.5-shaft.x,doors[3]-46.096-shaft.z).normalize()
  const tip=nose.getCenter(new T.Vector3())
- const facing=new T.Vector2(tip.x+3.78,tip.z-.98).normalize()
+ const facing=new T.Vector2(tip.x-shaft.x,tip.z-shaft.z).normalize()
  assert(facing.y<0&&facing.dot(aim)>.99999,'Mast dragon must face the main doors')
  const lamp=scene.getObjectByName('lampBrass'),glass=scene.getObjectByName('lampGlass'),bulb=scene.getObjectByName('lampBulb')
  assert([lamp,glass,bulb].every(m=>m.userData.part==='mast'))
@@ -93,6 +108,7 @@ async function verify(){
  const envelope=new T.Box3().setFromObject(glass)
  const center=new T.Box3().setFromObject(bulb).getCenter(new T.Vector3())
  assert(envelope.containsPoint(center))
+ assert(new T.Vector2(center.x-shaft.x,center.z-shaft.z).normalize().dot(aim)>.99999)
  let radius=0
  const frame=lamp.geometry.attributes.position
  for(let i=0;i<frame.count;i++)radius=Math.max(radius,Math.hypot(frame.getX(i)-center.x,frame.getZ(i)-center.z))

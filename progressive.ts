@@ -33,7 +33,7 @@ class BuildingLoader extends Loader {
 }
 const path=(name:string)=>{
  if(name==='storage')return './storage-584.bin'
- const version=['grounds','ceremony','washrooms'].includes(name)?590:583
+ const version=name==='pavilion'?619:['grounds','ceremony','washrooms'].includes(name)?590:583
  return './'+name+(hd?'.glb':'-lite.bin')+'?v='+version
 }
 export function useBuilding(name:string){
