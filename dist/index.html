@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ</title>
 <meta name="description" content="หมุนชมอาคารศาลเจ้าปึงเถ่ากงม่าขอนแก่น ศาลาฟ้าดิน ศาลาตี่จู้เอี๊ยะ และอาคารอเนกประสงค์ เลือกแสดงหลังคา เพดาน หรือคานโถงแยกกัน">
-<meta name="version" content="M6.0.26">
+<meta name="version" content="M6.0.27">
 <meta property="og:locale" content="th_TH"><meta property="og:type" content="website">
 <meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ">
 <meta property="og:url" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/">
@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#f8f7f2">
 <link rel="icon" href="icon.svg?v=416a">
 <link rel="stylesheet" href="main.css?v=606">
-<script defer src="viewer.js?v=M6.0.26"></script>
+<script defer src="viewer.js?v=M6.0.27"></script>
 <style>
 :root{--jade:#791e2b;--ink:#39332c;--rim:#ded5c7}
 body:not(.afterDark){background:radial-gradient(ellipse at 50% 40%,#fffefa,#f0ece4)}
@@ -191,7 +191,8 @@ body.utilities main :is(#world,#still){top:0!important}
 .assetPin.moving{cursor:move;outline-color:#ffb82b;touch-action:none}
 .assetPin.dragging{opacity:.75;cursor:grabbing}
 .assetPin.dragging:after{display:none}
-.assetPin[hidden]{display:none}
+.instrumentHandle{position:absolute;left:0;top:0;width:38px;height:38px;background:transparent;border:0;pointer-events:auto;touch-action:none;cursor:grab}
+.instrumentHandle[hidden],.assetPin[hidden]{display:none}
 .assetPin:after{content:'';position:absolute;left:50%;top:50%;height:2px;background:#5c4027;width:max(0px,calc(var(--line) - 15px));transform-origin:left;transform:rotate(var(--angle)) translateX(15px);z-index:-1}
 .assetPin[aria-pressed=true]{outline:3px solid #ffbe31;box-shadow:0 0 0 5px #42281a;cursor:grab}
 </style></head>

@@ -1,4 +1,3 @@
-import {gates as siteGates} from './grounds/frontage.cjs'
 import {Utilities,embedded} from './Utilities'
 import {Detail} from './Detail'
 import {maps,tag,density} from './detail.cjs'
@@ -224,7 +223,7 @@ function action(id:string){
  }
 }
 if(embedded)document.body.classList.add('utilities')
-function utilityCommand(cmd:string,p?:{x:number,z:number,height:number}){
+function utilityCommand(cmd:string,p?:{x:number,z:number,height:number,normal?:number[]}){
  if(cmd==='home'||cmd==='orbit'){
   const state=useView.getState()
   choose(cmd==='home'?siteIndex:0)
@@ -232,12 +231,12 @@ function utilityCommand(cmd:string,p?:{x:number,z:number,height:number}){
  }else if(cmd==='roof'){
   const show=!useView.getState().roof
   useView.setState({roof:show,ceiling:show})
- }else if(cmd==='gate'&&control){
-  const g=siteGates.find(g=>g.id==='khruGate')
+ }else if(cmd==='front'&&control&&p){
   const size=el('world').getBoundingClientRect()
+  const angle=p.normal&&Math.hypot(p.normal[0],p.normal[2])>.6?Math.atan2(p.normal[0],p.normal[2]):0
   control.stop()
-  control.setLookAt(g.x-16*Math.sin(g.angle),4,g.z+16*Math.cos(g.angle),g.x,3.4,g.z,false)
-  control.zoomTo(Math.min(size.width/14,size.height/10),false)
+  control.setLookAt(p.x+16*Math.sin(angle),p.height+.7,p.z+16*Math.cos(angle),p.x,p.height,p.z,false)
+  control.zoomTo(Math.min(size.width/12,size.height/9),false)
   control.update(.016);control.camera.updateProjectionMatrix();control.camera.updateMatrixWorld()
  }else if(cmd==='focus'&&p&&control){
   const {x,z,height:h}=p
