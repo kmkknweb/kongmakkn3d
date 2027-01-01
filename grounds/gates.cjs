@@ -2,7 +2,8 @@
 // with a separate track along the oblique north edge of the open shed.
 const T=require('three')
 const {swing,pose,defaults}=require('../doors/model.cjs')
-const {left,right,gates,runs}=require('./frontage.cjs')
+const {right,gates,runs}=require('./frontage.cjs')
+const {westGrille,path:westPath}=require('./west-grille.cjs')
 const {outline}=require('./east.cjs')
 const {fence,rear}=require('../west/roof.cjs')
 const {sin,cos,PI,hypot}=Math
@@ -237,7 +238,7 @@ function build(){
  const wall=batch()
  // Extrude along each boundary segment in world space, maintaining the
  // skew along the store return and leaving the complete rear span open.
- function segment([x,z],[X,Z]){
+ function segment([x,z],[X,Z],originalEnd){
   const l=hypot(X-x,Z-z),dx=(X-x)/l,dz=(Z-z)/l
   function bar(u,len,y,h,d,c){
    const p=(s,t,v)=>[x+dx*(u+s*len/2)-dz*t*d/2,y+v*h/2,z+dz*(u+s*len/2)+dx*t*d/2]
@@ -251,16 +252,26 @@ function build(){
   bar(l/2,l,.108,.206,.172,0xd7d2c9)
   bar(l/2,l,1.806,.094,.166,red)
   bar(l/2,l,1.948,.077,.207,white)
-  const n=Math.ceil(l/3.65)
+  // Retain the original pier spacing behind the new west return.
+  const span=originalEnd?hypot(originalEnd[0]-x,originalEnd[1]-z):l
+  const n=Math.ceil(span/3.65)
   for(let i=0;i<=n;i++){
-   bar(l*i/n,.202,1.015,2.03,.21,white)
-   bar(l*i/n,.238,2.04,.069,.245,red)
+   const u=span*i/n
+   if(originalEnd&&u>l-.23)break
+   bar(u,.202,1.015,2.03,.21,white)
+   bar(u,.238,2.04,.069,.245,red)
   }
  }
- const west=[a,[fence(rear),rear],...[30.096,32.096,54.096].map(z=>[fence(z),z]),left]
- for(const chain of [west,outline.slice(1,outline.indexOf(right)+1)])for(let i=1;i<chain.length;i++)segment(chain[i-1],chain[i])
+ const west=[a,[fence(rear),rear],westPath[0]]
+ segment(west[0],west[1])
+ segment(west[1],west[2],westPath[1])
+ const east=outline.slice(1,outline.indexOf(right)+1)
+ for(let i=1;i<east.length;i++)segment(east[i-1],east[i])
  segment(b,[b[0],endZ])
  wall.finish(root,'walls')
+ const grille=batch()
+ westGrille(grille)
+ grille.finish(root,'west-grille')
  const rearGroup=new T.Group(),D=batch(),F=batch()
  rearGroup.name='rearGate';rearGroup.position.set(track.x,0,track.z);rearGroup.rotation.y=track.yaw
  root.add(rearGroup)
