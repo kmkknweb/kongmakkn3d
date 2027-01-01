@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ</title>
 <meta name="description" content="หมุนชมอาคารศาลเจ้าปึงเถ่ากงม่าขอนแก่น ศาลาฟ้าดิน ศาลาตี่จู้เอี๊ยะ และอาคารอเนกประสงค์ เลือกแสดงหลังคา เพดาน หรือคานโถงแยกกัน">
-<meta name="version" content="M6.0.12">
+<meta name="version" content="M6.0.13">
 <meta property="og:locale" content="th_TH"><meta property="og:type" content="website">
 <meta property="og:title" content="ศาลเจ้าปึงเถ่ากงม่าขอนแก่น | แบบจำลอง 3 มิติ">
 <meta property="og:url" content="https://khonkaen-shrine-3d.pottedangel512.chatgpt.site/">
@@ -90,8 +90,23 @@ nav button{min-height:36px;padding:3px 4px}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ศาลเจ้า 3D">
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).catch(console.warn);</script>
+<style>
+#startupLoading{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(35,24,20,.65);padding:20px;box-sizing:border-box}
+#startupLoading[hidden]{display:none!important}
+#startupLoading .loadCard{box-sizing:border-box;width:min(420px,100%);padding:32px 24px;text-align:center;background:#fffdf8;color:#791e2b;border:1px solid #c4a368;border-radius:20px;box-shadow:0 20px 60px #0005}
+#startupLoading img{width:64px;height:64px;margin:0 auto 16px;display:block}
+#startupLoading h2{font-size:23px;line-height:1.4;margin:12px 0}
+#startupLoading p{font-size:16px;line-height:1.6;color:#67584a;margin:8px 0}
+#startupLoading .spinner{width:44px;height:44px;border:4px solid #eadfc9;border-top-color:#791e2b;border-radius:50%;margin:18px auto;animation:startupSpin .9s linear infinite}
+#startupLoading button{font:inherit;padding:10px 16px;border-radius:9px;border:1px solid #b89a60;background:#fff;color:#791e2b;margin:8px 4px}
+@keyframes startupSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#startupLoading .spinner{animation-duration:3s}}
+</style>
 </head>
 <body>
+<div id="startupLoading" role="status" aria-live="polite">
+<div class="loadCard"><img src="icon.svg?v=416a" alt=""><h2 id="startupTitle">กำลังโหลดโมเดล 3 มิติ</h2><div class="spinner" aria-hidden="true"></div><p id="startupMessage">กรุณารอสักครู่ ระบบกำลังเตรียมแบบจำลองศาลเจ้า</p><div id="startupActions" hidden><button type="button" id="startupRetry">ลองใหม่</button><button type="button" id="startupDismiss">ปิดข้อความ</button></div></div>
+</div>
 <header><img src="icon.svg?v=416a" alt=""><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1>
 <button id="details" type="button" aria-expanded="false" aria-controls="panel">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></svg>รายละเอียด</button>
@@ -204,6 +219,21 @@ picker.addEventListener('change',()=>{const search=menu.querySelector('input[typ
 menu.addEventListener('input',()=>{picker.value='all';apply()});
 new MutationObserver(apply).observe(menu,{childList:true,subtree:true});
 apply();
+})();
+</script>
+<script>
+(()=>{
+const overlay=document.getElementById('startupLoading'),still=document.getElementById('still'),hint=document.getElementById('hint'),actions=document.getElementById('startupActions');
+let done=false;
+const observer=new MutationObserver(check);
+function close(){done=true;overlay.hidden=true;observer.disconnect();clearTimeout(slow);clearTimeout(long);}
+function check(){if(!done&&still.hidden)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(still.hidden)close()}));}
+const slow=setTimeout(()=>{if(!done){document.getElementById('startupMessage').textContent='โมเดลมีรายละเอียดจำนวนมาก อาจใช้เวลาสักครู่ กรุณารอให้โหลดเสร็จ';}},10000);
+const long=setTimeout(()=>{if(!done){document.getElementById('startupTitle').textContent='กำลังโหลดนานกว่าปกติ';document.getElementById('startupMessage').textContent='คุณสามารถรอต่อ หรือลองเปิดใหม่หากการโหลดไม่สำเร็จ';actions.hidden=false;}},30000);
+document.getElementById('startupRetry').onclick=()=>location.reload();
+document.getElementById('startupDismiss').onclick=close;
+observer.observe(still,{attributes:true,attributeFilter:['hidden']});
+check();
 })();
 </script>
 </body>
