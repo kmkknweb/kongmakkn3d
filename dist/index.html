@@ -175,13 +175,8 @@ nav button{min-height:36px;padding:3px 4px}
 @media(prefers-reduced-motion:reduce){#startupLoading .spinner{animation-duration:3s}}
 </style>
 <style>
-#utilities{font:inherit;font-weight:bold;font-size:14px;color:#741e2b;text-decoration:none;border:1px solid #ceb68d;border-radius:10px;padding:9px;display:flex;align-items:center;gap:5px;white-space:nowrap;margin-left:auto}
-#utilities svg{width:18px;height:18px}
-#utilities+#refresh{margin-left:0}
-.afterDark #utilities{color:#ffe2ad}
-@media(max-width:720px){#utilities{flex:none;min-width:40px;min-height:40px;justify-content:center;padding:5px;flex-direction:column;gap:1px;font-size:11px}}
 @media(max-width:435px){header h1{font-size:14px}#refresh{flex-direction:column;gap:0;padding:2px 6px;font-size:11px;flex:none}}
-@media(max-width:380px){header h1{font-size:12px}#utilities{font-size:10px;padding-inline:2px}}
+@media(max-width:380px){header h1{font-size:12px}}
 body.utilities{grid-template-rows:minmax(0,1fr)}
 .utilities header,.utilities footer,.utilities #daylight,.utilities #panel{display:none!important}
 body.utilities main :is(#world,#still){top:0!important}
@@ -210,7 +205,6 @@ body.utilities main :is(#world,#still){top:0!important}
 <div class="loadCard"><img src="icon.svg?v=416a" alt=""><h2 id="startupTitle">กำลังโหลดโมเดล 3 มิติ</h2><div class="spinner" aria-hidden="true"></div><p id="startupMessage">กรุณารอสักครู่ ระบบกำลังเตรียมแบบจำลองศาลเจ้า</p><div id="startupActions" hidden><button type="button" id="startupRetry">ลองใหม่</button><button type="button" id="startupDismiss">ปิดข้อความ</button></div></div>
 </div>
 <header><img src="icon.svg?v=416a" alt=""><h1>ศาลเจ้าปึงเถ่ากงม่าขอนแก่น</h1>
-<a id="utilities" href="/webportal/isms-staging.html?view=3d" title="เข้าสู่ระบบสาธารณูปโภค"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg>สาธารณูปโภค</a>
 <button id="refresh" type="button" title="โหลดหน้าโมเดลใหม่" aria-label="รีเฟรชหน้าโมเดล">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M20 10a8.3 8.3 0 0 0-14.9-3M4 14a8.3 8.3 0 0 0 14.9 3"/></svg>รีเฟรช</button>
 <button id="details" type="button" aria-expanded="false" aria-controls="panel">
