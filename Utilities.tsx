@@ -5,64 +5,55 @@ import {useFrame,useThree} from '@react-three/fiber'
 import * as T from 'three'
 
 export const embedded=window.parent!==window&&new URLSearchParams(location.search).get('utilities')==='1'
-type Normal=[number,number,number]
-type Pin={manual?:boolean,normal?:Normal,key:number,label:string,color:string,x:number,z:number,height:number,yaw:number,tilt:number,camera:boolean}
-type Model={items:Pin[],active:number,moving:boolean,aiming:boolean,icons:boolean}
+import {equipmentGeometry} from './UtilityModels'
+import {anchor,armLength,candidates,contact,groundAt,Pin} from './UtilityPlacement'
+type Model={items:Pin[],active:number,moving:boolean,aiming:boolean,icons:boolean,xray:boolean}
 const send=(data:object)=>parent.postMessage({channel:'isms-view-1',...data},location.origin)
-const standOff=.41
-function center(p:Pin){
- const v=new T.Vector3(p.x,p.height,p.z)
- return p.normal?v.addScaledVector(new T.Vector3(...p.normal),standOff):v
-}
-// Cast only on release. Exclude overlays, moving door leaves and hidden
-// geometry so an attachment cannot follow an opened gate or another pin.
-function mountAt(scene:T.Scene,ray:T.Raycaster,key:number){
- const candidates:T.Mesh[]=[]
- scene.traverseVisible(o=>{
-  if(!(o instanceof T.Mesh))return
-  for(let n:T.Object3D|null=o;n;n=n.parent){
-   if(n.userData.instrument||n.userData.motion||n.userData.control)return
-  }
-  candidates.push(o)
- })
- const hit=ray.intersectObjects(candidates,false).find(h=>{
-  const m=h.object as T.Mesh,mat=Array.isArray(m.material)?m.material[h.face?.materialIndex||0]:m.material
-  return h.face&&mat?.visible&&mat.opacity>.25&&!(mat instanceof T.ShadowMaterial)
- })
- if(!hit?.face||hit.point.y<.5||hit.point.y>30){
-  send({kind:'miss',key});return
- }
- const matrix=hit.object.matrixWorld.clone()
- if(hit.object instanceof T.InstancedMesh&&hit.instanceId!=null){
-  const instance=new T.Matrix4()
-  hit.object.getMatrixAt(hit.instanceId,instance);matrix.multiply(instance)
- }
- const n=hit.face.normal.clone().applyNormalMatrix(new T.Matrix3().getNormalMatrix(matrix))
- if(n.dot(ray.ray.direction)>0)n.negate()
- const {x,y:height,z}=hit.point
- send({kind:'mount',key,x,height,z,normal:n.toArray()})
-}
-function Instrument({p,selected}:{p:Pin,selected:boolean}){
+
+function Instrument({p,selected,xray}:{p:Pin,selected:boolean,xray:boolean}){
  const r=T.MathUtils.degToRad
- const arm=p.normal&&new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...p.normal))
- if(!arm&&!selected&&!p.manual)return null
- return <group position={center(p)} userData={{instrument:true}}>
-  {arm&&<group quaternion={arm}>
-  <mesh position={[0,-standOff/2,0]}><cylinderGeometry args={[.045,.065,.42,8]}/><meshStandardMaterial color="#626873"/></mesh>
+ const underground=p.mode==='underground',estimated=!p.normal&&!p.manual
+ const standOff=armLength(p)
+ const arm=p.normal&&p.mode==='surface'&&new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...p.normal))
+ const orient=arm&&new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(...p.normal!))
+ const direction=new T.Quaternion().setFromAxisAngle(orient?new T.Vector3(0,0,1):new T.Vector3(0,1,0),-r(p.yaw))
+ const lid=new T.Vector3(p.x+p.lidX,p.lidY+.014,p.z+p.lidZ)
+ const base=anchor(p)
+ const showBody=!underground||xray
+ const alpha=estimated ? .55 : 1
+ return <group userData={{instrument:true}}>
+  {underground&&<>
+   <mesh position={lid} renderOrder={72}>
+    <cylinderGeometry args={[.22,.22,.025,16]}/><meshStandardMaterial color={selected?'#f1b343':'#486767'} transparent={estimated} opacity={alpha}/>
+   </mesh>
+   {xray&&<mesh position={base.clone().lerp(lid,.5)}
+    quaternion={new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),lid.clone().sub(base).normalize())} renderOrder={73}>
+    <cylinderGeometry args={[.024,.024,base.distanceTo(lid),6]}/><meshBasicMaterial color="#f29e3f" transparent depthTest={false} depthWrite={false}/>
+   </mesh>}
+  </>}
+  {showBody&&<group position={base}>
+  {p.camera&&arm&&<group quaternion={arm}>
+   <mesh position={[0,-standOff/2,0]}><cylinderGeometry args={[.045,.065,standOff,8]}/><meshStandardMaterial color="#626873"/></mesh>
    <mesh position={[0,-standOff,0]}><cylinderGeometry args={[.12,.12,.04,16]}/><meshStandardMaterial color="#cccaca"/></mesh>
   </group>}
   {p.camera?<group rotation={[0,-r(p.yaw),0]}>
    <group rotation={[-r(p.tilt),0,0]}>
-    {(arm||p.manual)&&<>
-    <mesh><boxGeometry args={[.33,.31,.58]}/><meshStandardMaterial color="#f6f4ec"/></mesh>
+    <group scale={[p.width/.33,p.sizeY/.31,p.length/.625]}>
+    <mesh><boxGeometry args={[.33,.31,.58]}/><meshStandardMaterial transparent={estimated} opacity={alpha} color="#f6f4ec"/></mesh>
     <mesh position={[0,0,-.3]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.129,.129,.08,20]}/><meshStandardMaterial color="#192a33"/></mesh>
     <mesh position={[0,0,-.345]}><circleGeometry args={[.072,16]}/><meshBasicMaterial color="#429bc7" side={T.DoubleSide}/></mesh>
-    </>}
+    </group>
     {selected&&<mesh position={[0,0,-3.3]} rotation={[Math.PI/2,0,0]} renderOrder={90}>
      <coneGeometry args={[2.5,6,36]}/><meshBasicMaterial transparent opacity={.21} depthWrite={false} depthTest={false} side={T.DoubleSide} color={p.color}/>
     </mesh>}
    </group>
-  </group>:(arm||p.manual)&&<mesh><boxGeometry args={[.45,.5,.35]}/><meshStandardMaterial color={p.color}/></mesh>}
+  </group>:<mesh scale={[p.width,p.sizeY,p.length]} quaternion={orient?orient.multiply(direction):direction}
+    geometry={equipmentGeometry(p.shape)} renderOrder={underground?75:0}>
+    <meshStandardMaterial vertexColors roughness={.56} transparent={underground||estimated}
+      opacity={underground?alpha*.92:alpha} depthTest={!underground} depthWrite={!underground}
+      emissive={selected?'#503714':underground?'#113445':'#000000'}/>
+   </mesh>}
+  </group>}
  </group>
 }
 function badge(pin:Pin,drop:(key:number,x:number,y:number)=>void,handle=false){
@@ -112,12 +103,14 @@ function badge(pin:Pin,drop:(key:number,x:number,y:number)=>void,handle=false){
  return b
 }
 export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
- const [model,setModel]=useState<Model>({items:[],active:-1,moving:false,aiming:false,icons:true})
+ const [model,setModel]=useState<Model>({items:[],active:-1,moving:false,aiming:false,icons:true,xray:false})
  const pins=useRef(new Map<number,{p:Pin,el:HTMLButtonElement,handle:HTMLButtonElement}>())
  const invalidate=useThree(s=>s.invalidate)
  const get=useThree(s=>s.get)
  useLayoutEffect(()=>{
   let moving=-1,manual=false,level=3,down:number[]=[]
+  let mode='',request=0
+  const floors=new Map<string,number>()
   const canvas=get().gl.domElement
   function drop(key:number,x:number,y:number){
    if(key!==moving)return
@@ -126,6 +119,13 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
    if(Math.abs(uv.x)>1||Math.abs(uv.y)>1){send({kind:'miss',key});return}
    const ray=new T.Raycaster()
    ray.setFromCamera(uv,get().camera)
+   if(mode==='floor'||mode==='underground'||mode==='lid'){
+    const objects=candidates(get().scene)
+    const hit=contact(ray,objects,true)
+    if(hit)send({kind:'mount',key,request,mode,x:hit.x,z:hit.z,ground:hit.height})
+    else send({kind:'miss',key,request})
+    return
+   }
    if(manual){
     const pt=new T.Vector3()
     if(ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-level),pt)&&Math.abs(pt.x)<150&&Math.abs(pt.z)<150){
@@ -133,7 +133,9 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
     }else send({kind:'miss',key})
     return
    }
-   mountAt(get().scene,ray,key)
+   const hit=contact(ray,candidates(get().scene))
+   if(hit)send({kind:'mount',key,request,...hit})
+   else send({kind:'miss',key,request})
   }
   // Tap to place even if the active pin is outside this close-up.
   const start=(e:PointerEvent)=>{down=e.isPrimary?[e.clientX,e.clientY,e.pointerId]:[]}
@@ -156,9 +158,33 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
    if(kind==='draw'&&Array.isArray(items)){
     moving=event.data.moving&&Number.isInteger(active)?active:-1
     manual=event.data.manual===true
+    mode=event.data.mode
+    request=event.data.request
     level=Number.isFinite(event.data.level)?event.data.level:3
     const all=pins.current,host=document.getElementById('assetLayer')!
     const next:Pin[]=items.filter(p=>Number.isInteger(p.key)&&[p.x,p.z,p.height,p.yaw,p.tilt].every(Number.isFinite))
+    // Raycast only for new estimates and explicit placement changes, never per frame.
+    let objects:T.Mesh[]|undefined
+    const levelAt=(x:number,z:number)=>{
+     const id=x+'|'+z
+     if(!floors.has(id)){
+      const ground=groundAt(objects??=candidates(get().scene),x,z)
+      if(ground==null)return
+      if(floors.size>500)floors.clear()
+      floors.set(id,ground)
+     }
+     return floors.get(id)
+    }
+    for(const p of next){
+     // Support the previous portal while both Pages deployments propagate.
+     p.mode??=p.normal?'surface':'free'
+     p.width??=p.camera ? .33 : .65;p.sizeY??=p.camera ? .31 : .85;p.length??=p.camera ? .625 : .45
+     if(p.mode!=='floor'&&p.mode!=='underground')continue
+     if(p.manual&&!p.probe)continue
+     const ground=levelAt(p.x,p.z),lidY=p.mode==='underground'?levelAt(p.x+p.lidX,p.z+p.lidZ):ground
+     if(ground!=null&&lidY!=null)Object.assign(p,{ground,lidY})
+     if(p.probe)send({kind:'ground',request,key:p.key,ground,lidY})
+    }
     const present=new Set(next.map(p=>p.key))
     for(const [k,b] of all)if(!present.has(k)){b.el.remove();b.handle.remove();all.delete(k)}
     for(const p of next){
@@ -170,6 +196,11 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
      }
      const b=all.get(p.key)!
      Object.assign(b.p,p)
+     if(!p.camera)b.el.textContent=p.label+(p.mode==='underground'&&event.data.xray?' · '+p.depth.toFixed(2)+' ม.':'')
+     b.el.classList.toggle('depthTag',p.mode==='underground'&&event.data.xray)
+     b.el.style.width=p.mode==='underground'&&event.data.xray?'auto':''
+     b.el.style.whiteSpace='nowrap'
+     b.el.style.opacity=p.manual||p.normal?'1':'.72'
      // Neighbouring pins must not intercept a drop on the underlying wall.
      b.el.style.pointerEvents=moving>=0&&p.key!==moving?'none':'auto'
      const aiming=event.data.aiming===true&&active===p.key&&p.camera&&moving<0
@@ -180,7 +211,7 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
      b.el.classList.toggle('estimated',!p.normal&&!p.manual)
      b.el.setAttribute('aria-pressed',String(p.key===active))
     }
-    setModel({items:next,active,moving:moving>=0,aiming:event.data.aiming===true,icons:event.data.icons!==false});invalidate()
+    setModel({items:next,active,xray:!!event.data.xray,moving:moving>=0,aiming:event.data.aiming===true,icons:event.data.icons!==false});invalidate()
    }else if(['home','focus','front','roof','plus','minus','orbit'].includes(kind)){command(kind,pins.current.get(active)?.p);invalidate()}
   }
   window.addEventListener('message',receive)
@@ -192,7 +223,7 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
   // matrix as WebGL, including the last frame of a damping animation.
   camera.updateMatrixWorld()
   for(const [key,{p,el,handle}] of pins.current){
-   const pt=center(p).project(camera)
+   const pt=(p.mode==='underground'&&!model.xray?new T.Vector3(p.x+p.lidX,p.lidY,p.z+p.lidZ):anchor(p)).project(camera)
    const clipped=Math.abs(pt.x)>1||Math.abs(pt.y)>1||Math.abs(pt.z)>1
    const selected=key===model.active
    el.hidden=clipped||(model.moving?!selected:!model.icons)
@@ -200,11 +231,12 @@ export function Utilities({command}:{command:(cmd:string,pin?:Pin)=>void}){
    if(el.hidden&&handle.hidden)continue
    // A single fixed screen anchor for every view. Never separate overlapping
    // labels by moving them away from their devices. Use the list instead.
-   const anchor='translate3d('+((pt.x+1)*size.width/2)+'px,'+((1-pt.y)*size.height/2)+'px,0)'
-   if(!handle.hidden)handle.style.transform=anchor+' translate(-50%,-50%)'
-   el.style.transform=anchor+(p.camera?' translate(-50%,-91.17647%)':' translate(-50%,-50%)')
+   const transform='translate3d('+((pt.x+1)*size.width/2)+'px,'+((1-pt.y)*size.height/2)+'px,0)'
+   if(!handle.hidden)handle.style.transform=transform+' translate(-50%,-50%)'
+   const raised=model.xray&&p.mode==='underground'&&!model.moving
+   el.style.transform=transform+(raised?' translate(-50%,calc(-100% - 18px))':p.camera?' translate(-50%,-91.17647%)':' translate(-50%,-50%)')
    el.style.zIndex=key===model.active?'2':'1'
   }
  })
- return <>{model.items.map(p=><Instrument key={p.key} p={p} selected={p.key===model.active}/>)}</>
+ return <>{model.items.map(p=><Instrument xray={model.xray} key={p.key} p={p} selected={p.key===model.active}/>)}</>
 }
