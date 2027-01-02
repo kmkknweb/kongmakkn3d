@@ -16,7 +16,7 @@ const catalog=[
  ['ห้องด้านข้าง', [['m14','ประชุม 14 · เลื่อนคู่',2],['m16','ประชุม 16 · เลื่อนคู่',2],['room17','ห้อง 17',1]]],
  ['หน้าศาลและประตูเหล็ก',[['g11','หน้าซ้าย',2],['g13','หน้ากลาง',2],['g12','หน้าขวา',2],['gold','เหล็กทอง 09',1,-1],['jade','เหล็กเขียว 10',1]]],
  ['ห้องน้ำ',[['access','ห้องน้ำพิเศษ · เลื่อน',1],
-  ['M0','ชาย · อาบน้ำ',1,true],['W0','หญิง · อาบน้ำ',1,true]]]
+  ['M0','ชาย · อาบน้ำ',1,false],['W0','หญิง · อาบน้ำ',1,false]]]
 ]
 const entries=catalog.flatMap(s=>s[1])
 const keys=entry=>Array.from({length:entry[2]},(_,i)=>entry[0]+'.'+i)
@@ -310,7 +310,7 @@ function oldUtilityPanel(x,y,z){
  return x>23.025&&x<23.15&&y<2.1&&z>3.655&&z<4.595
 }
 function washMotion(scene){
- const count={}
+ const count={},hinges={}
  for(const m of [...scene.children]){
   const {part,detail}=m.userData
   if(detail==='building'){
@@ -330,15 +330,20 @@ function washMotion(scene){
    slider.userData={...m.userData};slider.position.copy(m.position)
    scene.add(swing(slider,'access.0',0,0,0,0,0,-1.243))
   }
-  if(detail!=='leaf'&&detail!=='leaf-upper')continue
+  if(!detail?.startsWith('leaf'))continue
   const key=part+detail,i=count[key]||0
   count[key]=i+1
   if(i!==0)continue // WC leaves are built closed. Only showers still pivot.
-  const men=part==='wc-men',hinge=new T.Group()
-  hinge.userData={...m.userData}
-  const x=men?16.817+(i+.5)*1.02-.347:26.244
-  const z=men?1.525:.116+(i+.5)*.91+.347
-  scene.add(swing(hinge,(men?'M':'W')+i+'.0',x,z,men?0:half,1.45))
+  // Both laminate panels, fittings and the brass pictogram move as one.
+  if(!hinges[part]){
+   const men=part==='wc-men',group=new T.Group()
+   group.userData={part,detail:'leaf'}
+   const x=men?16.817+.5*1.02-.347:26.244
+   const z=men?1.525:.116+.5*.91+.347
+   hinges[part]=swing(group,(men?'M':'W')+'0.0',x,z,men?0:half,1.45)
+   scene.add(group)
+  }
+  const hinge=hinges[part]
   hinge.add(m);m.position.set(.338,.557,0);m.rotation.set(0,0,0)
  }
  return scene

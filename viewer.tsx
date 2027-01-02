@@ -14,6 +14,7 @@ import * as court from './pavilion/court.cjs'
 import * as censers from './pavilion/censers.cjs'
 import * as storage from './storage/scene.cjs'
 import {useStock,stockCamera,stockPhoto,stockReset,StockBar,Fittings} from './storage/Stock'
+import {Reflector} from 'three/addons/objects/Reflector.js'
 import * as wash from './washrooms/scene.cjs'
 import * as gate09 from './gate09/scene.cjs'
 import * as passage from './passage/scene.cjs'
@@ -423,6 +424,25 @@ function WestCover(){
  },[scene])
  return <primitive object={scene} visible={roof}/>
 }
+// Limit the extra reflection pass to the close-up views.
+function WashroomLight({view}:{view:string}){
+ const women=view==='wc-women-aisle',men=view==='wc-men-aisle'
+ const mirror=useMemo(()=>{
+  const plane=new T.PlaneGeometry(women?4.008:men?3.006:.748,(women||men) ? .95 : .9)
+  const pane=new Reflector(plane,{textureWidth:640,textureHeight:480,multisample:0,color:0xbebfbf,clipBias:0})
+  if(women)pane.position.set(28.838,2.105,2.158)
+  else if(men)pane.position.set(21.397,2.105,2.992)
+  else pane.position.set(22.51,2.036,5.224)
+  pane.rotation.y=women?-Math.PI/2:men?Math.PI:0
+  return pane
+ },[women,men])
+ useLayoutEffect(()=>()=>{mirror.geometry.dispose();mirror.dispose()},[mirror])
+ return <>
+  <primitive object={mirror}/>
+  <ambientLight intensity={.64} color="#ffefdc"/>
+  {(women||men?[.79,3.93,7.06]:[1.4]).map(t=><pointLight key={t} position={women?[27.73,2.58,t]:men?[16.8+t,2.58,2.235]:[21.45,2.63,5.12+t]} color="#fff2dc" intensity={.93} distance={3.4}/>)}
+ </>
+}
 function Washrooms({view}:{view:string}){
  const {scene:raw}=useBuilding('washrooms')
  const scene=useMemo(()=>washMotion(raw.clone(true)),[raw])
@@ -431,19 +451,27 @@ function Washrooms({view}:{view:string}){
  useLayoutEffect(()=>{
   scene.traverse((m:any)=>{
    if(!m.isMesh)return
+   if(m.userData.detail?.endsWith('-ceiling')){
+    m.castShadow=false
+    m.receiveShadow=false
+    m.visible=wash.visible(view,m.userData)
+    return
+   }
    m.visible=wash.visible(view,m.userData)
+   if(view.endsWith('-aisle')&&m.userData.detail?.endsWith('-mirror-upper'))m.visible=false
    m.castShadow=m.receiveShadow=true
   })
   invalidate()
  },[scene,view,invalidate])
- return <primitive object={scene} onClick={e=>{
+ return <>{view.endsWith('-aisle')&&<WashroomLight view={view}/>}
+ <primitive object={scene} onClick={e=>{
   if(hitDoor(e)||view!=='restrooms')return
   if(e.delta>=6||!e.object.visible)return
   const room=e.object.userData.part
   if(!wash.focus(room))return
   e.stopPropagation()
   choose(views.findIndex(v=>v.key===room))
- }}/>
+ }}/></>
 }
 function Hall(){
  const {scene,parser}=useBuilding('shrine')
@@ -663,7 +691,7 @@ function CameraMode(){
  const {spot,revision,index}=useView()
  if(spot)return <Walk spot={spot} revision={revision}/>
  const view=views[index]
- return ['fence-main','fence-inside','fence-inner-left','fence-inner-right','fence-eaves','fence-khru','lights','sanctuary','altar','outlook'].includes(view.key)?<StreetRig revision={revision} cam={view.cam}/>:<Rig/>
+ return ['fence-main','fence-inside','fence-inner-left','fence-inner-right','fence-eaves','fence-khru','lights','sanctuary','altar','outlook','wc-men-aisle','wc-women-aisle','wc-accessible-aisle'].includes(view.key)?<StreetRig revision={revision} cam={view.cam}/>:<Rig/>
 }
 // The eye-level gate view needs perspective so the paving stays below
 // the threshold and the courtyard recedes through the open doors.

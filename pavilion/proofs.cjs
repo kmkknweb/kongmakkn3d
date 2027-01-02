@@ -85,7 +85,7 @@ function render(objects,view,out,base="dist/"){
  const lamp=views.find(v=>v.key==='pole-lamp').cam
  const center=vec(lamp[7],10.327,lamp[3])
  let [i,j,k,z,h,w,d,x]=view.cam
- const perspective=['fence-main','fence-inside','fence-inner-left','fence-inner-right','fence-eaves','fence-khru','lights','sanctuary','altar','outlook'].includes(view.key)
+ const perspective=['fence-main','fence-inside','fence-inner-left','fence-inner-right','fence-eaves','fence-khru','lights','sanctuary','altar','outlook','wc-men-aisle','wc-women-aisle','wc-accessible-aisle'].includes(view.key)
  const radius=Math.hypot(i,j,k)
  let W=Math.round(2150*w/Math.max(w,d)),H=Math.round(2150*d/Math.max(w,d)),scale=W/w
  let ez=vec(i,j,k).normalize(),ex=vec().crossVectors(vec(0,1,0),ez).normalize(),ey=vec().crossVectors(ez,ex)

@@ -16,6 +16,8 @@ function bake({p,idx,d={}}){
   if(l>1.68||u<-.01)continue
   if(d.washroom){
    const x=p[a],z=p[a+2]
+   // The first leaf in each bank is handled by live door collisions.
+   if(d.detail?.startsWith('leaf')&&(d.part==='wc-men'?x<17.84:z<1.03))continue
    if(d.detail==='accessories'&&x>22.865&&z>6.4&&l<2.085)continue
    if(d.detail==='building'&&oldUtilityPanel(x,l,z))continue
   }

@@ -26,11 +26,18 @@ async function test(){
  }
  for(const [name,x,z,X,Z,counts] of [
   ['wc-men',16.777,.08,24.526,3.074,[5,4,3,1,6]],
-  ['wc-women',24.686,.08,28.92,7.92,[6,0,4,1,7]],
+  ['wc-women',24.686,.08,28.92,7.92,[4,0,4,1,7]],
   ['wc-accessible',20.116,5.12,22.988,7.92,[1,1,1,0,0]]
  ]){
   const room=objects.filter(m=>m.userData.part===name)
-  assert.deepEqual(['wc','urinal','basin','shower','leaf'].map(d=>room.filter(m=>m.userData.detail===d).length),counts)
+  assert.deepEqual(['wc','urinal',name==='wc-accessible'?'basin':'inset','shower','leaf'].map(d=>room.filter(m=>m.userData.detail===d).length),counts)
+  const fixtures=room.filter(m=>['wc','squat','shower'].includes(m.userData.detail))
+  const axis=name==='wc-women'?'z':'x'
+  assert.deepEqual(fixtures.sort((a,b)=>a.position[axis]-b.position[axis]).map(m=>m.userData.detail),
+   name==='wc-women'?['shower','squat','squat','wc','wc','wc','wc']:name==='wc-men'?['shower','wc','wc','wc','wc','wc']:['wc'])
+  assert.equal(room.filter(m=>m.userData.detail==='leaf-sign-upper').length,counts[3])
+  if(name==='wc-accessible')assert.equal(room.filter(m=>m.userData.detail==='lowered').length,2)
+  assert(scene.children.some(m=>m.userData.detail===name+'-ceiling'&&visible(name+'-aisle',m.userData)))
   for(const m of room){
    const {min:a,max:b}=new T.Box3().setFromObject(m)
    const eps=/-liner$|-upper$/.test(m.userData.detail) ? .003 : .001 // skirting keyed into plaster
@@ -63,6 +70,6 @@ async function test(){
   const m=await sharp('dist/'+v.photo).metadata()
   assert(Math.abs(m.width/m.height-v.cam[5]/v.cam[6])<.005)
  }
- console.log('Verified 3 room envelopes, 12 WCs, 5 urinals, 8 basins, 2 showers, 13 stalls, 3 entrances, passage, layer and camera presets.')
+ console.log('Verified 3 room envelopes, 10 seated & 2 squat WCs, 5 urinals, 8 basins, 2 showers, 13 stalls, 3 entrances, passage, layer and camera presets.')
 }
 test()
