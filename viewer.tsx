@@ -608,9 +608,9 @@ function EastYard(){
  </>
 }
 function Perimeter(){
- const [map,murals,paint]=useLoader(T.TextureLoader,[perimeter.art,perimeter.muralArt,perimeter.gateDetail])
+ const [map,murals,paint,khru]=useLoader(T.TextureLoader,[perimeter.art,perimeter.muralArt,perimeter.gateDetail,perimeter.khruArt])
  const model=useMemo(()=>{
-  for(const texture of [map,murals,paint]){
+  for(const texture of [map,murals,paint,khru]){
    texture.colorSpace=T.SRGBColorSpace
    texture.flipY=false;texture.anisotropy=8;texture.needsUpdate=true
   }
@@ -618,10 +618,11 @@ function Perimeter(){
   m.traverse((o:any)=>{
    if(o.name==='masonry')o.material.map=map
    if(o.name==='gate-detail')o.material.map=paint
+   if(o.name==='khru-detail')o.material.map=khru
    if(o.name==='street-paintings')o.material.map=murals
   })
   return m
- },[map,murals,paint])
+ },[map,murals,paint,khru])
  useGateMotion(model)
  return <primitive object={model} onClick={hitDoor}/>
 }

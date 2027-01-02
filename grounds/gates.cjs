@@ -11,6 +11,7 @@ const {bays,painting,muralArt}=require('./street.cjs')
 const gateDetail='gate-detail-621.webp'
 const art='fence-art-605.webp'
 const khruPortal=require('./khru-portal.cjs')
+const khruArt='khru-gilding-634.webp'
 const [a,b,c]=outline
 // The boundary bends at the shed. Align the rail with the longer wall so
 // the entire panel parks inside the property, clear of the shed's apron.
@@ -211,7 +212,11 @@ function portal(root,g){
   opening(group,id,s===-1?0:1,s*(w/2-.04),-s,w/2-.04,t?2.62:2.726,!t)
   opening(group,small,s===-1?0:1,s*(X-pier/2-.044),-s,side-.086,t?2.54:1.97,false)
  }
- if(t)khruPortal.build(B,g);else {
+ if(t){
+  const detail=batch()
+  khruPortal.build(B,g,detail)
+  detail.finish(group,'khru-detail')
+ }else {
   const detail=batch()
   require('./paifang.cjs')(B,g,detail)
   detail.finish(group,'gate-detail')
@@ -304,4 +309,4 @@ function build(){
  root.updateMatrixWorld(true)
  return root
 }
-module.exports={build,art,muralArt,gateDetail,views,active,gates,track}
+module.exports={build,art,khruArt,muralArt,gateDetail,views,active,gates,track}
